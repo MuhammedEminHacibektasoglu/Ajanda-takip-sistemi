@@ -81,6 +81,17 @@
         } catch (h) { return null; }
     };
 
+    // Sayfa betikleri (deferred) bekleyen bildirimi kendi alanında göstermediyse (Takvim, Yeni Not, Ayarlar…) burada,
+    // içeriğin başında gösterilir: liste ekleme/silme gibi sayfa yenileten menü işlemlerinin bildirimi kaybolmaz.
+    document.addEventListener('DOMContentLoaded', function () {
+        var icerik = document.getElementById('icerik');
+        if (!icerik || !document.body.classList.contains('uygulama')) return;
+        var m = Ajanda.bekleyenBildirim();
+        if (!m) return;
+        var p = Ajanda.el('p', { 'class': 'bildirim bildirim--basari', role: 'status', tabindex: '-1' }, m);
+        icerik.insertBefore(p, icerik.firstChild);
+    });
+
     var pencereSayac = 0;
     /**
      * Modal pencere (<dialog>). icerik: eleman ya da eleman dizisi. Esc ya da dialog.close() ile kapanır;

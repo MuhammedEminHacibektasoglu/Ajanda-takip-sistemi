@@ -2,7 +2,7 @@
  * Not ayrıntı paneli (sağdan açılan). Aşama 4'te Notlar sayfası ve Takvim de kullanacak.
  *
  *   var panel = Ajanda.notPaneli.kur({ turler, listeler, onDegisti(not), onKapandi(neden, not) });
- *   panel.ac(notId, tetikleyici);   panel.kapat();   panel.acikMi();
+ *   panel.ac(notId, tetikleyici);   panel.kapat();   panel.acikMi();   panel.guncelle(not) (panel dışında değişen açık notu yansıtır)
  *
  * Değişiklikler anında kaydedilir: metin girdileri 500 ms bekletilir (debounce), seçiciler hemen gider.
  * Kaydedilemezse alan eski değerine döner ve bildirim verilir. neden: 'kapat' | 'cope'.
@@ -117,6 +117,30 @@
                 if (secenekler.onDegisti) secenekler.onDegisti(yeniNot);
             }
             function aciktaMi(notId) { return acik && not && not.id === notId; }
+
+            /**
+             * Panelin dışında (satırdaki kutu, taşıma, sürükle-bırak) değişen açık notun alanlarını yeniden doldurur.
+             * Kullanıcının panelde yazdığı, henüz kaydedilmemiş alanlara dokunulmaz. onDegisti çağrılmaz.
+             */
+            function disaridanGuncelle(yeniNot) {
+                if (!acik || !not || !yeniNot || yeniNot.id !== not.id) return;
+                var eski = not;
+                not = yeniNot;
+                var baslikYaziliyor = !!zamanlayicilar.baslik || document.activeElement === baslik;
+                if (!baslikYaziliyor) { baslik.value = not.baslik; baslikHataGoster(''); }
+                tamamlandi.checked = not.tamamlandi;
+                onemli.setAttribute('aria-pressed', not.onemli ? 'true' : 'false');
+                if (eski.liste_id !== not.liste_id || eski.bolum_id !== not.bolum_id || String(not.bolum_id) !== bolumSec.value) secicileriDoldur();
+                var bekleyenVar = Object.keys(zamanlayicilar).some(function (k) { return k !== 'baslik'; })
+                    || eklentiler.satirlar().some(function (r) { return r.ucusta || r.beklemede || r.id === null || r.mesgul(); });
+                if (!bekleyenVar && JSON.stringify(eski.eklentiler) !== JSON.stringify(not.eklentiler)) {
+                    // Eklenti değerleri dışarıda değişti (ör. takvimde sürükleme) ve panelde bekleyen düzenleme yok: satırlar yeniden kurulur
+                    eklentiler.temizle();
+                    not.eklentiler.forEach(function (e) { eklentiler.ekle(turDe(e), e.deger, e.id, e.ana_tarih).notId = not.id; });
+                } else {
+                    eklentiler.sunucuyaEsle(not);
+                }
+            }
 
             // ---------- Doldurma ----------
             function secicileriDoldur() {
@@ -476,7 +500,7 @@
                 if (o.key === 'Escape' && acik && !o.defaultPrevented && !document.querySelector('dialog[open]')) kapat();
             });
 
-            return { ac: ac, kapat: kapat, acikMi: function () { return acik; } };
+            return { ac: ac, kapat: kapat, guncelle: disaridanGuncelle, acikMi: function () { return acik; } };
         }
     };
 })();

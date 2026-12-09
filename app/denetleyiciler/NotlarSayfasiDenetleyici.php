@@ -27,12 +27,14 @@ class NotlarSayfasiDenetleyici
 
     public function tamamlananlar(): void
     {
-        $this->koleksiyon('tamamlananlar', 'Tamamlananlar', Not::tamamlananlar($this->kid, $this->tz));
+        $notlar = Not::tamamlananlar($this->kid, $this->tz, $kirpildi);
+        $this->koleksiyon('tamamlananlar', 'Tamamlananlar', $notlar, $kirpildi);
     }
 
     public function cop(): void
     {
-        $this->koleksiyon('cop', 'Çöp kutusu', Not::listele($this->kid, $this->tz, null, null, true));
+        $notlar = Not::listele($this->kid, $this->tz, null, null, true, $kirpildi);
+        $this->koleksiyon('cop', 'Çöp kutusu', $notlar, $kirpildi);
     }
 
     private function listeSayfasi(int $listeId): void
@@ -51,6 +53,7 @@ class NotlarSayfasiDenetleyici
         $gorunum = $_GET['gorunum'] ?? '';
         $gorunum = is_string($gorunum) && in_array($gorunum, Liste::GORUNUMLER, true) ? $gorunum : $liste['gorunum'];
         $acNot = $_GET['not'] ?? '';
+        $notlar = Not::listele($this->kid, $this->tz, $listeId, null, false, $kirpildi);
         Yanit::html(Gorunum::cizdir('notlar', [
             'baslik' => $liste['ad'],
             'kimlik' => 'liste-' . $listeId,
@@ -64,12 +67,13 @@ class NotlarSayfasiDenetleyici
                 'ac_not' => is_string($acNot) && ctype_digit($acNot) ? (int) $acNot : null,
                 'bugun' => (new DateTimeImmutable('now', new DateTimeZone($this->tz)))->format('Y-m-d'),
                 'turler' => EklentiTuru::hepsi($this->kid),
-                'notlar' => Not::listele($this->kid, $this->tz, $listeId),
+                'notlar' => $notlar,
+                'kirpildi' => $kirpildi,
             ],
         ]));
     }
 
-    private function koleksiyon(string $mod, string $baslik, array $notlar): void
+    private function koleksiyon(string $mod, string $baslik, array $notlar, bool $kirpildi): void
     {
         $listeler = Liste::hepsi($this->kid);
         Yanit::html(Gorunum::cizdir('notlar-koleksiyon', [
@@ -84,6 +88,7 @@ class NotlarSayfasiDenetleyici
                 'bugun' => (new DateTimeImmutable('now', new DateTimeZone($this->tz)))->format('Y-m-d'),
                 'turler' => EklentiTuru::hepsi($this->kid),
                 'notlar' => $notlar,
+                'kirpildi' => $kirpildi,
             ],
         ]));
     }

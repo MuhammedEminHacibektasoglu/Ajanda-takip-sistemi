@@ -17,6 +17,7 @@
     var liste = listeler.filter(function (l) { return l.id === veri.liste_id; })[0];
     var notlar = veri.notlar;
     var bugun = veri.bugun;
+    var LISTE_SINIRI = 5000;
     var gorunum = veri.gorunum;
 
     var govde = document.getElementById('notlar-govde');
@@ -84,7 +85,8 @@
         return Ajanda.api('/api/notlar?liste_id=' + liste.id).then(function (y) {
             if (y.tamam) {
                 notlar = y.veri;
-                Ajanda.menu.sayiAyarla(liste.id, acikSayisi());
+                // Rozet sunucudaki sayıdır; liste 5000'e kırpılmışsa dizideki sayı eksik kalır, o zaman dokunulmaz
+                if (!veri.kirpildi && notlar.length < LISTE_SINIRI) Ajanda.menu.sayiAyarla(liste.id, acikSayisi());
             } else {
                 bildir('Liste yenilenemedi: ' + y.hata, true);
             }
@@ -114,6 +116,7 @@
             var i = notlar.findIndex(function (n) { return n.id === not.id; });
             O.menuSayilari(notlar[i], y.veri);
             notlar[i] = y.veri;
+            panel.guncelle(y.veri);
             bildir('“' + y.veri.baslik + '” ' + (isaret ? 'tamamlandı.' : 'yeniden açıldı.'));
             ciz();
         });
@@ -124,10 +127,21 @@
         if (sira !== null && sira !== undefined) g.sira = sira;
         return Ajanda.api('/api/notlar/' + not.id + '/tasi', { yontem: 'POST', govde: g }).then(function (y) {
             if (!y.tamam) { bildir('Taşınamadı: ' + y.hata, true); return; }
-            return yenile().then(function () {
-                var bolum = liste.bolumler.filter(function (b) { return b.id === bolumId; })[0];
-                bildir('“' + not.baslik + '” “' + (bolum ? bolum.ad : '') + '” bölümüne taşındı.');
+            // Sunucu yalnızca sırası yeniden yazılan notları bildirir; tüm liste yeniden indirilmez
+            var yeni = y.veri;
+            var etkilenen = yeni.etkilenen || [];
+            delete yeni.etkilenen;
+            var i = notlar.findIndex(function (n) { return n.id === yeni.id; });
+            if (i >= 0) { O.menuSayilari(notlar[i], yeni); notlar[i] = yeni; }
+            etkilenen.forEach(function (b) {
+                b.notlar.forEach(function (k) {
+                    var n = notlar.filter(function (x) { return x.id === k.id; })[0];
+                    if (n) n.sira = k.sira;
+                });
             });
+            panel.guncelle(yeni);
+            bildir('“' + not.baslik + '” “' + yeni.bolum_ad + '” bölümüne taşındı.');
+            ciz();
         });
     }
 
@@ -265,12 +279,20 @@
                 O.odakGeri(govde, ['bolum-' + bolum.id + '-arti']);
             }
         });
+        var gonderiliyor = false; // istek sürerken ikinci gönderim (çift Enter/tık) yok sayılır
         form.addEventListener('submit', function (o) {
             o.preventDefault();
+            if (gonderiliyor) return;
             var b = girdi.value.trim();
             if (!b) { girdi.focus(); return; }
+            gonderiliyor = true;
+            ekle.disabled = true;
+            form.setAttribute('aria-busy', 'true');
             notEkle(b, bolum.id).then(function (y) {
-                if (!y.tamam) { bildir('Eklenemedi: ' + ((y.alanlar && y.alanlar.baslik) || y.hata), true); return; }
+                gonderiliyor = false;
+                ekle.disabled = false;
+                form.removeAttribute('aria-busy');
+                if (!y.tamam) { bildir('Eklenemedi: ' + ((y.alanlar && y.alanlar.baslik) || y.hata), true); girdi.focus(); return; }
                 ekleDurumu = { bolumId: bolum.id, deger: '' };
                 bildir('“' + y.veri.baslik + '” “' + bolum.ad + '” bölümüne eklendi.');
                 ciz();
@@ -351,12 +373,21 @@
     }
 
     // ---------- Hızlı ekleme (Liste görünümü; not ilk bölüme) ----------
+    var hizliDugme = hizliForm.querySelector('button[type="submit"]');
+    var hizliGonderiyor = false; // istek sürerken ikinci gönderim yok sayılır
     hizliForm.addEventListener('submit', function (o) {
         o.preventDefault();
+        if (hizliGonderiyor) return;
         var baslik = hizliGirdi.value.trim();
         hizliHata.hidden = true;
         if (!baslik) { hizliHata.textContent = 'Başlık boş olamaz.'; hizliHata.hidden = false; hizliGirdi.focus(); return; }
+        hizliGonderiyor = true;
+        hizliDugme.disabled = true;
+        hizliForm.setAttribute('aria-busy', 'true');
         notEkle(baslik, liste.bolumler[0].id).then(function (y) {
+            hizliGonderiyor = false;
+            hizliDugme.disabled = false;
+            hizliForm.removeAttribute('aria-busy');
             if (!y.tamam) { hizliHata.textContent = (y.alanlar && y.alanlar.baslik) || y.hata; hizliHata.hidden = false; hizliGirdi.focus(); return; }
             hizliGirdi.value = '';
             bildir('“' + y.veri.baslik + '” eklendi.');

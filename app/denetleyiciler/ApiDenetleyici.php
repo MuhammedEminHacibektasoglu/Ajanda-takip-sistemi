@@ -84,8 +84,8 @@ abstract class ApiDenetleyici
 
     /**
      * İşi çalıştırır; DogrulamaHatasi'nı API hata yanıtına çevirir. $is veriyi döndürür.
-     * Veritabanı yarışları (1062 yinelenen anahtar, 1213 kilitlenme) transaction geri alındığı için
-     * güvenle bir kez yeniden denenir; yine olursa 409 verilir.
+     * Yinelenen anahtar yarışı (1062) güvenle bir kez yeniden denenir; yine olursa 409 verilir.
+     * Kilitlenme (1213) ve 1020 çakışmaları Veritabani::islem() içinde yeniden denenir.
      */
     protected function yap(callable $is, int $kod = 200): void
     {
@@ -93,13 +93,13 @@ abstract class ApiDenetleyici
             try {
                 $veri = $is();
             } catch (PDOException $h) {
-                if (!in_array($h->errorInfo[1] ?? 0, [1062, 1213], true)) {
+                if (($h->errorInfo[1] ?? 0) !== 1062) {
                     throw $h;
                 }
                 try {
                     $veri = $is();
                 } catch (PDOException $h2) {
-                    if (!in_array($h2->errorInfo[1] ?? 0, [1062, 1213], true)) {
+                    if (($h2->errorInfo[1] ?? 0) !== 1062) {
                         throw $h2;
                     }
                     Gunluk::yaz('uyari', 'Veritabanı çakışması (tekrar denendi): ' . $h2->getMessage());

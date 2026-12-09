@@ -9,7 +9,8 @@ class EklentiApiDenetleyici extends ApiDenetleyici
         $this->yap(function () use ($p) {
             $notId = $this->id($p);
             $girdi = $this->govde();
-            $id = NotEklentisi::ekle($notId, $this->kullaniciId(), $this->saatDilimi(), $girdi) ?? throw $this->bulunamadi('Not');
+            $this->tamSayiAlani($girdi, 'tur_id');
+            $id = NotEklentisi::ekle($notId, $this->kullaniciId(), $this->saatDilimi(), $girdi);
             return $this->yanit($notId, $id);
         }, 201);
     }
@@ -19,8 +20,7 @@ class EklentiApiDenetleyici extends ApiDenetleyici
         $this->yap(function () use ($p) {
             $id = $this->id($p);
             $girdi = $this->govde();
-            $notId = NotEklentisi::guncelle($id, $this->kullaniciId(), $this->saatDilimi(), $girdi['deger'] ?? null)
-                ?? throw $this->bulunamadi('Eklenti');
+            $notId = NotEklentisi::guncelle($id, $this->kullaniciId(), $this->saatDilimi(), $girdi['deger'] ?? null);
             return $this->yanit($notId, $id);
         });
     }
@@ -28,7 +28,7 @@ class EklentiApiDenetleyici extends ApiDenetleyici
     public function sil(array $p): void
     {
         $this->yap(function () use ($p) {
-            $notId = NotEklentisi::sil($this->id($p), $this->kullaniciId()) ?? throw $this->bulunamadi('Eklenti');
+            $notId = NotEklentisi::sil($this->id($p), $this->kullaniciId());
             return $this->yanit($notId, null);
         });
     }
@@ -37,8 +37,8 @@ class EklentiApiDenetleyici extends ApiDenetleyici
     {
         $this->yap(function () use ($p) {
             $notId = $this->id($p);
-            $eklentiId = $this->govde()['eklenti_id'] ?? null;
-            if (!is_int($eklentiId) || !NotEklentisi::anaTarihSec($notId, $this->kullaniciId(), $eklentiId)) {
+            $eklentiId = $this->tamSayiAlani($this->govde(), 'eklenti_id');
+            if ($eklentiId === null || !NotEklentisi::anaTarihSec($notId, $this->kullaniciId(), $eklentiId)) {
                 throw new DogrulamaHatasi('Ana tarih olarak bu notun bir tarih eklentisi seçilmeli.', [], 422);
             }
             return $this->yanit($notId, $eklentiId);

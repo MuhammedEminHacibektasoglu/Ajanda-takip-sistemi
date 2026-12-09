@@ -52,7 +52,7 @@ class Yukleme
 
         // Görünen ad: yol ve denetim karakterleri atılır, en çok 200 karakter
         $ad = basename(str_replace('\\', '/', (string) $dosya['name']));
-        $ad = trim((string) preg_replace('/\p{C}+/u', '', $ad));
+        $ad = trim((string) preg_replace('/[\p{Cc}\p{Cs}\p{Zl}\p{Zp}]+/u', '', $ad));
         $uzanti = strtolower(pathinfo($ad, PATHINFO_EXTENSION));
         if ($ad === '' || !isset(self::IZINLI[$uzanti])) {
             throw new DogrulamaHatasi('Bu dosya türü kabul edilmiyor. İzin verilenler: pdf, png, jpg, webp, docx, txt.');
@@ -74,13 +74,51 @@ class Yukleme
         }
 
         $depoAdi = bin2hex(random_bytes(16)); // uzantısız: depoda hiçbir dosya çalıştırılamaz
-        if (!move_uploaded_file($dosya['tmp_name'], self::dizin() . '/' . $depoAdi)) {
-            throw new RuntimeException('Yüklenen dosya depoya taşınamadı.');
-        }
         $pdo = Veritabani::baglan();
-        $pdo->prepare('INSERT INTO yuklemeler (kullanici_id, orijinal_ad, depo_adi, mime, boyut) VALUES (?, ?, ?, ?, ?)')
-            ->execute([$kullaniciId, $ad, $depoAdi, $kayitliMime, $boyut]);
-        return self::nesne(['yukleme_id' => (int) $pdo->lastInsertId(), 'orijinal_ad' => $ad, 'boyut' => $boyut, 'mime' => $kayitliMime]);
+        // Sınır denetimi ve kayıt aynı transaction'da, kullanıcı satırı kilitliyken: eş zamanlı yüklemeler sınırı aşamaz
+        $id = Veritabani::islem(function () use ($pdo, $kullaniciId, $dosya, $depoAdi, $ad, $kayitliMime, $boyut): int {
+            $pdo->prepare('SELECT id FROM kullanicilar WHERE id = ? FOR UPDATE')->execute([$kullaniciId]);
+            self::sinirlariDenetle($kullaniciId, $boyut);
+            if (!move_uploaded_file($dosya['tmp_name'], self::dizin() . '/' . $depoAdi)) {
+                throw new RuntimeException('Yüklenen dosya depoya taşınamadı.');
+            }
+            try {
+                $pdo->prepare('INSERT INTO yuklemeler (kullanici_id, orijinal_ad, depo_adi, mime, boyut) VALUES (?, ?, ?, ?, ?)')
+                    ->execute([$kullaniciId, $ad, $depoAdi, $kayitliMime, $boyut]);
+            } catch (Throwable $h) {
+                self::dosyalariSil([$depoAdi]);
+                throw $h;
+            }
+            return (int) $pdo->lastInsertId();
+        });
+        return self::nesne(['yukleme_id' => $id, 'orijinal_ad' => $ad, 'boyut' => $boyut, 'mime' => $kayitliMime]);
+    }
+
+    /**
+     * Kullanıcı başına sınırlar (config.php → yukleme; varsayılanlar config.ornek.php'dedir):
+     * bağsız (henüz eklentiye bağlanmamış) en çok N dosya ya da M MB, hangisi önce; toplam kota.
+     * @throws DogrulamaHatasi 413
+     */
+    private static function sinirlariDenetle(int $kullaniciId, int $yeniBoyut): void
+    {
+        $bagsizDosya = (int) Yapilandirma::al('yukleme.bagsiz_en_cok_dosya', 20);
+        $bagsizBayt = (int) Yapilandirma::al('yukleme.bagsiz_en_cok_mb', 50) * 1048576;
+        $kotaBayt = (int) Yapilandirma::al('yukleme.kota_mb', 200) * 1048576;
+
+        $s = Veritabani::baglan()->prepare(
+            'SELECT COUNT(*) AS adet, COALESCE(SUM(boyut), 0) AS toplam,
+                    COALESCE(SUM(CASE WHEN not_eklentisi_id IS NULL THEN 1 ELSE 0 END), 0) AS bagsiz_adet,
+                    COALESCE(SUM(CASE WHEN not_eklentisi_id IS NULL THEN boyut ELSE 0 END), 0) AS bagsiz_toplam
+             FROM yuklemeler WHERE kullanici_id = ?'
+        );
+        $s->execute([$kullaniciId]);
+        $d = $s->fetch();
+        if ((int) $d['bagsiz_adet'] + 1 > $bagsizDosya || (int) $d['bagsiz_toplam'] + $yeniBoyut > $bagsizBayt) {
+            throw new DogrulamaHatasi('Notlara henüz eklenmemiş çok fazla yüklenmiş dosya var. Önce notu kaydedin ya da kullanmadığınız dosyaları kaldırın.', [], 413);
+        }
+        if ((int) $d['toplam'] + $yeniBoyut > $kotaBayt) {
+            throw new DogrulamaHatasi('Dosya kotanız doldu (' . (int) Yapilandirma::al('yukleme.kota_mb', 200) . ' MB). Eski dosyaları silerek yer açabilirsiniz.', [], 413);
+        }
     }
 
     public static function nesne(array $satir): array
@@ -102,15 +140,19 @@ class Yukleme
     /** Henüz hiçbir eklentiye bağlanmamış yüklemeyi (vazgeçilen dosya) siler. Bağlıysa dokunmaz. */
     public static function baglanmamisiSil(int $id, int $kullaniciId): bool
     {
-        $s = Veritabani::baglan()->prepare(
-            'SELECT depo_adi FROM yuklemeler WHERE id = ? AND kullanici_id = ? AND not_eklentisi_id IS NULL'
-        );
+        $pdo = Veritabani::baglan();
+        $s = $pdo->prepare('SELECT depo_adi FROM yuklemeler WHERE id = ? AND kullanici_id = ? AND not_eklentisi_id IS NULL');
         $s->execute([$id, $kullaniciId]);
         $depoAdi = $s->fetchColumn();
         if ($depoAdi === false) {
             return false;
         }
-        Veritabani::baglan()->prepare('DELETE FROM yuklemeler WHERE id = ?')->execute([$id]);
+        // Silme anında da "bağsız" koşulu aranır: arada bir eklentiye bağlandıysa dokunulmaz (rowCount 0)
+        $sil = $pdo->prepare('DELETE FROM yuklemeler WHERE id = ? AND kullanici_id = ? AND not_eklentisi_id IS NULL');
+        $sil->execute([$id, $kullaniciId]);
+        if ($sil->rowCount() !== 1) {
+            return false;
+        }
         self::dosyalariSil([$depoAdi]);
         return true;
     }

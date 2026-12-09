@@ -71,11 +71,13 @@ class Yanit
     public static function hata(int $kod, ?string $mesaj = null): void
     {
         [$baslik, $varsayilan] = self::HATA_BASLIKLARI[$kod] ?? self::HATA_BASLIKLARI[500];
-        $mesaj ??= $varsayilan;
         if (self::jsonIstendiMi()) {
-            self::jsonHata($mesaj, $kod);
+            // API istemcisi kısa, anlaşılır bir mesaj alır (ayrıntı yalnızca günlüktedir)
+            $kod = isset(self::HATA_BASLIKLARI[$kod]) ? $kod : 500;
+            self::jsonHata($mesaj ?? ($kod === 500 ? 'Sunucu hatası, tekrar dene.' : $varsayilan), $kod);
             return;
         }
+        $mesaj ??= $varsayilan;
         self::html(Gorunum::cizdir('hata', [
             'baslik' => $baslik, 'mesaj' => $mesaj, 'kod' => $kod,
         ], 'acik'), $kod);

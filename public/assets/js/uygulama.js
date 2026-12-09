@@ -24,7 +24,7 @@
     /**
      * JSON API çağrısı; X-CSRF-Token başlığını kendisi ekler.
      * Her zaman {tamam, veri | hata, alanlar} biçiminde nesne döndürür (ağ hatasında da).
-     * Ajanda.api('/api/ornek', { yontem: 'POST', govde: { a: 1 } })   (dosya için govde yerine form: FormData)
+     * Ajanda.api('/api/ornek', { yontem: 'POST', govde: { a: 1 } })   (dosya için govde yerine form: FormData; sayfa kapanırken keepalive: true)
      */
     Ajanda.api = function (adres, secenekler) {
         secenekler = secenekler || {};
@@ -32,6 +32,7 @@
         var meta = document.querySelector('meta[name="csrf-token"]');
         var basliklar = { Accept: 'application/json', 'X-CSRF-Token': meta ? meta.content : '' };
         var istek = { method: yontem, headers: basliklar, credentials: 'same-origin' };
+        if (secenekler.keepalive) istek.keepalive = true; // sayfa kapanırken de gönderilsin (gövde ≤ 64 KB)
         if (secenekler.form) {
             istek.body = secenekler.form; // FormData (dosya yükleme): Content-Type'ı tarayıcı sınırıyla birlikte koyar
         } else if (secenekler.govde !== undefined) {

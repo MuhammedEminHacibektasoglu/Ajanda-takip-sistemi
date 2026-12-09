@@ -142,11 +142,18 @@
 
         tarih: function (tur, baslangic, olaylar) {
             var ay = tur.ayarlar || {};
-            var saatVar = ay.saat !== false, bitisVar = ay.bitis !== false;
+            // Tür sonradan "saat girilemesin" yapılmış olsa da kayıtlı saat görünür kalır (düzenlemeyle düşmesin)
+            var saatIzinli = ay.saat !== false, bitisVar = ay.bitis !== false;
+            var saatVar = true;
             var tarih = el('input', { type: 'date', 'class': 'girdi', 'aria-label': tur.ad + ', tarih', min: '1970-01-01', max: '2100-12-31' });
-            var saat = saatVar ? el('input', { type: 'time', 'class': 'girdi', 'aria-label': tur.ad + ', saat (isteğe bağlı)' }) : null;
+            var saat = el('input', { type: 'time', 'class': 'girdi', 'aria-label': tur.ad + ', saat (isteğe bağlı)' });
             var bitisTarih = el('input', { type: 'date', 'class': 'girdi', 'aria-label': tur.ad + ', bitiş tarihi', min: '1970-01-01', max: '2100-12-31' });
-            var bitisSaat = saatVar ? el('input', { type: 'time', 'class': 'girdi', 'aria-label': tur.ad + ', bitiş saati (isteğe bağlı)' }) : null;
+            var bitisSaat = el('input', { type: 'time', 'class': 'girdi', 'aria-label': tur.ad + ', bitiş saati (isteğe bağlı)' });
+            function saatleriGoster(goster) {
+                saat.hidden = !goster;
+                bitisSaat.hidden = !goster;
+            }
+            saatleriGoster(saatIzinli || !!(baslangic && (baslangic.saat || baslangic.bitis_saat)));
             var bitisEkle = bitisVar ? el('button', { type: 'button', 'class': 'dugme dugme--ikincil', 'aria-expanded': 'false' }, 'Bitiş ekle') : null;
             var bitisKaldir = el('button', { type: 'button', 'class': 'dugme dugme--ikincil' }, 'Bitişi kaldır');
             var bitisSatiri = el('div', { 'class': 'tarih-girdi__satir', hidden: '' }, el('span', { 'class': 'soluk' }, 'Bitiş'), bitisTarih, bitisSaat, bitisKaldir);
@@ -189,9 +196,10 @@
                 },
                 yaz: function (d) {
                     tarih.value = (d && d.tarih) || '';
-                    if (saat) saat.value = (d && d.saat) || '';
+                    saat.value = (d && d.saat) || '';
                     bitisTarih.value = (d && d.bitis_tarih) || '';
-                    if (bitisSaat) bitisSaat.value = (d && d.bitis_saat) || '';
+                    bitisSaat.value = (d && d.bitis_saat) || '';
+                    saatleriGoster(saatIzinli || !!(d && (d.saat || d.bitis_saat)));
                     bitisGoster(!!(d && d.bitis_tarih));
                 },
                 odakla: function () { tarih.focus(); },

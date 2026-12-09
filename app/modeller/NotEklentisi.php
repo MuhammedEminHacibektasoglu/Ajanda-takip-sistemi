@@ -66,38 +66,53 @@ class NotEklentisi
         return $id;
     }
 
-    /** Var olan nota eklenti ekler. Not kullanıcının değilse (ya da çöpteyse) null; yoksa yeni eklentinin id'si. */
-    public static function ekle(int $notId, int $kullaniciId, string $tz, array $girdi): ?int
+    /**
+     * Var olan nota eklenti ekler; yeni eklentinin id'sini verir.
+     * Not yoksa ya da kullanıcının değilse 404, çöpteyse 409 (DogrulamaHatasi).
+     */
+    public static function ekle(int $notId, int $kullaniciId, string $tz, array $girdi): int
     {
-        $hazir = self::hazirla($kullaniciId, $tz, $girdi);
-        return Veritabani::islem(function () use ($notId, $kullaniciId, $hazir): ?int {
-            if (!self::notuKilitle($notId, $kullaniciId)) {
-                return null;
-            }
+        return Veritabani::islem(function () use ($notId, $kullaniciId, $tz, $girdi): int {
+            self::notuKilitle($notId, $kullaniciId);
+            // Doğrulama kilidin içinde: not çöpe atılırken ya da tür silinirken yarış kalmaz
+            $hazir = self::hazirla($kullaniciId, $tz, $girdi);
             return self::ekleIci($notId, $kullaniciId, $hazir);
         });
     }
 
-    /** Eklentinin değerini günceller (tür değişmez). Eklenti kullanıcının değilse null; yoksa notun id'si. */
-    public static function guncelle(int $id, int $kullaniciId, string $tz, mixed $deger): ?int
+    /**
+     * Eklentinin değerini günceller (tür değişmez); notun id'sini verir.
+     * Eklenti yoksa 404, notu çöpteyse 409.
+     */
+    public static function guncelle(int $id, int $kullaniciId, string $tz, mixed $deger): int
     {
-        $pdo = Veritabani::baglan();
-        $eklenti = self::ham($id, $kullaniciId);
-        if ($eklenti === null) {
-            return null;
-        }
-        $ayarlar = $eklenti['ayarlar'] === null ? [] : json_decode($eklenti['ayarlar'], true);
-        $s = EklentiBicim::sutunlar($eklenti['tip'], $ayarlar, $deger, $tz);
-        $yeniYuklemeId = null;
-        if ($eklenti['tip'] === 'dosya') {
-            $yeniYuklemeId = EklentiBicim::yuklemeId($deger);
-            if ($yeniYuklemeId !== (int) $eklenti['yukleme_id'] && Yukleme::bul($yeniYuklemeId, $kullaniciId) === null) {
-                throw new DogrulamaHatasi('Yüklenen dosya bulunamadı. Dosyayı yeniden yükleyin.');
-            }
-        }
+        $notId = self::notIdsi($id, $kullaniciId);
         $eskiDosyalar = [];
-        Veritabani::islem(function () use ($pdo, $id, $kullaniciId, $eklenti, $s, $yeniYuklemeId, &$eskiDosyalar): void {
-            $pdo->prepare(
+        Veritabani::islem(function () use ($id, $notId, $kullaniciId, $tz, $deger, &$eskiDosyalar): void {
+            self::notuKilitle($notId, $kullaniciId);
+            $eklenti = self::ham($id, $kullaniciId); // kilitten sonra yeniden okunur: bu arada silinmiş olabilir
+            if ($eklenti === null) {
+                throw new DogrulamaHatasi('Eklenti bulunamadı.', [], 404);
+            }
+            $ayarlar = $eklenti['ayarlar'] === null ? [] : json_decode($eklenti['ayarlar'], true);
+            if ($eklenti['tip'] === 'tarih') {
+                // Tür sonradan saatsiz/bitişsiz yapılmış olsa da eklentide zaten olan saat ve bitiş korunabilir
+                if ((int) $eklenti['saat_var'] === 1) {
+                    $ayarlar['saat'] = true;
+                }
+                if ($eklenti['deger_bitis'] !== null) {
+                    $ayarlar['bitis'] = true;
+                }
+            }
+            $s = EklentiBicim::sutunlar($eklenti['tip'], $ayarlar, $deger, $tz);
+            $yeniYuklemeId = null;
+            if ($eklenti['tip'] === 'dosya') {
+                $yeniYuklemeId = EklentiBicim::yuklemeId($deger);
+                if ($yeniYuklemeId !== (int) $eklenti['yukleme_id'] && Yukleme::bul($yeniYuklemeId, $kullaniciId) === null) {
+                    throw new DogrulamaHatasi('Yüklenen dosya bulunamadı. Dosyayı yeniden yükleyin.');
+                }
+            }
+            Veritabani::baglan()->prepare(
                 'UPDATE not_eklentileri SET deger_metin = ?, deger_sayi = ?, deger_tarih = ?, deger_bitis = ?, saat_var = ?
                  WHERE id = ? AND kullanici_id = ?'
             )->execute([$s['deger_metin'], $s['deger_sayi'], $s['deger_tarih'], $s['deger_bitis'], $s['saat_var'], $id, $kullaniciId]);
@@ -107,38 +122,41 @@ class NotEklentisi
             }
         });
         Yukleme::dosyalariSil($eskiDosyalar);
-        return (int) $eklenti['not_id'];
+        return $notId;
     }
 
-    /** Eklentiyi (ve dosyasını) siler; ana tarihse yerine kalan ilk tarih geçer. Kullanıcının değilse null; yoksa notun id'si. */
-    public static function sil(int $id, int $kullaniciId): ?int
+    /**
+     * Eklentiyi (ve dosyasını) siler; ana tarihse yerine kalan ilk tarih geçer. Notun id'sini verir.
+     * Eklenti yoksa 404, notu çöpteyse 409. (Kalıcı silme Aşama 4'te ayrı yoldan yapılır.)
+     */
+    public static function sil(int $id, int $kullaniciId): int
     {
-        $eklenti = self::ham($id, $kullaniciId);
-        if ($eklenti === null) {
-            return null;
-        }
-        $dosyalar = Veritabani::islem(function () use ($id, $kullaniciId, $eklenti): array {
-            if (!self::notuKilitle((int) $eklenti['not_id'], $kullaniciId, true)) {
-                return [];
+        $notId = self::notIdsi($id, $kullaniciId);
+        $dosyalar = Veritabani::islem(function () use ($id, $notId, $kullaniciId): array {
+            self::notuKilitle($notId, $kullaniciId);
+            $eklenti = self::ham($id, $kullaniciId);
+            if ($eklenti === null) {
+                throw new DogrulamaHatasi('Eklenti bulunamadı.', [], 404);
             }
             $dosyalar = Yukleme::eklentilerinSatirlariniSil([$id]);
             Veritabani::baglan()->prepare('DELETE FROM not_eklentileri WHERE id = ? AND kullanici_id = ?')->execute([$id, $kullaniciId]);
             if ($eklenti['tip'] === 'tarih') {
-                self::anaTarihiGarantile((int) $eklenti['not_id']);
+                self::anaTarihiGarantile($notId);
             }
             return $dosyalar;
         });
         Yukleme::dosyalariSil($dosyalar);
-        return (int) $eklenti['not_id'];
+        return $notId;
     }
 
-    /** Ana tarihi değiştirir. Eklenti bu notun bir tarih eklentisi değilse false. */
+    /**
+     * Ana tarihi değiştirir. Eklenti bu notun bir tarih eklentisi değilse false.
+     * Not yoksa 404, çöpteyse 409.
+     */
     public static function anaTarihSec(int $notId, int $kullaniciId, int $eklentiId): bool
     {
         return Veritabani::islem(function () use ($notId, $kullaniciId, $eklentiId): bool {
-            if (!self::notuKilitle($notId, $kullaniciId)) {
-                return false;
-            }
+            self::notuKilitle($notId, $kullaniciId);
             $s = Veritabani::baglan()->prepare(
                 "SELECT 1 FROM not_eklentileri e JOIN eklenti_turleri t ON t.id = e.tur_id
                  WHERE e.id = ? AND e.not_id = ? AND e.kullanici_id = ? AND t.tip = 'tarih'"
@@ -176,15 +194,35 @@ class NotEklentisi
         $pdo->prepare('UPDATE not_eklentileri SET ana_tarih = 1 WHERE id = ? AND not_id = ?')->execute([$eklentiId, $notId]);
     }
 
-    /** Notun satırını kilitler (aynı nota eş zamanlı eklenti işlemleri sıraya girer). Kullanıcının değilse false. */
-    private static function notuKilitle(int $notId, int $kullaniciId, bool $copteOlabilir = false): bool
+    /**
+     * Notun satırını kilitler (aynı nota eş zamanlı eklenti işlemleri sıraya girer); islem() içinde çağrılır.
+     * @throws DogrulamaHatasi not yok ya da kullanıcının değil: 404; çöpte: 409
+     */
+    private static function notuKilitle(int $notId, int $kullaniciId): void
     {
         $s = Veritabani::baglan()->prepare(
             'SELECT silindi_at FROM notlar WHERE id = ? AND kullanici_id = ? FOR UPDATE'
         );
         $s->execute([$notId, $kullaniciId]);
         $satir = $s->fetch();
-        return $satir !== false && ($copteOlabilir || $satir['silindi_at'] === null);
+        if ($satir === false) {
+            throw new DogrulamaHatasi('Not bulunamadı.', [], 404);
+        }
+        if ($satir['silindi_at'] !== null) {
+            throw new DogrulamaHatasi('Çöpteki not düzenlenemez.', [], 409);
+        }
+    }
+
+    /** Eklentinin notunun id'si (kilitlenecek not için); eklenti kullanıcının değilse 404. */
+    private static function notIdsi(int $eklentiId, int $kullaniciId): int
+    {
+        $s = Veritabani::baglan()->prepare('SELECT not_id FROM not_eklentileri WHERE id = ? AND kullanici_id = ?');
+        $s->execute([$eklentiId, $kullaniciId]);
+        $notId = $s->fetchColumn();
+        if ($notId === false) {
+            throw new DogrulamaHatasi('Eklenti bulunamadı.', [], 404);
+        }
+        return (int) $notId;
     }
 
     private static function dosyaBagla(int $eklentiId, int $kullaniciId, int $yuklemeId): void

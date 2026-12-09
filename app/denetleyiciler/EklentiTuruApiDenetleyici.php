@@ -12,13 +12,17 @@ class EklentiTuruApiDenetleyici extends ApiDenetleyici
     {
         $this->yap(function () {
             $g = $this->govde();
-            return EklentiTuru::olustur($this->kullaniciId(), (string) ($g['ad'] ?? ''), (string) ($g['tip'] ?? ''), $g['ayarlar'] ?? null);
+            return EklentiTuru::olustur($this->kullaniciId(), $this->metinAlani($g, 'ad'), $this->metinAlani($g, 'tip'), $g['ayarlar'] ?? null);
         }, 201);
     }
 
     public function guncelle(array $p): void
     {
-        $this->yap(fn() => EklentiTuru::guncelle($this->id($p), $this->kullaniciId(), $this->govde()) ?? throw $this->bulunamadi('Eklenti türü'));
+        $this->yap(function () use ($p) {
+            $g = $this->govde();
+            $this->metinAlani($g, 'ad'); // metin değilse 422 (model dizi/sayıyı metne çevirmesin)
+            return EklentiTuru::guncelle($this->id($p), $this->kullaniciId(), $g) ?? throw $this->bulunamadi('Eklenti türü');
+        });
     }
 
     public function sil(array $p): void

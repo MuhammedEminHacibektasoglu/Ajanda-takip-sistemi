@@ -4,6 +4,7 @@
 class Veritabani
 {
     private static ?PDO $baglanti = null;
+    private static int $kayitNoktasi = 0;
 
     public static function baglan(): PDO
     {
@@ -28,13 +29,29 @@ class Veritabani
 
     /**
      * Verilen işi tek transaction içinde çalıştırır: hata olursa hepsi geri alınır.
-     * Zaten açık bir transaction varsa (iç içe çağrı) yalnızca işi çalıştırır.
+     * İç içe çağrıda SAVEPOINT kullanılır: iç iş hata verirse yalnızca kendi değişiklikleri geri alınır
+     * (hata yukarı fırlatılır; dış iş yakalarsa kalan işini sürdürebilir, yakalamazsa tamamı geri alınır).
      */
     public static function islem(callable $is)
     {
         $pdo = self::baglan();
         if ($pdo->inTransaction()) {
-            return $is();
+            $ad = 'sp_' . (++self::$kayitNoktasi);
+            $pdo->exec("SAVEPOINT $ad"); // $ad yalnızca sayaçtan üretilir
+            try {
+                $sonuc = $is();
+                $pdo->exec("RELEASE SAVEPOINT $ad");
+                return $sonuc;
+            } catch (Throwable $hata) {
+                // Bağlantı ya da dış transaction bir hatayla (ör. kilitlenme) çoktan bittiyse geri alma sessizce atlanır
+                if ($pdo->inTransaction()) {
+                    try {
+                        $pdo->exec("ROLLBACK TO SAVEPOINT $ad");
+                    } catch (Throwable) {
+                    }
+                }
+                throw $hata;
+            }
         }
         $pdo->beginTransaction();
         try {

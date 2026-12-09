@@ -151,6 +151,30 @@ notEkle($kid, $ev, 'Ödenecek', 'Spor salonu üyeliğini yenile', [5, '09:00']);
 notEkle($kid, $ev, 'Alınacak', 'Yeni ampuller', null, ['bitti' => true]);
 notEkle($kid, $ev, 'Alınacak', 'Eski koltuğu sat', null, ['cop' => true]);
 
+// --- Takvim sınaması (Aşama 5): çakışan saatli, gece yarısını aşan, 24 saati aşan, ay/yıl sınırını aşan, kalabalık gün
+$takvimNotlar = [
+    // [liste, bölüm, başlık, tarih, seçenek]
+    [$okul, 'Genel', 'Toplantı A', [1, '10:00', 1, '11:30']],
+    [$okul, 'Genel', 'Toplantı B', [1, '10:30', 1, '12:00']],
+    [$ev, 'Genel', 'Toplantı C', [1, '11:00', 1, '11:30']],
+    [$notlar, 'Genel', 'Öğle yemeği', [1, '12:00', 1, '13:00']],
+    [$notlar, 'Genel', 'Gece nöbeti', [2, '22:00', 3, '02:00']],               // gece yarısını aşar
+    [$okul, 'Genel', 'Kamp (3 gün)', [4, '10:00', 6, '18:00']],                // 24 saati aşar: Gün boyu bandı
+    [$ev, 'Genel', 'Yılbaşı tatili', [20, null, 26]],                          // ay ve yıl sınırını aşar
+    [$notlar, 'Genel', 'Geç saat notu', [5, '23:00']],                         // bitişsiz
+    [$notlar, 'Genel', 'Gece yarısında biten', [7, '23:00', 8, '00:00']],
+    [$notlar, 'Genel', 'Dünkü toplantı', [-1, '09:00', -1, '10:00'], ['bitti' => true]],
+    [$notlar, 'Genel', 'Saatsiz 18 Aralık', [9]],                              // saat dilimi sınaması: kaymamalı
+    [$notlar, 'Genel', 'Sabaha karşı', [9, '02:00', 9, '03:00']],              // New York'ta önceki güne düşer
+    [$notlar, 'Genel', 'Ay sonu raporu', [22, '15:00']],
+];
+foreach (['Ödev A', 'Ödev B', 'Ödev C', 'Ödev D', 'Ödev E'] as $b) {
+    $takvimNotlar[] = [$ev, 'Genel', $b, [3]];                                 // kalabalık gün: "+N daha"
+}
+foreach ($takvimNotlar as $n) {
+    notEkle($kid, $n[0], $n[1], $n[2], $n[3], $n[4] ?? []);
+}
+
 // --- Boş liste (boş durum sınaması)
 listeKur($kid, 'Boş liste', 'gul', 'kalp', []);
 

@@ -236,19 +236,21 @@ CREATE TABLE asistan_sorulari (
 -- ---------------------------------------------------------------------------
 -- Hatırlatıcı ve bildirimler
 -- ---------------------------------------------------------------------------
--- Ana tarihten once_dakika dakika önce tetiklenir.
+-- Ana tarihten once_dakika dakika önce tetiklenir. tetik_utc hesaplanıp saklanır (UTC); ana tarih yoksa NULL.
+-- Ana tarih ya da kullanıcının saat dilimi değişince yeniden hesaplanır ve gonderildi sıfırlanır (app/modeller/Hatirlatici.php).
 CREATE TABLE hatirlaticilar (
     id            INT UNSIGNED NOT NULL AUTO_INCREMENT,
     kullanici_id  INT UNSIGNED NOT NULL,
     not_id        INT UNSIGNED NOT NULL,
     once_dakika   INT UNSIGNED NOT NULL,
+    tetik_utc     DATETIME     NULL,
     gonderildi    TINYINT(1)   NOT NULL DEFAULT 0,
     gonderilme    DATETIME     NULL,
     olusturma     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
     UNIQUE KEY uq_hatirlatici (not_id, once_dakika),
     KEY ix_hatirlatici_kullanici (kullanici_id),
-    KEY ix_hatirlatici_bekleyen (gonderildi),
+    KEY ix_hatirlatici_tetik (gonderildi, tetik_utc),
     CONSTRAINT fk_hatirlatici_kullanici FOREIGN KEY (kullanici_id) REFERENCES kullanicilar (id) ON DELETE CASCADE,
     CONSTRAINT fk_hatirlatici_not FOREIGN KEY (not_id) REFERENCES notlar (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -265,6 +267,7 @@ CREATE TABLE bildirimler (
     olusturma          DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
     KEY ix_bildirim_kullanici (kullanici_id, okundu, olusturma),
+    KEY ix_bildirim_liste (kullanici_id, id),
     KEY ix_bildirim_eposta (eposta_gonderildi),
     KEY ix_bildirim_not (not_id),
     KEY ix_bildirim_sablon (sablon_id),

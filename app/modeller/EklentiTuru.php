@@ -128,6 +128,7 @@ class EklentiTuru
                 // Silinen tür tarihse, ana tarihi gidenlere kalan ilk tarih eklentisi ana olur
                 foreach (array_unique(array_column($eklentiler, 'not_id')) as $notId) {
                     NotEklentisi::anaTarihiGarantile((int) $notId);
+                    Hatirlatici::yenile((int) $notId, $kullaniciId); // ana tarih gitmiş ya da değişmiş olabilir
                 }
                 return count($eklentiler);
             });

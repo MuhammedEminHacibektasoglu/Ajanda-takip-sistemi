@@ -45,8 +45,13 @@ class Not
             $pdo->prepare('INSERT INTO notlar (kullanici_id, baslik, liste_id, bolum_id, onemli, sira) VALUES (?, ?, ?, ?, ?, ?)')
                 ->execute([$kullaniciId, $baslik, $listeId, $bolumId, self::mantiksal($girdi['onemli'] ?? false) ? 1 : 0, self::sonSira($bolumId)]);
             $id = (int) $pdo->lastInsertId();
-            foreach ($hazirlar as $hazir) {
-                NotEklentisi::ekleIci($id, $kullaniciId, $hazir);
+            foreach ($hazirlar as $i => $hazir) {
+                try {
+                    NotEklentisi::ekleIci($id, $kullaniciId, $hazir);
+                } catch (DogrulamaHatasi $h) {
+                    // Kayıt sırasında çıkan hata (ör. aynı dosyanın iki eklentide kullanılması) ilgili satıra bağlanır
+                    throw new DogrulamaHatasi('Bazı eklentiler geçersiz.', ["eklentiler.$i" => $h->getMessage()], $h->http);
+                }
             }
             return $id;
         });
@@ -201,7 +206,7 @@ class Not
         if (!is_string($baslik)) {
             throw new DogrulamaHatasi('Başlık boş olamaz.', ['baslik' => 'Başlık boş olamaz.']);
         }
-        $baslik = trim((string) preg_replace('/\p{C}+/u', ' ', $baslik));
+        $baslik = trim((string) preg_replace('/[\p{Cc}\p{Cs}\p{Zl}\p{Zp}]+/u', ' ', $baslik));
         if ($baslik === '') {
             throw new DogrulamaHatasi('Başlık boş olamaz.', ['baslik' => 'Başlık boş olamaz.']);
         }

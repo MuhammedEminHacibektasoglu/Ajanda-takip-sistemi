@@ -111,7 +111,16 @@ class EklentiTuru
         try {
             $silinen = Veritabani::islem(function () use ($id, $kullaniciId, &$dosyalar): int {
                 $pdo = Veritabani::baglan();
-                $e = $pdo->prepare('SELECT id, not_id FROM not_eklentileri WHERE tur_id = ? AND kullanici_id = ?');
+                // Etkilenen notlar önce (id sırasıyla, kilitlenme olmasın) kilitlenir: aynı notlara eş zamanlı
+                // eklenti ekleme/silme işlemleri sıraya girer, ana tarih kuralı bozulmaz.
+                $kilit = $pdo->prepare(
+                    'SELECT n.id FROM notlar n
+                     WHERE n.kullanici_id = ? AND n.id IN (SELECT e.not_id FROM not_eklentileri e WHERE e.tur_id = ? AND e.kullanici_id = ?)
+                     ORDER BY n.id FOR UPDATE'
+                );
+                $kilit->execute([$kullaniciId, $id, $kullaniciId]);
+                $kilit->fetchAll();
+                $e = $pdo->prepare('SELECT id, not_id FROM not_eklentileri WHERE tur_id = ? AND kullanici_id = ? FOR UPDATE');
                 $e->execute([$id, $kullaniciId]);
                 $eklentiler = $e->fetchAll();
                 $dosyalar = Yukleme::eklentilerinSatirlariniSil(array_column($eklentiler, 'id'));
@@ -135,7 +144,7 @@ class EklentiTuru
 
     private static function adiDogrula(int $kullaniciId, string $ad, ?int $haricId): string
     {
-        $ad = trim((string) preg_replace('/\p{C}+/u', ' ', $ad));
+        $ad = trim((string) preg_replace('/[\p{Cc}\p{Cs}\p{Zl}\p{Zp}]+/u', ' ', $ad));
         if ($ad === '') {
             throw new DogrulamaHatasi('Bir ad girin.', ['ad' => 'Bir ad girin.']);
         }

@@ -36,6 +36,33 @@ abstract class ApiDenetleyici
         return $veri;
     }
 
+    /**
+     * İstek gövdesinden metin alanı. Alan yoksa $varsayilan; metin dışı bir tür (dizi, sayı, nesne…) gelirse
+     * "Geçersiz değer." (422). Girdi alanları modele (string) dönüşümüyle değil, bu denetimle geçer.
+     */
+    protected function metinAlani(array $govde, string $ad, ?string $varsayilan = ''): ?string
+    {
+        if (!array_key_exists($ad, $govde)) {
+            return $varsayilan;
+        }
+        if (!is_string($govde[$ad])) {
+            throw new DogrulamaHatasi('Geçersiz değer.', [$ad => 'Geçersiz değer.'], 422);
+        }
+        return $govde[$ad];
+    }
+
+    /** İstek gövdesinden tam sayı alanı (JSON tam sayısı). Alan yoksa $varsayilan; başka tür gelirse "Geçersiz değer." (422). */
+    protected function tamSayiAlani(array $govde, string $ad, ?int $varsayilan = null): ?int
+    {
+        if (!array_key_exists($ad, $govde)) {
+            return $varsayilan;
+        }
+        if (!is_int($govde[$ad])) {
+            throw new DogrulamaHatasi('Geçersiz değer.', [$ad => 'Geçersiz değer.'], 422);
+        }
+        return $govde[$ad];
+    }
+
     /** Yol parametresini pozitif tam sayıya çevirir; olmazsa 404. */
     protected function id(array $parametreler, string $ad = 'id'): int
     {
@@ -58,11 +85,31 @@ abstract class ApiDenetleyici
         return is_string($d) && ctype_digit($d) && (int) $d > 0 ? (int) $d : null;
     }
 
-    /** İşi çalıştırır; DogrulamaHatasi'nı API hata yanıtına çevirir. $is veriyi döndürür. */
+    /**
+     * İşi çalıştırır; DogrulamaHatasi'nı API hata yanıtına çevirir. $is veriyi döndürür.
+     * Veritabanı yarışları (1062 yinelenen anahtar, 1213 kilitlenme) transaction geri alındığı için
+     * güvenle bir kez yeniden denenir; yine olursa 409 verilir.
+     */
     protected function yap(callable $is, int $kod = 200): void
     {
         try {
-            Yanit::json($is(), $kod);
+            try {
+                $veri = $is();
+            } catch (PDOException $h) {
+                if (!in_array($h->errorInfo[1] ?? 0, [1062, 1213], true)) {
+                    throw $h;
+                }
+                try {
+                    $veri = $is();
+                } catch (PDOException $h2) {
+                    if (!in_array($h2->errorInfo[1] ?? 0, [1062, 1213], true)) {
+                        throw $h2;
+                    }
+                    Gunluk::yaz('uyari', 'Veritabanı çakışması (tekrar denendi): ' . $h2->getMessage());
+                    throw new DogrulamaHatasi('Çakışma oldu, tekrar dene.', [], 409);
+                }
+            }
+            Yanit::json($veri, $kod);
         } catch (DogrulamaHatasi $h) {
             Yanit::jsonHata($h->getMessage(), $h->http, $h->alanlar);
         }

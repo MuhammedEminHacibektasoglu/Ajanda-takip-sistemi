@@ -26,6 +26,12 @@ return [
         'smtp_sifre'  => '',
         'smtp_guvenlik' => 'tls',    // 'tls' (STARTTLS, 587) | 'ssl' (465) | '' (şifresiz, yalnızca yerel sınama). Boş bırakılırsa kapı numarasından seçilir.
     ],
+    // Dosya yükleme sınırları (kullanıcı başına). Tek dosya sınırı 5 MB'dır (Yukleme::EN_COK_BAYT).
+    'yukleme' => [
+        'bagsiz_en_cok_dosya' => 20,    // henüz bir nota bağlanmamış (kaydedilmemiş not / vazgeçilmiş) en çok dosya sayısı
+        'bagsiz_en_cok_mb'    => 50,    // …ya da toplam MB; hangisi önce dolarsa
+        'kota_mb'             => 200,   // kullanıcının tüm dosyalarının toplamı
+    ],
     // Yasal sayfalarda (/kullanim-sartlari, /kvkk) görünen veri sorumlusu bilgileri
     'yasal' => [
         'sorumlu_ad'       => 'Ad Soyad',

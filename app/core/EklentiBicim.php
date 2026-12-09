@@ -109,9 +109,9 @@ class EklentiBicim
         }
         if ($cokSatir) {
             $girdi = str_replace(["\r\n", "\r"], "\n", $girdi);
-            $girdi = (string) preg_replace('/[^\P{C}\n]+/u', '', $girdi); // satır sonu dışındaki denetim karakterleri
+            $girdi = (string) preg_replace('/(?![\n\t])[\p{Cc}\p{Cs}\p{Zl}\p{Zp}]+/u', '', $girdi); // satır sonu ve sekme kalır; ZWJ/ZWNJ gibi biçim karakterleri (emoji, Farsça) korunur
         } else {
-            $girdi = (string) preg_replace('/\p{C}+/u', ' ', $girdi);       // tek satır: satır sonu da boşluğa döner
+            $girdi = (string) preg_replace('/[\p{Cc}\p{Cs}\p{Zl}\p{Zp}]+/u', ' ', $girdi); // tek satır: satır sonu da boşluğa döner
         }
         $girdi = trim($girdi);
         if ($girdi === '') {
@@ -259,8 +259,12 @@ class EklentiBicim
 
     private static function utcyeCevir(string $tarih, string $saat, string $tz): string
     {
-        return (new DateTimeImmutable("$tarih $saat:00", new DateTimeZone($tz)))
-            ->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s');
+        $yerel = new DateTimeImmutable("$tarih $saat:00", new DateTimeZone($tz));
+        // Yaz saati geçişinde atlanan saat (ör. 02:30) PHP tarafından sessizce ileri alınır: geri okuyup karşılaştırarak reddederiz
+        if ($yerel->format('Y-m-d H:i') !== "$tarih $saat") {
+            throw new DogrulamaHatasi('Bu saat, saat dilimindeki yaz saati geçişine denk geliyor.');
+        }
+        return $yerel->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s');
     }
 
     // ------------------------------------------------------------------
@@ -396,7 +400,7 @@ class EklentiBicim
             case 'secim':
                 $liste = [];
                 foreach (is_array($girdi['secenekler'] ?? null) ? $girdi['secenekler'] : [] as $secenek) {
-                    $secenek = is_string($secenek) ? trim((string) preg_replace('/\p{C}+/u', ' ', $secenek)) : '';
+                    $secenek = is_string($secenek) ? trim((string) preg_replace('/[\p{Cc}\p{Cs}\p{Zl}\p{Zp}]+/u', ' ', $secenek)) : '';
                     if ($secenek === '') {
                         continue;
                     }

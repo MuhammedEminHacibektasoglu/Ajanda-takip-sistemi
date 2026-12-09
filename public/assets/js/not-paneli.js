@@ -6,6 +6,9 @@
  *
  * Değişiklikler anında kaydedilir: metin girdileri 500 ms bekletilir (debounce), seçiciler hemen gider.
  * Kaydedilemezse alan eski değerine döner ve bildirim verilir. neden: 'kapat' | 'cope'.
+ * Her eklenti satırı için aynı anda en çok BİR istek uçar; uçuştayken gelen düzenleme "beklemede" işaretlenir ve
+ * yanıt gelince satırın SON değeriyle yeniden kaydedilir (yanıtlar sıralı kalır, geri alma değeri bayatlamaz).
+ * Başka nota geçmeden önce ve sayfadan ayrılırken (pagehide, keepalive) bekleyen kayıtlar gönderilir.
  * 1000px altında panel üstte açılan sayfadır: arka plan inert olur; Esc ya da ✕ kapatır, odak tetikleyiciye döner.
  */
 (function () {
@@ -45,6 +48,9 @@
             var tetikleyici = null;
             var zamanlayicilar = {}; // anahtar -> {sayac, is}
             var bekleyen = [];       // uçuştaki istekler
+            var cekirdekSirasi = Promise.resolve(); // çekirdek alan kayıtları sırayla gider
+            var ayriliyor = false;   // sayfa kapanırken istekler keepalive ile gönderilir
+            var acSayaci = 0;        // art arda ac() çağrılarında yalnızca sonuncusu geçerli
             var satirSayaci = 0;
             var kucuk = window.matchMedia('(max-width: 999px)');
 
@@ -69,7 +75,7 @@
                 zamanlayicilar[anahtar] = { is: is, sayac: setTimeout(function () { delete zamanlayicilar[anahtar]; is(); }, ms) };
             }
 
-            /** Bekleyen kaydetmeleri hemen çalıştırır; hepsi bitince çözülür. */
+            /** Bekleyen zamanlayıcıları hemen çalıştırır; hepsi (zincirleme yeniden kayıtlar dahil) bitince çözülür. */
             function hepsiniKaydet() {
                 Object.keys(zamanlayicilar).forEach(function (k) {
                     var z = zamanlayicilar[k];
@@ -77,20 +83,40 @@
                     delete zamanlayicilar[k];
                     z.is();
                 });
-                return Promise.all(bekleyen.slice());
+                var sonuclar = [];
+                function bosalt() {
+                    if (!bekleyen.length) return Promise.resolve(sonuclar);
+                    return Promise.all(bekleyen.slice()).then(function (s) {
+                        sonuclar = sonuclar.concat(s);
+                        return bosalt();
+                    });
+                }
+                return bosalt();
             }
 
-            function istek(adres, govde) {
-                var p = Ajanda.api(adres, { yontem: 'POST', govde: govde || {} });
+            /** Dosya yüklemesi sürüyor mu? (Yükleme bitmeden kapatmak ya da başka nota geçmek dosyayı kaybettirir.) */
+            function yuklemeSuruyor() {
+                return eklentiler.satirlar().some(function (s) { return s.mesgul(); });
+            }
+
+            /** Bekleyen işlere bir söz ekler; bitince listeden düşer (hepsiniKaydet bunları bekler). */
+            function izle(p) {
                 bekleyen.push(p);
-                p.then(function () { bekleyen.splice(bekleyen.indexOf(p), 1); });
+                var cikar = function () { var i = bekleyen.indexOf(p); if (i >= 0) bekleyen.splice(i, 1); };
+                p.then(cikar, cikar);
                 return p;
             }
 
-            function guncelle(yeniNot) {
-                not = yeniNot;
-                if (secenekler.onDegisti) secenekler.onDegisti(not);
+            function istek(adres, govde) {
+                return izle(Ajanda.api(adres, { yontem: 'POST', govde: govde || {}, keepalive: ayriliyor }));
             }
+
+            /** Yanıttaki not, açık not değilse (geç gelen yanıt) panele dokunmaz; yalnızca dışarıya haber verilir. */
+            function guncelle(yeniNot) {
+                if (not && yeniNot.id === not.id) not = yeniNot;
+                if (secenekler.onDegisti) secenekler.onDegisti(yeniNot);
+            }
+            function aciktaMi(notId) { return acik && not && not.id === notId; }
 
             // ---------- Doldurma ----------
             function secicileriDoldur() {
@@ -115,7 +141,7 @@
                 olusturma.textContent = not.olusturma_gosterim;
                 secicileriDoldur();
                 eklentiler.temizle();
-                not.eklentiler.forEach(function (e) { eklentiler.ekle(turDe(e), e.deger, e.id, e.ana_tarih); });
+                not.eklentiler.forEach(function (e) { eklentiler.ekle(turDe(e), e.deger, e.id, e.ana_tarih).notId = not.id; });
                 bildir('');
             }
 
@@ -127,12 +153,16 @@
 
             // ---------- Çekirdek alanlar ----------
             /** Alanları kaydeder; olmazsa o alanlar sunucudaki eski değerlerine döner. */
-            function cekirdekKaydet(alanlar) {
-                return istek('/api/notlar/' + not.id, alanlar).then(function (y) {
+            function cekirdekKaydet(notId, alanlar) {
+                // Sırayla: bir önceki kayıt bitmeden sonraki gitmez, yanıtlar karışmaz
+                var p = cekirdekSirasi.then(function () { return istek('/api/notlar/' + notId, alanlar); });
+                cekirdekSirasi = p.then(function () {}, function () {});
+                return izle(p.then(function (y) {
                     if (y.tamam) {
                         guncelle(y.veri);
                         return true;
                     }
+                    if (!aciktaMi(notId)) return false;
                     bildir('Kaydedilemedi: ' + y.hata + ' Eski değer geri yüklendi.', true);
                     // Yalnızca kaydedilemeyen alan eski değerine döner
                     if ('baslik' in alanlar) baslik.value = not.baslik;
@@ -143,15 +173,17 @@
                         bolumleriDoldur();
                     }
                     return false;
-                });
+                }));
             }
 
             baslik.addEventListener('input', function () {
                 baslikHataGoster('');
+                var notId = not.id; // zamanlayıcı, planlandığı notu hatırlar (panel başka nota geçse bile)
                 planla('baslik', BEKLEME, function () {
                     var v = baslik.value.trim();
+                    if (!aciktaMi(notId)) return;
                     if (v === '') { baslikHataGoster('Başlık boş olamaz.'); return; }
-                    if (v !== not.baslik) cekirdekKaydet({ baslik: v });
+                    if (v !== not.baslik) cekirdekKaydet(notId, { baslik: v });
                 });
             });
             baslik.addEventListener('blur', function () {
@@ -160,72 +192,116 @@
             baslik.addEventListener('keydown', function (o) {
                 if (o.key === 'Enter') { o.preventDefault(); baslik.blur(); }
             });
-            tamamlandi.addEventListener('change', function () { cekirdekKaydet({ tamamlandi: tamamlandi.checked }); });
+            tamamlandi.addEventListener('change', function () { cekirdekKaydet(not.id, { tamamlandi: tamamlandi.checked }); });
             onemli.addEventListener('click', function () {
                 var yeni = onemli.getAttribute('aria-pressed') !== 'true';
                 onemli.setAttribute('aria-pressed', yeni ? 'true' : 'false');
-                cekirdekKaydet({ onemli: yeni });
+                cekirdekKaydet(not.id, { onemli: yeni });
             });
             listeSec.addEventListener('change', function () {
                 var liste = listeler.filter(function (l) { return l.id === Number(listeSec.value); })[0];
                 // Sunucu yeni listenin ilk bölümüne koyar; yanıt gelince bölüm seçicisi eşlenir
                 bolumSec.replaceChildren();
                 (liste ? liste.bolumler : []).forEach(function (b) { bolumSec.appendChild(el('option', { value: b.id }, b.ad)); });
-                cekirdekKaydet({ liste_id: Number(listeSec.value) }).then(function (tamam) { if (tamam) bolumSec.value = String(not.bolum_id); });
+                var notId = not.id;
+                cekirdekKaydet(notId, { liste_id: Number(listeSec.value) }).then(function (tamam) { if (tamam && aciktaMi(notId)) bolumSec.value = String(not.bolum_id); });
             });
-            bolumSec.addEventListener('change', function () { cekirdekKaydet({ bolum_id: Number(bolumSec.value) }); });
+            bolumSec.addEventListener('change', function () { cekirdekKaydet(not.id, { bolum_id: Number(bolumSec.value) }); });
 
             // ---------- Eklentiler ----------
+            /**
+             * Satırı kaydeder. Satır başına tek uçuş: bir istek uçuyorsa yalnızca "beklemede" işaretlenir,
+             * yanıt gelince satırın o andaki SON değeriyle yeniden kaydedilir. Döndürülen söz zincirin sonunda çözülür.
+             */
             function eklentiKaydet(satir) {
+                if (satir.ucusta) {
+                    satir.beklemede = true;
+                    return satir.zincir;
+                }
+                if (satir.mesgul()) return Promise.resolve({ tamam: true }); // yükleme bitince girdi yeniden haber verir
+                satir.ucusta = true;
+                satir.zincir = izle(eklentiDene(satir).then(function (sonuc) {
+                    satir.ucusta = false;
+                    if (satir.beklemede) {
+                        satir.beklemede = false;
+                        return eklentiKaydet(satir);
+                    }
+                    return sonuc;
+                }));
+                return satir.zincir;
+            }
+
+            /** Tek kayıt isteği (yeni eklenti ya da değer güncelleme). Hata yanıtı da çözülür (y.tamam === false). */
+            function eklentiDene(satir) {
                 var d = satir.oku();
-                if (satir.mesgul()) return;
+                var notId = satir.notId;
                 if (satir.id === null) {
                     // Taslak: değer girilince ilk kez kaydedilir
-                    if (d === null || satir.kaydediliyor) return;
-                    satir.kaydediliyor = true;
-                    istek('/api/notlar/' + not.id + '/eklentiler', { tur_id: satir.tur.id, deger: d, ana_tarih: satir.tur.tip === 'tarih' && satir.ana })
+                    if (d === null) return Promise.resolve({ tamam: true });
+                    return istek('/api/notlar/' + notId + '/eklentiler', { tur_id: satir.tur.id, deger: d, ana_tarih: satir.tur.tip === 'tarih' && satir.ana })
                         .then(function (y) {
-                            satir.kaydediliyor = false;
-                            if (!y.tamam) { satir.hataGoster(y.hata); return; }
+                            if (!y.tamam) {
+                                if (!satir.beklemede) satir.hataGoster(y.hata);
+                                return y;
+                            }
                             satir.id = y.veri.eklenti.id;
                             guncelle(y.veri.not);
-                            eklentiler.sunucuyaEsle(not);
-                            bildir(satir.tur.ad + ' eklendi.');
+                            if (aciktaMi(notId)) {
+                                eklentiler.sunucuyaEsle(not);
+                                bildir(satir.tur.ad + ' eklendi.');
+                            }
+                            return y;
                         });
-                    return;
                 }
                 if (d === null) {
                     satir.girdi.yaz(satir.sonDeger);
                     satir.hataGoster('Değer boş olamaz. Eklentiyi silmek için kaldır düğmesini kullanın.');
-                    return;
+                    return Promise.resolve({ tamam: true });
                 }
-                istek('/api/eklentiler/' + satir.id, { deger: d }).then(function (y) {
+                // Sunucudaki değerle aynıysa (ör. beklemedeki düzenleme zaten gitmiş) gereksiz istek atılmaz
+                if (JSON.stringify(d) === JSON.stringify(satir.sonDeger)) return Promise.resolve({ tamam: true });
+                return istek('/api/eklentiler/' + satir.id, { deger: d }).then(function (y) {
                     if (y.tamam) {
                         guncelle(y.veri.not);
-                        eklentiler.sunucuyaEsle(not);
-                        bildir(satir.tur.ad + ' kaydedildi.');
-                        return;
+                        if (aciktaMi(notId)) {
+                            // Satırda bu arada yeni bir düzenleme varsa (beklemede) onun değeri korunur; yalnızca ana işareti eşlenir
+                            eklentiler.sunucuyaEsle(not);
+                            bildir(satir.tur.ad + ' kaydedildi.');
+                        }
+                        return y;
                     }
+                    if (satir.beklemede) return y; // daha yeni bir değer yeniden denenecek; kullanıcının yazdığı silinmez
                     satir.girdi.yaz(satir.sonDeger); // geri al
                     satir.hataGoster(y.hata + ' Eski değer geri yüklendi.');
                     bildir('Kaydedilemedi: ' + y.hata, true);
+                    return y;
                 });
             }
 
             function eklentiSil(satir) {
-                if (satir.id === null) {
-                    clearTimeout(zamanlayicilar[satir.anahtar] && zamanlayicilar[satir.anahtar].sayac);
+                // Satırın zamanlayıcısı ve beklemedeki düzenlemesi iptal edilir (silinen eklentiye istek gitmesin)
+                if (satir.anahtar && zamanlayicilar[satir.anahtar]) {
+                    clearTimeout(zamanlayicilar[satir.anahtar].sayac);
                     delete zamanlayicilar[satir.anahtar];
+                }
+                satir.beklemede = false;
+                if (satir.ucusta) { // uçuştaki kayıt bitsin: taslaksa eklenti id'sini alır, sonra gerçekten silinir
+                    satir.zincir.then(function () { eklentiSil(satir); });
+                    return;
+                }
+                if (satir.id === null) {
                     var yuklemeId = satir.tur.tip === 'dosya' ? satir.oku() : null;
                     if (yuklemeId) Ajanda.api('/api/yuklemeler/' + yuklemeId + '/sil', { yontem: 'POST', govde: {} });
                     eklentiler.sil(satir);
                     ekleDugme.focus();
                     return;
                 }
+                var notId = satir.notId;
                 istek('/api/eklentiler/' + satir.id + '/sil').then(function (y) {
                     if (!y.tamam) { satir.hataGoster(y.hata); bildir('Silinemedi: ' + y.hata, true); return; }
-                    eklentiler.sil(satir);
                     guncelle(y.veri.not);
+                    if (!aciktaMi(notId)) return;
+                    eklentiler.sil(satir);
                     eklentiler.sunucuyaEsle(not);
                     bildir(satir.tur.ad + ' kaldırıldı.');
                     ekleDugme.focus();
@@ -234,10 +310,11 @@
 
             function anaSec(satir, onceki) {
                 if (satir.id === null) return; // taslak: kaydedilirken ana_tarih olarak gider
-                istek('/api/notlar/' + not.id + '/ana-tarih', { eklenti_id: satir.id }).then(function (y) {
+                var notId = satir.notId;
+                istek('/api/notlar/' + notId + '/ana-tarih', { eklenti_id: satir.id }).then(function (y) {
                     if (y.tamam) {
                         guncelle(y.veri.not);
-                        eklentiler.sunucuyaEsle(not);
+                        if (aciktaMi(notId)) eklentiler.sunucuyaEsle(not);
                         bildir('Ana tarih değişti.');
                     } else {
                         eklentiler.anaAyarla(onceki);
@@ -248,6 +325,7 @@
 
             function taslakEkle(tur) {
                 var satir = eklentiler.ekle(tur, null);
+                satir.notId = not.id;
                 satir.odakla();
                 if (satir.oku() !== null) { // evet/hayır gibi her zaman değeri olan türler hemen kaydedilir
                     satir.anahtar = 'e' + (++satirSayaci);
@@ -272,7 +350,10 @@
             // ---------- Çöpe at ----------
             copeDugme.addEventListener('click', function () {
                 copeDugme.disabled = true;
-                istek('/api/notlar/' + not.id + '/cope-at').then(function (y) {
+                var notId = not.id;
+                if (yuklemeSuruyor()) { copeDugme.disabled = false; bildir('Dosya yükleniyor, bitmesini bekleyin.', true); return; }
+                // Önce bekleyen düzenlemeler gider (çöpteki not düzenlenemez)
+                hepsiniKaydet().then(function () { return istek('/api/notlar/' + notId + '/cope-at'); }).then(function (y) {
                     copeDugme.disabled = false;
                     if (!y.tamam) { bildir('Çöpe atılamadı: ' + y.hata, true); return; }
                     guncelle(y.veri);
@@ -293,9 +374,27 @@
             }
             kucuk.addEventListener('change', gorunumuUygula);
 
+            /**
+             * Notu açar. Panel zaten açıksa önce bekleyen tüm kayıtlar boşaltılır (yarım kalan düzenleme
+             * yeni notun üstüne yazılmasın); dosya yükleniyorsa geçiş reddedilir.
+             */
             function ac(notId, tetik) {
-                tetikleyici = tetik || document.activeElement;
+                var sira = ++acSayaci;
+                if (acik && yuklemeSuruyor()) {
+                    bildir('Dosya yükleniyor, bitmesini bekleyin.', true);
+                    return Promise.resolve(false);
+                }
+                var once = acik ? hepsiniKaydet() : Promise.resolve();
+                return once.then(function () {
+                    if (sira !== acSayaci) return false; // bu arada başka bir açma isteği geldi
+                    return ac2(notId, tetik, sira);
+                });
+            }
+
+            function ac2(notId, tetik, sira) {
+                if (!acik) tetikleyici = tetik || document.activeElement;
                 acik = true;
+                not = null;
                 panel.hidden = false;
                 icerik.hidden = true;
                 hataP.hidden = true;
@@ -306,15 +405,17 @@
                 gorunumuUygula();
                 panel.focus();
                 return Ajanda.api('/api/notlar/' + notId).then(function (y) {
+                    if (sira !== acSayaci || !acik) return false;
                     yukleniyor.hidden = true;
                     if (!y.tamam) {
                         hataP.textContent = y.hata || 'Not açılamadı.';
                         hataP.hidden = false;
-                        return;
+                        return false;
                     }
                     not = y.veri;
                     doldur();
                     icerik.hidden = false;
+                    return true;
                 });
             }
 
@@ -333,6 +434,11 @@
             /** Bekleyen değişiklikler kaydedilince kapanır; kaydedilemeyen varsa açık kalır. */
             function kapat() {
                 if (!acik) return Promise.resolve();
+                if (yuklemeSuruyor()) {
+                    // Yükleme bitmeden kapanırsa dosya notla eşleşmeden kalır: kapanış engellenir
+                    bildir('Dosya yükleniyor, bitmesini bekleyin.', true);
+                    return Promise.resolve();
+                }
                 return hepsiniKaydet().then(function (sonuclar) {
                     var basarisiz = sonuclar.some(function (y) { return y && y.tamam === false; });
                     if (basarisiz) {
@@ -342,6 +448,26 @@
                     kapatTemiz('kapat');
                 });
             }
+
+            // Sayfadan ayrılırken bekleyen düzenlemeler keepalive isteğiyle gönderilir (normal fetch iptal olurdu)
+            window.addEventListener('pagehide', function () {
+                if (!acik || !not) return;
+                ayriliyor = true;
+                Object.keys(zamanlayicilar).forEach(function (k) {
+                    var z = zamanlayicilar[k];
+                    clearTimeout(z.sayac);
+                    delete zamanlayicilar[k];
+                    z.is();
+                });
+                // Uçuştaki isteğin ardından bekleyen yeni değer de gönderilir
+                eklentiler.satirlar().forEach(function (satir) {
+                    if (satir.ucusta && satir.beklemede && satir.id !== null) {
+                        satir.beklemede = false;
+                        var d = satir.oku();
+                        if (d !== null) istek('/api/eklentiler/' + satir.id, { deger: d });
+                    }
+                });
+            });
 
             document.getElementById('np-kapat').addEventListener('click', kapat);
             ortu.addEventListener('click', kapat);

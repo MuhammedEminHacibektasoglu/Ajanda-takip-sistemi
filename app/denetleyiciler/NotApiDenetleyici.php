@@ -14,7 +14,11 @@ class NotApiDenetleyici extends ApiDenetleyici
 
     public function olustur(): void
     {
-        $this->yap(fn() => Not::olustur($this->kullaniciId(), $this->saatDilimi(), $this->govde()), 201);
+        $this->yap(function () {
+            $g = $this->govde();
+            $this->metinAlani($g, 'baslik');
+            return Not::olustur($this->kullaniciId(), $this->saatDilimi(), $g);
+        }, 201);
     }
 
     public function getir(array $p): void
@@ -24,8 +28,11 @@ class NotApiDenetleyici extends ApiDenetleyici
 
     public function guncelle(array $p): void
     {
-        $this->yap(fn() => Not::guncelle($this->id($p), $this->kullaniciId(), $this->saatDilimi(), $this->govde())
-            ?? throw $this->bulunamadi('Not'));
+        $this->yap(function () use ($p) {
+            $g = $this->govde();
+            $this->metinAlani($g, 'baslik');
+            return Not::guncelle($this->id($p), $this->kullaniciId(), $this->saatDilimi(), $g) ?? throw $this->bulunamadi('Not');
+        });
     }
 
     public function copeAt(array $p): void

@@ -16,6 +16,8 @@ function ikon(string $ad, int $boyut = 20): string
         'cikis'        => '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
         'menu'         => '<path d="M4 6h16M4 12h16M4 18h16"/>',
         'kapat'        => '<path d="M18 6 6 18M6 6l12 12"/>',
+        'yildiz'       => '<path d="m12 2.5 2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9z"/>',
+        'cop'          => '<path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M6 6l1 14a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-14M10 11v6M14 11v6"/>',
     ];
     if (!isset($yollar[$ad])) {
         return '';

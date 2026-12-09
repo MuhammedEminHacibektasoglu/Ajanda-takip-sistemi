@@ -26,7 +26,7 @@ $menuBaglantisi = function (array $oge) use ($kimlik): string {
 <!doctype html>
 <html lang="tr">
 <head>
-<?= Gorunum::parca('kafa', ['baslik' => $baslik]) ?>
+<?= Gorunum::parca('kafa', ['baslik' => $baslik, 'css' => $css ?? [], 'js' => $js ?? []]) ?>
 </head>
 <body class="uygulama">
 <a class="atla" id="atla-baglanti" href="#icerik">İçeriğe geç</a>

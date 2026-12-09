@@ -25,4 +25,27 @@ class Veritabani
         }
         return self::$baglanti;
     }
+
+    /**
+     * Verilen işi tek transaction içinde çalıştırır: hata olursa hepsi geri alınır.
+     * Zaten açık bir transaction varsa (iç içe çağrı) yalnızca işi çalıştırır.
+     */
+    public static function islem(callable $is)
+    {
+        $pdo = self::baglan();
+        if ($pdo->inTransaction()) {
+            return $is();
+        }
+        $pdo->beginTransaction();
+        try {
+            $sonuc = $is();
+            $pdo->commit();
+            return $sonuc;
+        } catch (Throwable $hata) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            throw $hata;
+        }
+    }
 }

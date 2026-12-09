@@ -127,7 +127,7 @@ Masaüstü: sol menü 208px; 720px altında üst çubuk + soldan çekmece menü.
 | 1 | [x] Altyapı (`dd0719d`; .htaccess Apache'de sınanmadı) | Klasör yapısı, çekirdek (router, PDO, oturum, CSRF, görünüm, doğrulama), `sema.sql` + `ornek-veri.sql`, yerleşim + tokens + sol menü iskeleti | Boş korumalı sayfa açılır, `sema.sql` temiz kurulur |
 | 2 | [x] Hesap (`4f88e7a`; PHPMailer 7.5.0) | Kayıt, giriş/çıkış, e-posta doğrulama, şifre sıfırlama (PHPMailer, yerelde e-posta günlüğe), yasal sayfalar, hız sınırı | Uçtan uca kayıt→doğrula→giriş→sıfırla çalışır |
 | 3 | [x] Not çekirdeği (`ba2f653`) | Not + eklenti modeli ve API'si, eklenti türleri (Ayarlar'daki bölüm dahil), **Yeni Not** sayfası, ayrıntı paneli, dosya yükleme | Not oluştur, eklenti ekle/düzenle, ana tarih seç |
-| 4 | [ ] Notlar | Listeler + bölümler, Liste / Kanban / Zaman çizelgesi görünümleri, hızlı ekleme, taşıma, tamamlama, çöp | Üç görünüm aynı veriyi gösterir, yenileyince kalıcı |
+| 4 | [ ] Notlar (Aşama 2-3 düzeltmeleri: `d6fcd9e`, `728827b`) | Listeler + bölümler, Liste / Kanban / Zaman çizelgesi görünümleri, hızlı ekleme, taşıma, tamamlama, çöp | Üç görünüm aynı veriyi gösterir, yenileyince kalıcı |
 | 5 | [ ] Takvim | Gün/Hafta/Ay/Yıl, mini ay, hızlı ekleme, çok günlük | — |
 | 6 | [ ] Gelen Kutusu + bildirim | Ajanda düzeni (Gün/Hafta), önemli kuralı, zil, tarayıcı bildirimi, hatırlatıcılar, e-posta özeti cron'u, bildirim ayarları | Cron yerelde elle çalıştırılınca doğru e-postalar günlüğe düşer |
 | 7 | [ ] Asistan | Şablon CRUD, not şablonu akışı, periyodik sorular (cron) → not | Ödev şablonu ile not oluşur; periyodik soru Gelen Kutusu'na düşer |
@@ -158,7 +158,8 @@ Veritabanı: yerelde MariaDB; `mariadb -u … ajanda < veritabani/sema.sql && �
 - IP yalnızca `REMOTE_ADDR`; hosting ters vekil arkasındaysa ayarlanmalı.
 - SMTP ile "şifremi unuttum" yanıt süresi hesabın varlığını sezdirebilir.
 - `sema.sql` (üretilmiş sütun + unique) yalnızca MariaDB 13.1'de sınandı; hostingte kurulum doğrulanmalı. Hesap silmede kullanıcının şablonları önce açıkça silinir (MySQL 5.7 FK sırası).
-- **Aşama 2 incelemesinden bekleyen küçük düzeltmeler** (Aşama 3 incelemesiyle birlikte yapılacak): `GirisDenetleyici` sahte özet çalışma zamanında `password_hash(…, PASSWORD_DEFAULT)` ile üretilsin (eski PHP'de zamanlama sızıntısı); şifre göster düğmesi sabit metin + `aria-label="<Etiket> göster"` + yalnızca `aria-pressed`; kayıtta doğrulama e-postası gönderilemezse kullanıcıya söylensin; misafir formlarında 419 → forma geri + "Oturum süresi doldu" flash, `/cikis` jetonsuzsa `/giris`'e.
+- Yükleme sınırları (varsayım, hostinge göre onaylanacak): bağsız en çok 20 dosya / 50 MB, kullanıcı toplamı 200 MB (`config` → `yukleme`).
+- Panelde id'si henüz olmayan taslak eklentinin değeri sayfa kapanırken (`pagehide`) kaybolabilir.
 - Bağlanmadan bırakılan yüklemeler yetim kalır (temizlik cron'u). Girişsiz API POST'u 401 yerine 419 alır (csrf girişten önce). Seçim türünden kaldırılan seçenek eski notlarda kalır.
 - Aşama 11'de bakılacak: doğrulanmamış hesabın önceden ele geçirilmesi (doğrulamada oturum/şifre sıfırlama), oturum dosyası temizliği (cron), doğrulamada jeton tüketme + işaretleme aynı transaction'da.
 - Yasal metinlerdeki ad/iletişim `config.php` → `yasal` bölümünden doldurulmalı.

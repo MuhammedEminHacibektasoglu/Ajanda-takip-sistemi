@@ -5,6 +5,8 @@
  *   Ajanda.takvimEkle.acikMi()
  * Kutu, ankrajın (DOMRect benzeri {left,right,top,bottom}) yanına açılır; kenara sığmazsa ters yöne açılır.
  * 560px altında alttan açılan sayfa olur (konum CSS'te). Esc ya da dışarı tıklama kapatır; Esc'de odak tetikleyiciye döner.
+ * Erişilebilirlik kararı: kutular role="dialog" + aria-modal="true"; Tab/Shift+Tab odağı kutu içinde döndürür (dışarı çıkmaz).
+ * (focusout ile kapatma seçilmedi: ekran okuyucu ya da bildirim odağı kısa süre çalarsa yarım yazılmış not kaybolurdu.)
  * Konum CSS özel değişkenleriyle (CSSOM) verilir: satır içi style="" CSP'ye takılır.
  */
 (function () {
@@ -49,7 +51,18 @@
         }
         function disari(o) { if (!kutu.contains(o.target)) kapat(false); }
         function tus(o) {
-            if (o.key === 'Escape') { o.preventDefault(); o.stopPropagation(); kapat(true); }
+            if (o.key === 'Escape') { o.preventDefault(); o.stopPropagation(); kapat(true); return; }
+            if (o.key !== 'Tab') return;
+            // Tab döngüsü: kutudaki odaklanabilir öğeler arasında dönülür; odak kutunun dışındaysa kutuya alınır
+            var oge = kutu.querySelectorAll('button, input, select, textarea, a[href], [tabindex]');
+            var odaklanabilir = Array.prototype.filter.call(oge, function (h) {
+                return !h.disabled && !h.hidden && h.tabIndex >= 0 && h.type !== 'hidden' && h.getClientRects().length > 0;
+            });
+            if (!odaklanabilir.length) { o.preventDefault(); kutu.focus(); return; }
+            var ilk = odaklanabilir[0], son = odaklanabilir[odaklanabilir.length - 1];
+            if (!kutu.contains(document.activeElement)) { o.preventDefault(); (o.shiftKey ? son : ilk).focus(); }
+            else if (o.shiftKey && document.activeElement === ilk) { o.preventDefault(); son.focus(); }
+            else if (!o.shiftKey && document.activeElement === son) { o.preventDefault(); ilk.focus(); }
         }
         function yeniden() { konumla(kutu, ankraj); }
         document.addEventListener('mousedown', disari, true);
@@ -86,7 +99,7 @@
             el('div', { 'class': 'tk-pop__satir' }, liste, saat),
             hata,
             el('div', { 'class': 'tk-pop__eylem' }, iptal, ekle));
-        var kutu = el('div', { 'class': 'tk-pop', role: 'dialog', 'aria-label': 'Hızlı not ekle: ' + T.uzunGun(sec.gun) }, tarihSatiri, form);
+        var kutu = el('div', { 'class': 'tk-pop', role: 'dialog', 'aria-modal': 'true', tabindex: '-1', 'aria-label': 'Hızlı not ekle: ' + T.uzunGun(sec.gun) }, tarihSatiri, form);
         var kapat = ac(kutu, sec.ankraj, sec.tetikleyici, baslik);
 
         iptal.addEventListener('click', function () { kapat(true); });
@@ -128,7 +141,7 @@
             ul.appendChild(el('li', null, d));
         });
         var kapatDugme = el('button', { type: 'button', 'class': 'ikon-dugme', 'aria-label': 'Kapat' }, Ajanda.ikon('kapat', 20));
-        var kutu = el('div', { 'class': 'tk-pop', role: 'dialog', 'aria-label': sec.baslik },
+        var kutu = el('div', { 'class': 'tk-pop', role: 'dialog', 'aria-modal': 'true', tabindex: '-1', 'aria-label': sec.baslik },
             el('div', { 'class': 'tk-pop__ust' }, el('p', { 'class': 'tk-pop__tarih' }, sec.baslik), kapatDugme), ul);
         var kapat = ac(kutu, sec.ankraj, sec.tetikleyici, ul.querySelector('button') || kapatDugme);
         kapatDugme.addEventListener('click', function () { kapat(true); });

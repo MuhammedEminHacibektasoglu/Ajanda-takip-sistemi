@@ -47,6 +47,7 @@ return function (Router $r): void {
     // JSON API (giriş gerekir; POST'larda CSRF başlığı yönlendiricide kendiliğinden denetlenir).
     // Güncelleme ve silme de POST'tur: bazı hostinglerde PUT/DELETE kapalıdır.
     $r->get('/api/takvim', [TakvimApiDenetleyici::class, 'listele'], $giris);
+    $r->get('/api/takvim/sayim', [TakvimApiDenetleyici::class, 'sayim'], $giris);
     $r->get('/api/notlar', [NotApiDenetleyici::class, 'listele'], $giris);
     $r->post('/api/notlar', [NotApiDenetleyici::class, 'olustur'], $giris);
     $r->get('/api/notlar/{id}', [NotApiDenetleyici::class, 'getir'], $giris);

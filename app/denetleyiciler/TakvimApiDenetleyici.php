@@ -1,5 +1,6 @@
 <?php
-// GET /api/takvim?baslangic=Y-m-d&bitis=Y-m-d&listeler=1,2 — aralıkla kesişen ana tarihli notlar. İş modelde (Takvim).
+// GET /api/takvim?baslangic=Y-m-d&bitis=Y-m-d&listeler=1,2 — aralıkla kesişen ana tarihli notlar → {ogeler, kesildi}.
+// GET /api/takvim/sayim?yil=YYYY&listeler=1,2 — gün başına not sayısı {"Y-m-d": adet} (Yıl görünümü). İş modelde (Takvim).
 
 class TakvimApiDenetleyici extends ApiDenetleyici
 {
@@ -16,7 +17,19 @@ class TakvimApiDenetleyici extends ApiDenetleyici
                 $m = 'Aralık en çok ' . Takvim::EN_COK_GUN . ' gün olabilir.';
                 throw new DogrulamaHatasi($m, ['bitis' => $m], 422);
             }
-            return Takvim::notlar($this->kullaniciId(), $this->saatDilimi(), $bas, $bit, $this->listeler());
+            return Takvim::sorgula($this->kullaniciId(), $this->saatDilimi(), $bas, $bit, $this->listeler());
+        });
+    }
+
+    public function sayim(): void
+    {
+        $this->yap(function () {
+            $y = $_GET['yil'] ?? null;
+            if (!is_string($y) || !preg_match('/^\d{4}$/', $y) || $y < 1970 || $y > 2100) {
+                throw new DogrulamaHatasi('yil 1970-2100 arasında olmalı.', ['yil' => 'Geçersiz yıl.'], 422);
+            }
+            // {} olarak çıksın (boş dizi [] olurdu)
+            return (object) Takvim::gunSayimi($this->kullaniciId(), $this->saatDilimi(), "$y-01-01", "$y-12-31", $this->listeler());
         });
     }
 

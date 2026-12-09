@@ -33,6 +33,7 @@ $gorunumler = ['gun' => 'Gün', 'hafta' => 'Hafta', 'ay' => 'Ay', 'yil' => 'Yıl
         </header>
         <p class="gorsel-gizli" id="tk-kisayol-ipucu">Kısayollar: T bugün, G gün, H hafta, A ay, Y yıl görünümü.</p>
         <p id="tk-bildirim" class="tk__bildirim" role="status" aria-live="polite"></p>
+        <p id="tk-uyari" class="tk__bildirim tk__bildirim--uyari" role="status" hidden></p>
         <div id="tk-govde" class="tk__govde"></div>
     </section>
 </div>

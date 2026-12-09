@@ -1,6 +1,7 @@
 /*
  * Takvim sayfası: Gün · Hafta · Ay · Yıl, mini ay, liste süzgeci, hızlı ekleme, sürükleyerek tarih değiştirme.
- * Veri: GET /api/takvim?baslangic&bitis&listeler (yalnızca ana tarihli, çöpte olmayan notlar). Sayfa kabuğu PHP'den gelir;
+ * Veri: GET /api/takvim?baslangic&bitis&listeler → {ogeler, kesildi} (yalnızca ana tarihli, çöpte olmayan notlar; en çok 5000, fazlası
+ * kesildi: true ve sayfada uyarı). Yıl görünümü not yüklemez: GET /api/takvim/sayim?yil → {"Y-m-d": adet}; notlar güne gidilince yüklenir. Sayfa kabuğu PHP'den gelir;
  * notlar açılışta ve gezinirken API'den alınır (‹ › sayfayı yenilemez: history.pushState + popstate). Aralık hesabı tek yerdedir (takvim-tarih.js).
  * Görünen aralık zaten yüklüyse yeniden istek yapılmaz. Not eklenince/taşınınca/panelde değişince öğe yerinde güncellenir.
  * "Şimdi" çizgisi ve "bugün" sunucunun verdiği, kullanıcının saat dilimindeki dakikadan yürütülür (tarayıcı saat dilimi kullanılmaz).
@@ -23,6 +24,7 @@
     var ILK_SAAT = 7;             // Gün/Hafta açılışta bu saate kaydırılır
     var SAAT_YUKSEKLIK = 48;      // takvim.css'teki --takvim-saat ile aynı
     var DEPO_ANAHTARI = 'takvim-gizli-listeler';
+    var SINIR = 5000;             // sunucunun bir istekte verdiği en çok not (Takvim::SINIR)
 
     var govde = document.getElementById('tk-govde');
     var baslikH = document.getElementById('tk-baslik');
@@ -38,6 +40,7 @@
     var sonrakiD = document.getElementById('tk-sonraki');
     var bugunD = document.getElementById('tk-bugun');
     var ekleD = document.getElementById('tk-ekle');
+    var uyariP = document.getElementById('tk-uyari');
     var segmentler = Array.prototype.slice.call(document.querySelectorAll('#tk-gorunum [data-gorunum]'));
 
     // ---------- Durum ----------
@@ -45,9 +48,15 @@
     var yuklemeZamani = Date.now();
     var durum = { gorunum: veri.gorunum, ref: O.gunNo(veri.tarih), miniAy: 0 };
     durum.miniAy = T.ayBasi(durum.ref);
-    var ogeler = [], yukluAna = null;       // ana görünümün notları ve yüklü gün aralığı
+    var ogeler = [], yukluAna = null;       // ana görünümün notları ve yüklü gün aralığı {bas, bit, kesildi}
     var miniOgeler = [], yukluMini = null;  // mini ay ana aralığın dışına taşınca ayrı alınan notlar
     var yuklemeSirasi = 0;
+    var sayim = {}, yukluSayimYil = null, sayimSurumu = 0; // Yıl görünümü: {gunNo: adet}, hangi yıl yüklü, geçersiz kılma sayacı
+    // Yükleme sürerken yazılan notlar (id → son hâl): yanıt gelince üstüne uygulanır, yeni değişiklik eski yanıtla ezilmesin
+    var yazimGunlugu = [], bekleyen = 0;
+    var tasiyanlar = {};                    // taşıma isteği süren not id'leri (aynı not ikinci kez sürüklenemez)
+    var yuklemeHatasi = false;
+    var sonNotAnahtari = null;              // paneli açan düğmenin data-odak anahtarı (kapanınca odak o parçaya döner)
     var gizli = gizliOku();                 // gizlenen liste id'leri {id: true}
     var sonCizilen = null;                  // son çizilen görünüm (kaydırma konumunu korumak için)
 
@@ -79,37 +88,92 @@
     // ---------- Veri ----------
     function kapsar(yuklu, aralik) { return !!yuklu && yuklu.bas <= aralik.bas && yuklu.bit >= aralik.bit; }
 
-    /** Aralığın notlarını alır; hata olursa null. Hiç liste seçili değilse boş döner. */
+    /** Kapsam: yüklü aralık istenen aralığı içerir. Kırpılmış (kesildi) yükleme yalnızca tam aynı aralık için geçerlidir. */
+    function kapsar(yuklu, aralik) {
+        if (!yuklu || yuklu.bas > aralik.bas || yuklu.bit < aralik.bit) return false;
+        return !yuklu.kesildi || (yuklu.bas === aralik.bas && yuklu.bit === aralik.bit);
+    }
+
+    /** Bir yükleme isteği başlarken çağrılır: günlükteki konumu verir (bundan sonraki yazımlar yanıta uygulanır). */
+    function istekBasla() { bekleyen++; return yazimGunlugu.length; }
+    function istekBitti() { if (--bekleyen === 0) yazimGunlugu = []; }
+    /** Yanıt listesine, istek başladıktan sonra yazılan notların son hâlini uygular. */
+    function yazimlariUygula(liste, baslangic) {
+        yazimGunlugu.slice(baslangic).forEach(function (y) {
+            for (var i = liste.length - 1; i >= 0; i--) if (liste[i].id === y.id) liste.splice(i, 1);
+            if (y.oge && !gizli[y.oge.liste_id]) liste.push(y.oge);
+        });
+        return liste;
+    }
+
+    function secili() { return listeler.filter(function (l) { return !gizli[l.id]; }).map(function (l) { return l.id; }); }
+    function listeSorgusu(dahil) { return dahil.length < listeler.length ? '&listeler=' + dahil.join(',') : ''; }
+
+    /** Aralığın notlarını alır → {ogeler, kesildi}; hata olursa null (bildirim verilir). Hiç liste seçili değilse boş döner. */
     function aralikIste(aralik) {
-        var dahil = listeler.filter(function (l) { return !gizli[l.id]; }).map(function (l) { return l.id; });
-        if (!dahil.length) return Promise.resolve([]);
-        var adres = '/api/takvim?baslangic=' + O.gunMetni(aralik.bas) + '&bitis=' + O.gunMetni(aralik.bit);
-        if (dahil.length < listeler.length) adres += '&listeler=' + dahil.join(',');
+        var dahil = secili();
+        if (!dahil.length) return Promise.resolve({ ogeler: [], kesildi: false });
+        var adres = '/api/takvim?baslangic=' + O.gunMetni(aralik.bas) + '&bitis=' + O.gunMetni(aralik.bit) + listeSorgusu(dahil);
+        var bas = istekBasla();
         return Ajanda.api(adres).then(function (y) {
-            if (!y.tamam) { bildir('Takvim yüklenemedi: ' + y.hata, true); return null; }
-            return y.veri.map(T.hazirla);
+            var sonuc = null;
+            if (y.tamam) sonuc = { ogeler: yazimlariUygula(y.veri.ogeler.map(T.hazirla), bas), kesildi: !!y.veri.kesildi };
+            else { yuklemeHatasi = true; bildir('Takvim yüklenemedi: ' + y.hata, true); }
+            istekBitti();
+            return sonuc;
         });
     }
 
-    /** Görünen aralığın (ve mini ayın) notları yüklü değilse alır, sonra yeniden çizer. */
+    /** Yılın gün sayımı → {gunNo: adet}; hata olursa null. */
+    function sayimIste(yil) {
+        var dahil = secili();
+        if (!dahil.length) return Promise.resolve({});
+        return Ajanda.api('/api/takvim/sayim?yil=' + yil + listeSorgusu(dahil)).then(function (y) {
+            if (!y.tamam) { yuklemeHatasi = true; bildir('Takvim yüklenemedi: ' + y.hata, true); return null; }
+            var h = {};
+            Object.keys(y.veri).forEach(function (k) { h[O.gunNo(k)] = y.veri[k]; });
+            return h;
+        });
+    }
+
+    /**
+     * Görünen aralığın (ve mini ayın) notları yüklü değilse alır, sonra yeniden çizer. Yıl'da notlar değil gün sayımı alınır.
+     * Yükleme başarısız olursa (ör. 1970-2100 dışı: 422) eski notlar çizilmez: boş çizilir ve hata bildirimi kalır.
+     */
     function yukle() {
         var s = ++yuklemeSirasi;
         var anaAralik = T.aralik(durum.gorunum, durum.ref);
         var miniAralik = T.miniAralik(durum.miniAy);
         var adim = Promise.resolve();
-        if (!kapsar(yukluAna, anaAralik)) {
+        if (durum.gorunum === 'yil') {
+            var yil = O.tarihParcalari(durum.ref).yil;
+            if (yukluSayimYil !== yil) {
+                var surum = sayimSurumu;
+                govde.setAttribute('aria-busy', 'true');
+                adim = sayimIste(yil).then(function (r) {
+                    if (s !== yuklemeSirasi) return;
+                    if (surum !== sayimSurumu) { yukle(); return; } // yüklenirken bir not değişti: sayım yeniden alınır
+                    sayim = r === null ? {} : r;
+                    yukluSayimYil = r === null ? null : yil;
+                    if (r !== null && yuklemeHatasi) { yuklemeHatasi = false; bildir(''); }
+                });
+            }
+        } else if (!kapsar(yukluAna, anaAralik)) {
             govde.setAttribute('aria-busy', 'true');
             adim = aralikIste(anaAralik).then(function (r) {
-                if (s !== yuklemeSirasi || r === null) return;
-                ogeler = r; yukluAna = anaAralik;
+                if (s !== yuklemeSirasi) return;
+                if (r === null) { ogeler = []; yukluAna = null; return; }
+                ogeler = r.ogeler; yukluAna = { bas: anaAralik.bas, bit: anaAralik.bit, kesildi: r.kesildi };
+                if (yuklemeHatasi) { yuklemeHatasi = false; bildir(''); }
             });
         }
         adim.then(function () {
             if (s !== yuklemeSirasi) return null;
             if (kapsar(yukluAna, miniAralik) || kapsar(yukluMini, miniAralik)) return null;
             return aralikIste(miniAralik).then(function (r) {
-                if (s !== yuklemeSirasi || r === null) return;
-                miniOgeler = r; yukluMini = miniAralik;
+                if (s !== yuklemeSirasi) return;
+                if (r === null) { miniOgeler = []; yukluMini = null; return; }
+                miniOgeler = r.ogeler; yukluMini = { bas: miniAralik.bas, bit: miniAralik.bit, kesildi: r.kesildi };
             });
         }).then(function () {
             if (s !== yuklemeSirasi) return;
@@ -119,7 +183,7 @@
     }
 
     /** Süzgeç değişince eski notlar atılır, yeniden alınır. */
-    function onbellegiAt() { ogeler = []; miniOgeler = []; yukluAna = null; yukluMini = null; }
+    function onbellegiAt() { ogeler = []; miniOgeler = []; yukluAna = null; yukluMini = null; sayim = {}; yukluSayimYil = null; sayimSurumu++; }
 
     /** Not nesnesinden (API) takvim öğesi; ana tarihi yoksa ya da çöpteyse null. */
     function notuOgeye(not) {
@@ -135,10 +199,14 @@
 
     /** Öğeyi (varsa) iki depoda da yerinde günceller; null ise o notu kaldırır. Gizli listenin notu eklenmez. */
     function ogeYaz(notId, oge) {
+        if (bekleyen > 0) yazimGunlugu.push({ id: notId, oge: oge });
         [ogeler, miniOgeler].forEach(function (d) {
             for (var i = d.length - 1; i >= 0; i--) if (d[i].id === notId) d.splice(i, 1);
             if (oge && !gizli[oge.liste_id]) d.push(oge);
         });
+        // Yıl sayımı bu yazımı bilmez: geçersiz kılınır, Yıl görünümündeysek hemen yeniden alınır
+        sayimSurumu++; yukluSayimYil = null;
+        if (durum.gorunum === 'yil') yukle();
     }
 
     // ---------- Çizim ----------
@@ -146,11 +214,12 @@
         gunSec: gunSec,
         gunAc: function (no) { git('gun', no, null); },
         ayAc: function (no) { git('ay', no, null); },
-        notAc: function (oge, tetik) { panel.ac(oge.id, tetik); },
+        notAc: function (oge, tetik) { notAc(oge, tetik); },
+        kilitli: function (oge) { return !!tasiyanlar[oge.id]; },
         ekleAc: ekleAc,
         dahaAc: function (s) {
             E.gunListesi({ baslik: T.uzunGun(s.gun), ogeler: s.ogeler, ankraj: s.ankraj, tetikleyici: s.tetikleyici,
-                ac: function (oge, tetik) { panel.ac(oge.id, tetik); } });
+                ac: function (oge, tetik) { notAc(oge, tetik); } });
         },
         tasi: tasi
     });
@@ -173,8 +242,35 @@
         return a && (govde.contains(a) || yan.contains(a)) ? a.getAttribute('data-odak') : null;
     }
 
-    function ciz(odak) {
-        var anahtar = odak || odakAnahtari();
+    /** data-odak anahtarıyla düğmeyi bulur. not-<id>-<gün> bulunamazsa (not başka güne/parçaya geçti) aynı notun herhangi bir parçası. */
+    function odakBul(anahtar) {
+        var h = document.querySelector('[data-odak="' + anahtar + '"]');
+        if (!h) {
+            var m = /^not-(\d+)-/.exec(anahtar);
+            if (m) h = document.querySelector('[data-odak^="not-' + m[1] + '-"]');
+        }
+        return h && !h.hidden ? h : null;
+    }
+
+    /** Odağı nota geri verir: önce tercih edilen anahtar (paneli açan parça), yoksa notun herhangi bir parçası. */
+    function notaOdak(notId, tercih) {
+        var h = (tercih && odakBul(tercih)) || odakBul('not-' + notId + '-0');
+        if (h) h.focus();
+        return !!h;
+    }
+
+    function notAc(oge, tetik) {
+        sonNotAnahtari = tetik && tetik.getAttribute ? tetik.getAttribute('data-odak') : null;
+        panel.ac(oge.id, tetik);
+    }
+
+    function uyariCiz() {
+        var kes = durum.gorunum !== 'yil' && !!yukluAna && yukluAna.kesildi && kapsar(yukluAna, T.aralik(durum.gorunum, durum.ref));
+        uyariP.hidden = !kes;
+        uyariP.textContent = kes ? 'Bu aralıkta çok fazla not var: ilk ' + SINIR + ' not gösteriliyor. Aralığı daraltmak için Gün ya da Hafta görünümüne geçin.' : '';
+    }
+
+    function ciz(odak) {        var anahtar = odak || odakAnahtari();
         var eskiKaydirma = govde.querySelector('.sa');
         var kaydirma = eskiKaydirma ? { ust: eskiKaydirma.scrollTop, sol: eskiKaydirma.scrollLeft } : null;
         var s = simdiDk();
@@ -185,7 +281,7 @@
         oncekiD.setAttribute('aria-label', 'Önceki ' + birim);
         sonrakiD.setAttribute('aria-label', 'Sonraki ' + birim);
 
-        var d = { ref: durum.ref, bugunNo: bugunNo, ogeler: ogeler, simdiDk: s.dk };
+        var d = { ref: durum.ref, bugunNo: bugunNo, ogeler: ogeler, sayim: sayim, simdiDk: s.dk };
         if (durum.gorunum === 'ay') Z.ay(govde, d);
         else if (durum.gorunum === 'yil') Z.yil(govde, d);
         else Z.saatli(govde, d, durum.gorunum === 'gun' ? 1 : 7);
@@ -200,9 +296,10 @@
 
         miniCiz();
         suzgecCiz();
+        uyariCiz();
         if (anahtar) {
-            var h = document.querySelector('[data-odak="' + anahtar + '"]');
-            if (h && !h.hidden) h.focus();
+            var h = odakBul(anahtar);
+            if (h) h.focus();
         }
     }
 
@@ -263,10 +360,11 @@
 
     /** Görünüm ve/ya da referans gün değişir (geçmişe yeni kayıt eklenir). odak: yeniden çizimde odaklanacak data-odak anahtarı. */
     function git(gorunum, ref, odak) {
+        var degisti = gorunum !== durum.gorunum || ref !== durum.ref; // değişmediyse (ör. zaten bugündeyken "Bugün") geçmişe kayıt eklenmez
         durum.gorunum = gorunum;
         durum.ref = ref;
         durum.miniAy = T.ayBasi(ref);
-        gecmisYaz(true);
+        gecmisYaz(degisti);
         ciz(odak);
         yukle();
     }
@@ -315,7 +413,7 @@
         listeler: listeler,
         onDegisti: function (not) { ogeYaz(not.id, notuOgeye(not)); ciz(); },
         onKapandi: function (neden, not) {
-            if (not && !O.odakGeri(govde, ['not-' + not.id])) baslikH.focus();
+            if (not && !notaOdak(not.id, sonNotAnahtari)) baslikH.focus();
         }
     });
 
@@ -355,7 +453,7 @@
         }
         ogeYaz(not.id, oge);
         ciz();
-        O.odakGeri(govde, ['not-' + not.id]);
+        notaOdak(not.id, null);
         bildir('“' + not.baslik + '” eklendi: ' + T.tamMetin(oge) + '.');
     }
 
@@ -374,13 +472,17 @@
                 deger.bitis_tarih = O.gunMetni(e.gun); deger.bitis_saat = T.saatMetni(e.dk);
             }
         }
+        if (tasiyanlar[n.id]) return; // önceki taşıma yanıtı gelmeden aynı not yeniden taşınmaz (sürükleme zaten başlamaz)
+        tasiyanlar[n.id] = true;
+        bildir('“' + n.baslik + '” taşınıyor…');
         Ajanda.api('/api/eklentiler/' + n.eklenti_id, { yontem: 'POST', govde: { deger: deger } }).then(function (y) {
+            delete tasiyanlar[n.id];
             if (!y.tamam) { bildir('Taşınamadı: ' + y.hata, true); return; }
             var yeni = notuOgeye(y.veri.not);
             panel.guncelle(y.veri.not); // açık ayrıntı paneli yeni tarihi göstersin
             ogeYaz(n.id, yeni);
             ciz();
-            O.odakGeri(govde, ['not-' + n.id]);
+            notaOdak(n.id, null);
             bildir('“' + n.baslik + '” taşındı: ' + (yeni ? T.tamMetin(yeni) : '') + '.');
         });
     }

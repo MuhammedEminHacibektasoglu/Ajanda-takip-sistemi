@@ -1,10 +1,11 @@
 /*
  * Takvimin çizimleri: Ay, Gün/Hafta (saatli ızgara), Yıl ve mini ay + fare ile sürükleme.
- *   var Z = Ajanda.takvimIzgara.olustur({ gunSec(no, konum), gunAc(no), ayAc(no), notAc(oge, tetik),
+ *   var Z = Ajanda.takvimIzgara.olustur({ gunSec(no, konum), gunAc(no), ayAc(no), notAc(oge, tetik), kilitli(oge) → bool (taşıma sürüyorsa sürüklenemez),
  *                                          ekleAc({gun, saat, ankraj, tetikleyici}), dahaAc({gun, ogeler, ankraj, tetikleyici}),
  *                                          tasi(oge, gunFarki, dakikaFarki) })
  *   Z.ay(kap, d) · Z.saatli(kap, d, sutunSayisi) · Z.yil(kap, d) · Z.mini(kap, d)    d: {ref, bugunNo, ogeler, sayim?, simdiDk?}
  * Çizimler her seferinde sıfırdan yapılır (kap.replaceChildren); odak data-odak anahtarıyla takvim.js'te geri verilir.
+ * Not düğmelerinin anahtarı not-<id>-<gün>: aynı not birden çok parçada (gün bloğu, hafta bandı) görünür, her parçanın anahtarı ayrıdır.
  * Konum ve boyutlar CSS özel değişkenleriyle (CSSOM) verilir: satır içi style="" CSP'ye takılır.
  * Sürükleme fare ile (pointer olayları; HTML5 sürükleme Firefox'ta <button> üzerinde çalışmaz); düğme karşılığı ayrıntı panelindeki tarihtir.
  */
@@ -24,11 +25,13 @@
     // ---------------------------------------------------------------- sürükleme
     /**
      * Not düğmesini fareyle sürüklenebilir yapar.
-     * ek.tut(o) → tutulan yer; ek.hedef(x, y, tut) → {vurgu: Element, …} | null; ek.birak(hedef, tut); ek.kaydirma (isteğe bağlı kaydırılan kap)
+     * ek.tut(o) → tutulan yer; ek.hedef(x, y, tut) → {vurgu: Element, …} | null; ek.birak(hedef, tut); ek.kaydirma (isteğe bağlı kaydırılan kap);
+     * ek.kilitli() → true ise (notun önceki taşıması sürüyor) sürükleme hiç başlamaz
      */
     function surukle(dugme, ek) {
         dugme.addEventListener('pointerdown', function (o) {
             if (o.pointerType !== 'mouse' || o.button !== 0) return;
+            if (ek.kilitli && ek.kilitli()) return;
             var x0 = o.clientX, y0 = o.clientY, basladi = false, hayalet = null, hedef = null, vurgulu = null;
             var tut = ek.tut(o);
 
@@ -67,20 +70,35 @@
                 document.body.classList.remove('tk-suruklemede');
             }
             function yut(c) { c.stopPropagation(); c.preventDefault(); }
-            function bitis() {
+            /**
+             * Sürüklemenin ardından gelen tıklama ayrıntı panelini açmasın. Bırakma/iptal pointer olayıyla olduysa tıklama hemen
+             * ardından gelir (bir sonraki görev turunda yutucu kalkar). Esc ile iptalde fare düğmesi hâlâ basılıdır: tıklama
+             * düğme bırakılınca gelir, yutucu o pointerup ve ardındaki click'e kadar yaşar (yeni bir pointerdown gelirse hemen kalkar).
+             */
+            function bitis(escIle) {
                 if (!basladi) return;
-                // Sürüklemenin ardından gelen tıklama ayrıntı panelini açmasın
                 document.addEventListener('click', yut, true);
-                setTimeout(function () { document.removeEventListener('click', yut, true); }, 0);
+                function kaldir() {
+                    document.removeEventListener('click', yut, true);
+                    document.removeEventListener('pointerup', yukseldi, true);
+                    document.removeEventListener('pointerdown', kaldir, true);
+                }
+                function yukseldi() { setTimeout(kaldir, 0); }
+                if (escIle) {
+                    document.addEventListener('pointerup', yukseldi, true);
+                    document.addEventListener('pointerdown', kaldir, true);
+                } else {
+                    setTimeout(kaldir, 0);
+                }
             }
             function birak() {
                 var son = hedef;
                 temizle();
-                bitis();
+                bitis(false);
                 if (basladi && son) ek.birak(son, tut);
             }
-            function iptal() { temizle(); bitis(); }
-            function tus(k) { if (k.key === 'Escape' && basladi) { k.preventDefault(); k.stopPropagation(); iptal(); } }
+            function iptal() { temizle(); bitis(false); }
+            function tus(k) { if (k.key === 'Escape' && basladi) { k.preventDefault(); k.stopPropagation(); temizle(); bitis(true); } }
             document.addEventListener('pointermove', hareket);
             document.addEventListener('pointerup', birak);
             document.addEventListener('pointercancel', iptal);
@@ -102,7 +120,7 @@
         var sinif = 'tk-not ' + (secenek.bant ? 'tk-not--bant' : 'tk-not--tek') + (n.tamamlandi ? ' tk-not--bitti' : '')
             + (secenek.solDevam ? ' tk-not--sol-devam' : '') + (secenek.sagDevam ? ' tk-not--sag-devam' : '');
         var ad = T.adi(n);
-        var d = el('button', { type: 'button', 'class': sinif, 'data-renk': n.liste_renk, 'data-odak': 'not-' + n.id, 'aria-label': ad, title: ad },
+        var d = el('button', { type: 'button', 'class': sinif, 'data-renk': n.liste_renk, 'data-odak': 'not-' + n.id + '-' + secenek.gun, 'aria-label': ad, title: ad },
             el('span', { 'class': 'tk-not__ad' }, n.baslik),
             secenek.saat ? el('span', { 'class': 'tk-not__saat' }, secenek.saat) : null);
         d.addEventListener('click', function (o) { o.stopPropagation(); ctx.notAc(n, d); });
@@ -171,7 +189,8 @@
             Z.yil = function (kap, d) {
                 var yil = O.tarihParcalari(d.ref).yil;
                 var sinir = [O.gunNo(yil + '-01-01'), O.gunNo(yil + '-12-31')];
-                var sayim = T.gunSayimi(d.ogeler, sinir[0], sinir[1]);
+                // Yıl notları yüklemez: gün sayımı sunucudan gelir (d.sayim: {gunNo: adet}); yoksa öğelerden hesaplanır
+                var sayim = d.sayim || T.gunSayimi(d.ogeler, sinir[0], sinir[1]);
                 var kok = el('div', { 'class': 'yil' });
                 for (var a = 0; a < 12; a++) {
                     (function (ay) {
@@ -237,7 +256,7 @@
                             numara.addEventListener('keydown', function (o) { izgaraTusu(o, no, [ilk, son], 'ay', ctx); });
                             hf.append(arka, numara);
                             if (gizli[k]) {
-                                var daha = el('button', { type: 'button', 'class': 'ay__daha', 'aria-label': gizli[k] + ' not daha, ' + T.uzunGun(no) + ' notlarının tümünü göster' },
+                                var daha = el('button', { type: 'button', 'class': 'ay__daha', 'data-odak': 'ay-daha-' + no, 'aria-label': gizli[k] + ' not daha, ' + T.uzunGun(no) + ' notlarının tümünü göster' },
                                     '+' + gizli[k] + ' daha');
                                 daha.style.setProperty('--k', String(k + 1));
                                 daha.addEventListener('click', function (o) {
@@ -253,13 +272,14 @@
                         if (y.serit >= GORUNEN_SERIT) return;
                         var n = y.oge;
                         var saat = !n.tamGun && !n.cokGun ? n.saat : '';  // Ay hücresinde yalnızca başlangıç saati (dar yer)
-                        var b = notDugmesi(n, ctx, { bant: n.cokGun, solDevam: y.solDevam, sagDevam: y.sagDevam, saat: saat });
+                        var b = notDugmesi(n, ctx, { bant: n.cokGun, solDevam: y.solDevam, sagDevam: y.sagDevam, saat: saat, gun: hBas + y.kol });
                         b.style.setProperty('--k', String(y.kol + 1));
                         b.style.setProperty('--u', String(y.uz));
                         b.style.setProperty('--s', String(y.serit));
                         // Ayın başındaki hafta satırında adın önüne başlangıç saati yazılmaz; bant adı her hafta satırının başında tekrarlanır
                         var yakala = function (o) { return { gun: hBas + sutunBul(hf, o.clientX, 7) }; };
                         surukle(b, {
+                            kilitli: function () { return ctx.kilitli(n); },
                             tut: yakala,
                             hedef: function (x, yy) {
                                 var e = document.elementFromPoint(x, yy);
@@ -332,7 +352,7 @@
                         hucreler.push(h);
                         gbAlan.appendChild(h);
                         if (gizli[k]) {
-                            var daha = el('button', { type: 'button', 'class': 'ay__daha sa__daha', 'aria-label': gizli[k] + ' not daha, ' + T.uzunGun(no) + ' gün boyu notlarının tümünü göster' },
+                            var daha = el('button', { type: 'button', 'class': 'ay__daha sa__daha', 'data-odak': 'sa-daha-' + no, 'aria-label': gizli[k] + ' not daha, ' + T.uzunGun(no) + ' gün boyu notlarının tümünü göster' },
                                 '+' + gizli[k] + ' daha');
                             daha.style.setProperty('--k', String(k + 1));
                             daha.style.setProperty('--s', String(serit));
@@ -348,11 +368,12 @@
                     if (y.serit >= GORUNEN_SERIT) return;
                     var n = y.oge;
                     var saat = !n.tamGun ? (y.solDevam ? '' : n.saat) : '';
-                    var b = notDugmesi(n, ctx, { bant: true, solDevam: y.solDevam, sagDevam: y.sagDevam, saat: saat });
+                    var b = notDugmesi(n, ctx, { bant: true, solDevam: y.solDevam, sagDevam: y.sagDevam, saat: saat, gun: bas + y.kol });
                     b.style.setProperty('--k', String(y.kol + 1));
                     b.style.setProperty('--u', String(y.uz));
                     b.style.setProperty('--s', String(y.serit));
                     surukle(b, {
+                        kilitli: function () { return ctx.kilitli(n); },
                         tut: function (o) { return { gun: bas + sutunBul(gbAlan, o.clientX, sayi) }; },
                         hedef: function (x, yy) {
                             var e = document.elementFromPoint(x, yy);
@@ -390,7 +411,9 @@
                     var parcalar = [];
                     d.ogeler.forEach(function (n) {
                         if (n.bant || n.tamGun) return;
-                        var bitG = Math.max(n.bitDk, Math.min(n.basDk + T.VARSAYILAN_SURE, (n.basGun + 1) * 1440));
+                        // Bitişi olmayan notun ızgara süresi (30 dk) gün sonunda kesilir: 23:30 sonrası not ertesi güne hayalet blok düşürmez
+                        var varsayilanSon = Math.min(n.basDk + T.VARSAYILAN_SURE, (n.basGun + 1) * 1440);
+                        var bitG = n.sureVar ? Math.max(n.bitDk, varsayilanSon) : varsayilanSon;
                         var s0 = Math.max(n.basDk, gun * 1440) - gun * 1440;
                         var e0 = Math.min(bitG, (gun + 1) * 1440) - gun * 1440;
                         if (e0 > s0) parcalar.push({ oge: n, bas: s0, bit: e0, mutlakBas: gun * 1440 + s0 });
@@ -419,7 +442,7 @@
                         var ad = T.adi(n) + (devam ? ', önceki günden devam ediyor' : '');
                         var saatMetni = T.saatAraligi(n, gun);
                         var blok = el('button', { type: 'button', 'class': 'tk-not tk-not--blok' + (n.tamamlandi ? ' tk-not--bitti' : '') + (p.bit - p.bas < 50 ? ' tk-not--kisa' : '') + (sayi > 1 && p.kolSayisi > 1 ? ' tk-not--dar' : ''),
-                            'data-renk': n.liste_renk, 'data-odak': 'not-' + n.id, 'aria-label': ad, title: ad },
+                            'data-renk': n.liste_renk, 'data-odak': 'not-' + n.id + '-' + gun, 'aria-label': ad, title: ad },
                             saatMetni ? el('span', { 'class': 'tk-not__saat' }, saatMetni) : null,
                             el('span', { 'class': 'tk-not__ad' }, n.baslik));
                         blok.style.setProperty('--ust-dk', String(p.bas));
@@ -428,6 +451,7 @@
                         blok.style.setProperty('--kol-sayisi', String(p.kolSayisi));
                         blok.addEventListener('click', function (o) { o.stopPropagation(); ctx.notAc(n, blok); });
                         surukle(blok, {
+                            kilitli: function () { return ctx.kilitli(n); },
                             kaydirma: kok,
                             // Tutulan yerin duvar saati dakikası: parçanın başı + parça içinde fareyle tutulan uzaklık
                             tut: function (o) { return { mutlak: p.mutlakBas + (o.clientY - blok.getBoundingClientRect().top) / dkPx() }; },

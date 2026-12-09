@@ -12,6 +12,8 @@
 .tk__bildirim { margin: 0 0 var(--b-3); color: var(--metin-soluk); font-size: var(--boyut-sm); }
 .tk__bildirim:empty { display: none; }
 .tk__bildirim--hata { color: var(--hata); }
+.tk__bildirim--uyari { padding: var(--b-2) var(--b-3); border-radius: var(--kose-dugme); color: var(--metin); background: var(--yuzey); box-shadow: inset 3px 0 0 var(--liste-hardal), var(--ic-cizgi); }
+.tk__bildirim--uyari[hidden] { display: none; }
 .tk__yan-ac, .tk__yan-ust, .tk__ortu { display: none; }
 
 /* ---------- Sol panel: mini ay + liste süzgeci ---------- */
@@ -147,6 +149,7 @@ button.sa__gun:hover { background: var(--hover); }
 
 /* ---------- Açılır kutular (hızlı ekleme, gün listesi) ---------- */
 .tk-pop { position: fixed; z-index: 90; left: var(--sol); top: var(--ust); width: 300px; max-width: calc(100vw - 16px); max-height: calc(100vh - 16px); overflow-y: auto; padding: var(--b-4); background: var(--yuzey); border-radius: var(--kose-kart); box-shadow: var(--ic-cizgi-guclu); }
+.tk-pop:focus { outline: none; }
 .tk-pop__ust { display: flex; align-items: center; justify-content: space-between; gap: var(--b-2); }
 .tk-pop__tarih { margin: 0 0 var(--b-2); font-size: var(--boyut-sm); font-weight: 600; color: var(--metin-soluk); }
 .tk-pop__ust .tk-pop__tarih { margin: 0; }
@@ -171,6 +174,15 @@ button.sa__gun:hover { background: var(--hover); }
     .yil { grid-template-columns: repeat(auto-fill, minmax(308px, 1fr)); }
     .mini__gun { min-height: var(--dokunma); }
     .mini__gun > span { width: 36px; height: 36px; }
+    /* Ay: gün numarası, not düğmeleri ve "+N daha" en az 44px yüksekliğinde (masaüstü yoğunluğu değişmez).
+       Gün/Hafta'daki saat blokları süreyle orantılı yükseklikte olduğundan bu kapsamda değildir. */
+    .ay__hafta { grid-template-rows: var(--dokunma) repeat(3, var(--dokunma)) var(--dokunma); min-height: calc(5 * var(--dokunma) + 2px); }
+    .ay__no { min-height: var(--dokunma); }
+    .ay__no > span { min-width: 36px; height: 36px; }
+    .ay__hafta .tk-not { height: var(--dokunma); margin-top: 0; margin-bottom: 0; }
+    .ay__daha { min-height: var(--dokunma); }
+    .sa__gb-alan { grid-auto-rows: var(--dokunma); }
+    .sa__gb-alan .tk-not { height: var(--dokunma); margin-top: 0; margin-bottom: 0; }
 }
 
 /* ---------- Dar ekran: sol panel soldan açılan çekmece ---------- */

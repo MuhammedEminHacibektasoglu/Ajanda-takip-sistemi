@@ -53,6 +53,7 @@
 .np__hat-grup { display: grid; grid-template-columns: 1fr 1fr; gap: var(--b-1) var(--b-2); margin: 0; padding: 0; border: 0; min-width: 0; }
 .np__hat { display: flex; align-items: center; gap: var(--b-2); min-height: var(--dokunma); cursor: pointer; }
 .np__hat input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--renk-murekkep); }
+.np__hat[hidden] { display: none; }
 .np__hat:has(input:disabled) { color: var(--metin-soluk); cursor: default; }
 .np__hatirlatici .alan__yardim { margin-top: var(--b-1); }
 

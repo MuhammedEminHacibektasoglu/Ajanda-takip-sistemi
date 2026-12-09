@@ -5,6 +5,8 @@
 //   (a) Zamanı gelmiş hatırlatıcılar → site içi bildirim (Hatirlatici::vadesiGelenleriIsle)
 //   (b) E-posta özeti (OzetEpostasi::hepsiniGonder)
 //   (c) Periyodik asistan soruları: zamanı gelen şablon için bekleyen kayıt + bildirim (AsistanBekleyen::vadesiGelenleriIsle)
+//   (d) Temizlik: okunmuş ve 90 günden eski bildirimler silinir (Bildirim::temizle)
+// Zaman bütçesi: config cron.butce_sn (varsayılan 240 sn). Aşılınca e-posta özetinde kalan kullanıcılar bir sonraki çalıştırmaya kalır.
 // Tek örnek (flock). Yalnızca komut satırından çalışır; web'den çağrılırsa 404. Hatalar depo/gunluk/cron.log'a yazılır.
 // --simdi: şimdiki anı UTC olarak verir (örn. "2026-12-10 06:00"); YALNIZCA geliştirme ortamında (config uygulama.ortam = 'gelistirme').
 // --ayrinti: sonuç satırını ekrana da yazar (varsayılan sessiz: cron her çıktıyı e-posta ile bildirir).
@@ -39,6 +41,7 @@ ini_set('error_log', $kok . '/depo/gunluk/php.log');
 error_reporting(E_ALL);
 
 const CRON_GUNLUK = 'cron.log';
+$basla = microtime(true);
 $secenekler = getopt('', ['simdi:', 'ayrinti']);
 $ayrinti = isset($secenekler['ayrinti']);
 
@@ -59,11 +62,20 @@ try {
 
     // Tek örnek: önceki çalıştırma sürüyorsa bu çalıştırma hiçbir şey yapmadan çıkar
     $kilit = fopen($kok . '/depo/gunluk/bildirimler.kilit', 'c');
-    if ($kilit === false || !flock($kilit, LOCK_EX | LOCK_NB)) {
+    if ($kilit === false) {
+        // Kilitsiz çalışmak iki örneğin çakışmasına yol açar: hata verip çıkılır
+        Gunluk::yaz('hata', 'Kilit dosyası açılamadı (depo/gunluk/bildirimler.kilit), çıkıldı.', CRON_GUNLUK);
+        fwrite(STDERR, "Hata: kilit dosyası açılamadı.\n");
+        exit(1);
+    }
+    if (!flock($kilit, LOCK_EX | LOCK_NB)) {
         Gunluk::yaz('bilgi', 'Başka bir örnek çalışıyor, çıkıldı.', CRON_GUNLUK);
         exit(0);
     }
 
+    $butce = Yapilandirma::al('cron.butce_sn', 240);
+    $butce = is_numeric($butce) ? max(10, (int) $butce) : 240;
+    $bitis = $basla + $butce;
     $durum = 0;
     $satirlar = [];
     // Her adım ayrı yakalanır: birinin hatası ötekini durdurmaz
@@ -75,8 +87,8 @@ try {
         Gunluk::yaz('hata', 'Hatırlatıcılar işlenemedi: ' . $h->getMessage(), CRON_GUNLUK);
     }
     try {
-        $b = OzetEpostasi::hepsiniGonder($simdi);
-        $satirlar[] = "özet: {$b['gonderilen']} gönderildi, {$b['bos']} boş, {$b['atlanan']} atlandı, {$b['hata']} hata";
+        $b = OzetEpostasi::hepsiniGonder($simdi, $bitis);
+        $satirlar[] = "özet: {$b['gonderilen']} gönderildi, {$b['bos']} boş, {$b['atlanan']} atlandı, {$b['hata']} hata" . ($b['ertelenen'] ? ", {$b['ertelenen']} bütçe nedeniyle sonraya kaldı" : '');
     } catch (Throwable $h) {
         $durum = 1;
         Gunluk::yaz('hata', 'Özet e-postaları işlenemedi: ' . $h->getMessage(), CRON_GUNLUK);
@@ -87,6 +99,13 @@ try {
     } catch (Throwable $h) {
         $durum = 1;
         Gunluk::yaz('hata', 'Periyodik sorular işlenemedi: ' . $h->getMessage(), CRON_GUNLUK);
+    }
+    try {
+        $d = Bildirim::temizle($simdi, $bitis);
+        $satirlar[] = "temizlik: $d eski bildirim silindi";
+    } catch (Throwable $h) {
+        $durum = 1;
+        Gunluk::yaz('hata', 'Bildirim temizliği başarısız: ' . $h->getMessage(), CRON_GUNLUK);
     }
     $ozet = $simdi->format('Y-m-d H:i') . ' UTC · ' . implode(' · ', $satirlar);
     Gunluk::yaz('bilgi', $ozet, CRON_GUNLUK);

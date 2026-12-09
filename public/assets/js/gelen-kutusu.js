@@ -173,6 +173,8 @@
         var odak = document.activeElement && govde.contains(document.activeElement) ? document.activeElement.getAttribute('data-odak') : null;
         var kaydirma = window.scrollY;
         var parcalar = [];
+        // Aralıktaki not sayısı sunucu sınırını aştıysa liste eksik olabilir
+        if (veri.kesildi) parcalar.push(el('p', { 'class': 'gk__kesildi', role: 'status' }, 'Bu aralıkta çok fazla not var; liste eksik olabilir. Daha dar bir aralığa bakın.'));
         if (veri.gecikenler.length) parcalar.push(gecikenGrubu());
         var tamamenBos = !veri.gecikenler.length && !veri.onemli.length && veri.gunler.every(function (g) { return g.notlar.length === 0; });
         var onceki = null;
@@ -258,12 +260,15 @@
 
     // ---------- Ertele ----------
     function erteleMenusu(o, dugme) {
-        var haftaGunu = (O.haftaninGunu(bugunNo) + 6) % 7;   // pazartesi = 0
+        // Taban: bugün ile notun gününden hangisi daha sonraysa (geçmişteki not da ileri bir güne ertelenir)
+        var notGunu = O.gunNo(o.tarih);
+        var taban = Math.max(bugunNo, notGunu);
+        var haftaGunu = (O.haftaninGunu(taban) + 6) % 7;   // pazartesi = 0
         var secenekler = [
-            { ad: 'Yarın', gun: bugunNo + 1 },
-            { ad: '3 gün sonra', gun: bugunNo + 3 },
-            { ad: 'Gelecek hafta (pazartesi)', gun: bugunNo + 7 - haftaGunu }
-        ];
+            { ad: 'Yarın', gun: taban + 1 },
+            { ad: '3 gün sonra', gun: taban + 3 },
+            { ad: 'Gelecek hafta (pazartesi)', gun: taban + 7 - haftaGunu }
+        ].filter(function (s) { return s.gun > notGunu; });   // notun gününe eşit ya da önceki seçenek gösterilmez
         Ajanda.acilirMenu(dugme, secenekler.map(function (s) {
             return { ad: s.ad + ' · ' + kisaGun(O.gunMetni(s.gun)), ikon: 'takvim', calistir: function () { ertele(o, s.gun); } };
         }));

@@ -98,3 +98,5 @@
 .gk-soru__metin { min-width: 0; overflow-wrap: anywhere; }
 .gk-soru__ad { font-weight: 700; }
 .gk-soru__eylemler { display: flex; flex-wrap: wrap; gap: var(--b-2); }
+
+.gk__kesildi { padding: var(--b-2) var(--b-3); border-radius: var(--kose-dugme); color: var(--metin); background: var(--yuzey); box-shadow: inset 3px 0 0 var(--liste-hardal), var(--ic-cizgi); }

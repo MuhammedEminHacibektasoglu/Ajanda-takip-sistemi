@@ -4,7 +4,7 @@
 $sayi = (int) $zil['okunmamis'];
 ?>
 <div class="zil" id="zil">
-    <button type="button" class="zil__dugme" id="zil-dugme" aria-haspopup="true" aria-expanded="false" aria-controls="zil-panel"
+    <button type="button" class="zil__dugme" id="zil-dugme" aria-expanded="false" aria-controls="zil-panel"
             aria-label="Bildirimler<?= $sayi > 0 ? ', ' . $sayi . ' okunmamış' : '' ?>">
         <?= ikon('zil', 24) ?>
         <span class="zil__rozet" id="zil-rozet" aria-hidden="true"<?= $sayi > 0 ? '' : ' hidden' ?>><?= $sayi > 99 ? '99+' : $sayi ?></span>

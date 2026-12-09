@@ -1,0 +1,90 @@
+<?php
+// Notlar sayfaları: bir listenin Liste / Kanban / Zaman çizelgesi görünümleri, Tamamlananlar ve Çöp kutusu.
+// Veri sayfaya JSON olarak gömülür; çizim ve değişiklikler public/assets/js/ altındaki betiklerdedir.
+
+class NotlarSayfasiDenetleyici
+{
+    private int $kid;
+    private string $tz;
+
+    public function __construct()
+    {
+        $this->kid = (int) Oturum::kullanici()['id'];
+        $this->tz = Kullanici::saatDilimi($this->kid);
+    }
+
+    /** /notlar: sistem "Notlar" listesi. */
+    public function sistemListesi(): void
+    {
+        $this->listeSayfasi(Liste::sistemListesiId($this->kid));
+    }
+
+    /** /notlar/{id}?gorunum=liste|kanban|zaman&not={id} */
+    public function liste(array $p): void
+    {
+        $this->listeSayfasi(ctype_digit($p['id']) ? (int) $p['id'] : 0);
+    }
+
+    public function tamamlananlar(): void
+    {
+        $this->koleksiyon('tamamlananlar', 'Tamamlananlar', Not::tamamlananlar($this->kid, $this->tz));
+    }
+
+    public function cop(): void
+    {
+        $this->koleksiyon('cop', 'Çöp kutusu', Not::listele($this->kid, $this->tz, null, null, true));
+    }
+
+    private function listeSayfasi(int $listeId): void
+    {
+        $listeler = Liste::hepsi($this->kid);
+        $liste = null;
+        foreach ($listeler as $l) {
+            if ($l['id'] === $listeId) {
+                $liste = $l;
+            }
+        }
+        if ($liste === null) {
+            Yanit::hata(404, 'Liste bulunamadı.');
+            return;
+        }
+        $gorunum = $_GET['gorunum'] ?? '';
+        $gorunum = is_string($gorunum) && in_array($gorunum, Liste::GORUNUMLER, true) ? $gorunum : $liste['gorunum'];
+        $acNot = $_GET['not'] ?? '';
+        Yanit::html(Gorunum::cizdir('notlar', [
+            'baslik' => $liste['ad'],
+            'kimlik' => 'liste-' . $listeId,
+            'css' => ['eklentiler', 'not-paneli', 'notlar'],
+            'js' => ['eklentiler', 'not-paneli', 'notlar-ortak', 'zaman-cizelgesi', 'notlar'],
+            'menuListeleri' => $listeler,
+            'liste' => $liste,
+            'sayfaVerisi' => [
+                'liste_id' => $listeId,
+                'gorunum' => $gorunum,
+                'ac_not' => is_string($acNot) && ctype_digit($acNot) ? (int) $acNot : null,
+                'bugun' => (new DateTimeImmutable('now', new DateTimeZone($this->tz)))->format('Y-m-d'),
+                'turler' => EklentiTuru::hepsi($this->kid),
+                'notlar' => Not::listele($this->kid, $this->tz, $listeId),
+            ],
+        ]));
+    }
+
+    private function koleksiyon(string $mod, string $baslik, array $notlar): void
+    {
+        $listeler = Liste::hepsi($this->kid);
+        Yanit::html(Gorunum::cizdir('notlar-koleksiyon', [
+            'baslik' => $baslik,
+            'kimlik' => $mod,
+            'mod' => $mod,
+            'css' => ['eklentiler', 'not-paneli', 'notlar'],
+            'js' => ['eklentiler', 'not-paneli', 'notlar-ortak', 'koleksiyon'],
+            'menuListeleri' => $listeler,
+            'sayfaVerisi' => [
+                'mod' => $mod,
+                'bugun' => (new DateTimeImmutable('now', new DateTimeZone($this->tz)))->format('Y-m-d'),
+                'turler' => EklentiTuru::hepsi($this->kid),
+                'notlar' => $notlar,
+            ],
+        ]));
+    }
+}

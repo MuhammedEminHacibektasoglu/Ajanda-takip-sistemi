@@ -172,8 +172,7 @@
             if (y.tamam) {
                 bildir('basari', [
                     'Not kaydedildi · ',
-                    // Aşama 4'te Notlar sayfası gelince: '/notlar/' + y.veri.liste_id + '?not=' + y.veri.id
-                    el('a', { href: '/not/' + y.veri.id }, 'Görüntüle')
+                    el('a', { href: '/notlar/' + y.veri.liste_id + '?not=' + y.veri.id }, 'Görüntüle')
                 ]);
                 sifirla();
                 return;

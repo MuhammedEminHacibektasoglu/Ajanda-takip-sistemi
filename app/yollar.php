@@ -26,7 +26,6 @@ return function (Router $r): void {
     // Uygulama (giriş gerekir)
     $uygulama = [
         '/gelen-kutusu'          => ['Gelen Kutusu', 'gelen-kutusu'],
-        '/notlar'                => ['Notlar', 'notlar'],
         '/takvim'                => ['Takvim', 'takvim'],
         '/ara'                   => ['Ara', 'ara'],
         '/asistan'               => ['Asistan', 'asistan'],
@@ -37,7 +36,10 @@ return function (Router $r): void {
     // Yeni Not, not ayrıntısı, ayarlar
     $giris = ['giris_gerekli'];
     $r->get('/yeni-not', [YeniNotDenetleyici::class, 'goster'], $giris);
-    $r->get('/not/{id}', [NotSayfasiDenetleyici::class, 'goster'], $giris);
+    $r->get('/notlar', [NotlarSayfasiDenetleyici::class, 'sistemListesi'], $giris);
+    $r->get('/notlar/tamamlananlar', [NotlarSayfasiDenetleyici::class, 'tamamlananlar'], $giris);
+    $r->get('/notlar/cop', [NotlarSayfasiDenetleyici::class, 'cop'], $giris);
+    $r->get('/notlar/{id}', [NotlarSayfasiDenetleyici::class, 'liste'], $giris);
     $r->get('/ayarlar', [AyarlarDenetleyici::class, 'index'], $giris);
     $r->get('/ayarlar/eklentiler', [AyarlarDenetleyici::class, 'eklentiler'], $giris);
     $r->get('/dosya/{id}', [YuklemeDenetleyici::class, 'indir'], $giris);

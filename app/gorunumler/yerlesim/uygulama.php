@@ -4,7 +4,6 @@
 $menuOgeleri = [
     ['yeni-not',      '/yeni-not',      'Yeni Not',      'arti'],
     ['gelen-kutusu',  '/gelen-kutusu',  'Gelen Kutusu',  'gelen-kutusu'],
-    ['notlar',        '/notlar',        'Notlar',        'notlar'],
     ['takvim',        '/takvim',        'Takvim',        'takvim'],
     ['ara',           '/ara',           'Ara',           'ara'],
     ['asistan',       '/asistan',       'Asistan',       'asistan'],
@@ -16,6 +15,8 @@ if (Oturum::yoneticiMi()) {
     $menuAlt[] = ['yonetim', '/yonetim/kullanicilar', 'Yönetim', 'yonetim'];
 }
 $kimlik ??= '';
+// Menüdeki listeler (denetleyici verdiyse aynı veri yeniden okunmaz)
+$menuListeleri ??= Liste::hepsi((int) Oturum::kullanici()['id']);
 // Menü bağlantısı: seçiliyse aria-current="page"
 $menuBaglantisi = function (array $oge) use ($kimlik): string {
     [$id, $adres, $yazi, $ikonAdi] = $oge;
@@ -26,7 +27,7 @@ $menuBaglantisi = function (array $oge) use ($kimlik): string {
 <!doctype html>
 <html lang="tr">
 <head>
-<?= Gorunum::parca('kafa', ['baslik' => $baslik, 'css' => $css ?? [], 'js' => $js ?? []]) ?>
+<?= Gorunum::parca('kafa', ['baslik' => $baslik, 'css' => $css ?? [], 'js' => array_merge(['menu'], $js ?? [])]) ?>
 </head>
 <body class="uygulama">
 <a class="atla" id="atla-baglanti" href="#icerik">İçeriğe geç</a>
@@ -51,12 +52,11 @@ $menuBaglantisi = function (array $oge) use ($kimlik): string {
         </div>
 
         <div class="menu__orta">
-            <?php foreach (array_slice($menuOgeleri, 0, 3) as $oge): ?>
+            <?php foreach (array_slice($menuOgeleri, 0, 2) as $oge): ?>
                 <?= $menuBaglantisi($oge) ?>
             <?php endforeach; ?>
-            <!-- Kullanıcının listeleri buraya gelecek (Aşama 4) -->
-            <div class="menu__listeler" id="menu-listeler" role="group" aria-label="Listeler"></div>
-            <?php foreach (array_slice($menuOgeleri, 3) as $oge): ?>
+            <?= Gorunum::parca('menu-notlar', ['menuListeleri' => $menuListeleri, 'kimlik' => $kimlik]) ?>
+            <?php foreach (array_slice($menuOgeleri, 2) as $oge): ?>
                 <?= $menuBaglantisi($oge) ?>
             <?php endforeach; ?>
         </div>
@@ -88,5 +88,12 @@ $menuBaglantisi = function (array $oge) use ($kimlik): string {
         <?= $icerik ?>
     </main>
 </div>
+<?php // Ortak veri: ikonlar (Ajanda.ikon), listeler (menü, seçiciler), liste renk ve simge seçenekleri ?>
+<script type="application/json" id="uygulama-verisi"><?= jsonGom([
+    'ikonlar'   => ikonHaritasi(),
+    'listeler'  => $menuListeleri,
+    'renkler'   => Liste::RENKLER,
+    'simgeler'  => Liste::IKONLAR,
+]) ?></script>
 </body>
 </html>

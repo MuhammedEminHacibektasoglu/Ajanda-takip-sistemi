@@ -43,6 +43,7 @@
     --cizgi:          rgba(58, 46, 34, 0.10);   /* ayırıcılar (dekoratif) */
     --cizgi-girdi:    #9c8566;                  /* form alanı kenarı (≥3:1) */
     --hover:          rgba(58, 46, 34, 0.06);
+    --hafta-sonu:     rgba(58, 46, 34, 0.04);   /* zaman çizelgesinde hafta sonu sütunları */
     --ortu:           rgba(58, 46, 34, 0.40);   /* çekmece arkasındaki örtü */
     --cip-zemin:      rgba(212, 163, 115, 0.22);
     --odak:           var(--renk-murekkep);
@@ -87,6 +88,8 @@
     --cekmece-genislik: 280px;   /* mobil çekmece menü */
     --ust-cubuk-yukseklik: 56px; /* mobil üst çubuk */
     --dokunma: 44px;       /* en küçük dokunma hedefi */
+    --sutun-genislik: 272px;     /* Kanban sütunu */
+    --zaman-satir: 52px;         /* zaman çizelgesinde bir çubuk satırı */
 
     /* --- Hareket --- */
     --sure-hizli: 150ms;

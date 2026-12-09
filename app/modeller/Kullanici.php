@@ -10,6 +10,13 @@ class Kullanici
         return $s->fetch() ?: null;
     }
 
+    /** Kullanıcının saat dilimi (kayıtlı değer geçersizse varsayılan). */
+    public static function saatDilimi(int $id): string
+    {
+        $tz = (string) (self::bul($id)['saat_dilimi'] ?? '');
+        return in_array($tz, DateTimeZone::listIdentifiers(), true) ? $tz : 'Europe/Istanbul';
+    }
+
     public static function epostayaGore(string $eposta): ?array
     {
         $s = Veritabani::baglan()->prepare('SELECT * FROM kullanicilar WHERE eposta = ?');

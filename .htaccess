@@ -1,6 +1,8 @@
 # Hosting belge kökü değiştirilemiyorsa: her şey public/'e gider.
 # Hassas dizinlere doğrudan erişim engellenir.
-Options -Indexes
+<IfModule mod_autoindex.c>
+    Options -Indexes
+</IfModule>
 RewriteEngine On
 
 RewriteRule ^(app|config|depo|lib|veritabani|cron)(/|$) - [F,L]

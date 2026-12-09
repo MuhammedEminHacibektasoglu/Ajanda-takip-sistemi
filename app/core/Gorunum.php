@@ -24,8 +24,17 @@ class Gorunum
     {
         require_once __DIR__ . '/../gorunumler/parcalar/ikon.php';
         extract($veri, EXTR_SKIP);
+        $seviye = ob_get_level();
         ob_start();
-        require __DIR__ . '/../gorunumler/' . $yol . '.php';
+        try {
+            require __DIR__ . '/../gorunumler/' . $yol . '.php';
+        } catch (Throwable $hata) {
+            // Yarım çizilmiş sayfa sızmasın: bu çağrının açtığı tamponları at, hatayı yukarı ilet
+            while (ob_get_level() > $seviye) {
+                ob_end_clean();
+            }
+            throw $hata;
+        }
         return ob_get_clean();
     }
 }

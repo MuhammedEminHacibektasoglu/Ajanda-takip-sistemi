@@ -116,6 +116,8 @@ CREATE TABLE notlar (
 -- Eklentiler
 -- ---------------------------------------------------------------------------
 -- kullanici_id NULL = herkese gelen hazır tür.
+-- UNIQUE(kullanici_id, ad) NULL'ları eşit saymaz; hazır türlerin tekrar eklenmemesi için
+-- sahip_anahtar (NULL → 0) üretilmiş sütunu üzerinden benzersizlik sağlanır.
 CREATE TABLE eklenti_turleri (
     id            INT UNSIGNED NOT NULL AUTO_INCREMENT,
     kullanici_id  INT UNSIGNED NULL,
@@ -124,15 +126,17 @@ CREATE TABLE eklenti_turleri (
     ayarlar       JSON         NULL,            -- ör. seçim listesi, para birimi
     sira          INT          NOT NULL DEFAULT 0,
     olusturma     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    sahip_anahtar INT UNSIGNED GENERATED ALWAYS AS (COALESCE(kullanici_id, 0)) VIRTUAL,
     PRIMARY KEY (id),
-    UNIQUE KEY uq_tur_ad (kullanici_id, ad),
+    UNIQUE KEY uq_tur_ad (sahip_anahtar, ad),
     CONSTRAINT fk_tur_kullanici FOREIGN KEY (kullanici_id) REFERENCES kullanicilar (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Bir notun eklentisi. Değer tipine göre ilgili deger_* sütunu dolar:
 --   metin/uzun_metin/konum/baglanti/secim → deger_metin | sayi/para/sure/evet_hayir → deger_sayi
 --   tarih → deger_tarih (+ isteğe bağlı deger_bitis; saat_var=0 ise saat anlamsız)
--- ana_tarih: ana tarihse 1, değilse NULL. UNIQUE(not_id, ana_tarih) sayesinde notta en çok bir ana tarih olur
+-- ana_tarih: YALNIZCA 1 ya da NULL olmalı (0 yazılmaz! 0 değerleri birbirine eşit sayılır, ikinci "ana olmayan"
+-- eklenti benzersizlik hatası verir). Ana tarihse 1, değilse NULL. UNIQUE(not_id, ana_tarih) sayesinde notta en çok bir ana tarih olur
 -- (MySQL'de NULL'lar birbirine eşit sayılmaz).
 -- Tür silinirse eklentileri de silinir (arayüz önceden uyarır).
 CREATE TABLE not_eklentileri (
@@ -210,6 +214,9 @@ CREATE TABLE asistan_sablonlari (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Eklenti türü şablonda kullanılıyorsa silinemez (RESTRICT); arayüz bunu söyler.
+-- DİKKAT (hesap silme): kullanıcı silinince şablonları ve türleri aynı anda CASCADE ile gider; MySQL 5.7'de
+-- silme sırası yüzünden fk_soru_tur (RESTRICT) hesap silmeyi engelleyebilir. Bu yüzden hesap silme akışı
+-- (Aşama 8) kullanıcıyı silmeden ÖNCE onun asistan_sablonlari satırlarını (sorularıyla) açıkça silmelidir.
 CREATE TABLE asistan_sorulari (
     id              INT UNSIGNED NOT NULL AUTO_INCREMENT,
     sablon_id       INT UNSIGNED NOT NULL,

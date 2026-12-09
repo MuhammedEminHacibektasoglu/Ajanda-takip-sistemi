@@ -19,9 +19,10 @@ class Router
 
     private function ekle(string $yontem, string $yol, callable|array $isleyici, array $ara): void
     {
-        // /notlar/{liste} -> #^/notlar/(?P<liste>[^/]+)$#
-        $desen = preg_replace('#\{(\w+)\}#', '(?P<$1>[^/]+)', $yol);
-        $this->yollar[] = [$yontem, '#^' . $desen . '$#', $isleyici, $ara];
+        // Önce yolun tamamı kaçışlanır, sonra {ad} yerleri yakalama grubuna çevrilir:
+        // /notlar/{liste} -> #^/notlar/(?P<liste>[^/]+)$#D
+        $desen = preg_replace('#\\\{(\w+)\\\}#', '(?P<$1>[^/]+)', preg_quote($yol, '#'));
+        $this->yollar[] = [$yontem, '#^' . $desen . '$#D', $isleyici, $ara];
     }
 
     public function calistir(string $yontem, string $adres): void
@@ -29,13 +30,19 @@ class Router
         $yol = rawurldecode((string) parse_url($adres, PHP_URL_PATH));
         $yol = $yol === '/' ? '/' : rtrim($yol, '/');
 
-        $yontemYanlis = false;
+        // HEAD, GET gibi işlenir ama gövde gönderilmez
+        if ($yontem === 'HEAD') {
+            $yontem = 'GET';
+            ob_start(fn() => '');
+        }
+
+        $izinli = []; // yol eşleşti ama yöntem uymadı: 405 için Allow başlığı
         foreach ($this->yollar as [$m, $desen, $isleyici, $ara]) {
             if (!preg_match($desen, $yol, $esles)) {
                 continue;
             }
             if ($m !== $yontem) {
-                $yontemYanlis = true;
+                $izinli[$m] = true;
                 continue;
             }
             foreach ($ara as $ad) {
@@ -51,7 +58,15 @@ class Router
             $isleyici($parametreler);
             return;
         }
-        Yanit::hata($yontemYanlis ? 405 : 404);
+        if ($izinli) {
+            if (isset($izinli['GET'])) {
+                $izinli['HEAD'] = true;
+            }
+            header('Allow: ' . implode(', ', array_keys($izinli)));
+            Yanit::hata(405);
+            return;
+        }
+        Yanit::hata(404);
     }
 
     /** true: devam et. false: yanıt verildi, dur. */
@@ -59,7 +74,7 @@ class Router
     {
         switch ($ad) {
             case 'giris_gerekli':
-                if (Oturum::girisliMi()) {
+                if ($this->oturumGecerliMi()) {
                     return true;
                 }
                 $this->girisYonlendir();
@@ -71,7 +86,7 @@ class Router
                 Yanit::yonlendir('/gelen-kutusu');
                 return false;
             case 'yonetici':
-                if (!Oturum::girisliMi()) {
+                if (!$this->oturumGecerliMi()) {
                     $this->girisYonlendir();
                 } elseif (!Oturum::yoneticiMi()) {
                     Yanit::hata(403);
@@ -89,12 +104,40 @@ class Router
         throw new InvalidArgumentException("Bilinmeyen ara katman: $ad");
     }
 
+    /**
+     * Oturumdaki kullanıcı hâlâ var ve aktif mi? Her istekte veritabanından bakılır:
+     * askıya alınan ya da silinen hesabın açık oturumu hemen düşer, rol ve doğrulama
+     * durumu güncel kalır.
+     */
+    private function oturumGecerliMi(): bool
+    {
+        $oturum = Oturum::kullanici();
+        if ($oturum === null) {
+            return false;
+        }
+        $kayit = Kullanici::bul($oturum['id']);
+        if ($kayit === null || $kayit['durum'] !== 'aktif') {
+            Oturum::cikisYap();
+            return false;
+        }
+        Oturum::kullaniciyiGuncelle($kayit);
+        return true;
+    }
+
     private function girisYonlendir(): void
     {
         if (Yanit::jsonIstendiMi()) {
             Yanit::jsonHata('Giriş yapmanız gerekiyor.', 401);
-        } else {
-            Yanit::yonlendir('/giris');
+            return;
         }
+        // Giriş sonrası kaldığı yere dönsün (yalnızca GET ve iç yol)
+        $adres = '/giris';
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET' || ($_SERVER['REQUEST_METHOD'] ?? '') === 'HEAD') {
+            $hedef = (string) ($_SERVER['REQUEST_URI'] ?? '');
+            if (Yanit::icYolMu($hedef)) {
+                $adres .= '?sonraki=' . rawurlencode($hedef);
+            }
+        }
+        Yanit::yonlendir($adres);
     }
 }

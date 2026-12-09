@@ -26,12 +26,16 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 .atla {
     position: absolute; left: var(--b-2); top: -100px; z-index: 100;
-    padding: var(--b-2) var(--b-4); background: var(--yuzey);
+    display: flex; align-items: center; min-height: var(--dokunma);
+    padding: 0 var(--b-4); background: var(--yuzey);
     border-radius: var(--kose-dugme); box-shadow: var(--ic-cizgi-guclu);
 }
 .atla:focus { top: var(--b-2); }
 
-.marka { font-weight: 700; letter-spacing: -0.02em; text-decoration: none; font-size: var(--boyut-lg); }
+.marka {
+    display: inline-flex; align-items: center; min-height: var(--dokunma);
+    font-weight: 700; letter-spacing: -0.02em; text-decoration: none; font-size: var(--boyut-lg);
+}
 
 .sayfa-baslik { font-size: var(--boyut-2xl); margin-bottom: var(--b-6); }
 

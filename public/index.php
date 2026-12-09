@@ -3,10 +3,15 @@
 
 declare(strict_types=1);
 
-// PHP'nin yerleşik sunucusunda gerçek dosyalar (css, js) doğrudan sunulur
+// PHP'nin yerleşik sunucusunda gerçek dosyalar (css, js) doğrudan sunulur.
+// Yalnızca public/ içindeki, adı nokta ile başlamayan dosyalar sunulur.
 if (PHP_SAPI === 'cli-server') {
-    $dosya = __DIR__ . rawurldecode((string) parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH));
-    if (is_file($dosya) && $dosya !== __FILE__) {
+    $istenen = rawurldecode((string) parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH));
+    $dosya = realpath(__DIR__ . $istenen);
+    $kokDizin = realpath(__DIR__);
+    if ($dosya !== false && is_file($dosya) && $dosya !== __FILE__
+        && str_starts_with($dosya, $kokDizin . DIRECTORY_SEPARATOR)
+        && !preg_match('#(^|/)\.#', substr($dosya, strlen($kokDizin) + 1))) {
         return false;
     }
 }
@@ -14,8 +19,16 @@ if (PHP_SAPI === 'cli-server') {
 $kok = dirname(__DIR__);
 require $kok . '/app/core/yardimcilar.php';
 
-// Sınıf adı = dosya adı; app/ altındaki üç dizinde aranır
+// Sınıf adı = dosya adı; app/ altındaki üç dizinde aranır. PHPMailer ad alanlı olduğu için lib/'den gelir.
 spl_autoload_register(function (string $sinif) use ($kok): void {
+    $onek = 'PHPMailer\\PHPMailer\\';
+    if (str_starts_with($sinif, $onek)) {
+        $yol = $kok . '/lib/PHPMailer/src/' . substr($sinif, strlen($onek)) . '.php';
+        if (is_file($yol)) {
+            require $yol;
+        }
+        return;
+    }
     foreach (['core', 'denetleyiciler', 'modeller'] as $dizin) {
         $yol = "$kok/app/$dizin/$sinif.php";
         if (is_file($yol)) {
@@ -27,13 +40,23 @@ spl_autoload_register(function (string $sinif) use ($kok): void {
 
 // Hata ayrıntısı ekrana basılmaz, günlüğe yazılır
 ini_set('display_errors', '0');
+ini_set('log_errors', '1');
+ini_set('error_log', $kok . '/depo/gunluk/php.log');
 error_reporting(E_ALL);
 set_error_handler(function (int $no, string $mesaj, string $dosya, int $satir): bool {
+    // @ ile susturulmuş ya da error_reporting dışı hatalar yok sayılır
+    if (!(error_reporting() & $no)) {
+        return false;
+    }
     Gunluk::yaz('uyari', "$mesaj ($dosya:$satir)");
     return true;
 });
 set_exception_handler(function (Throwable $hata): void {
     Gunluk::yaz('hata', get_class($hata) . ': ' . $hata->getMessage() . ' (' . $hata->getFile() . ':' . $hata->getLine() . ')');
+    // Yarım çizilmiş bir sayfa sızmasın: açık tüm çıktı tamponları atılır
+    while (ob_get_level() > 0) {
+        ob_end_clean();
+    }
     // Yalnızca yapılandırma hatasının mesajı güvenle gösterilebilir; ayrıntı yalnızca geliştirmede
     $mesaj = null;
     if ($hata instanceof YapilandirmaHatasi) {
@@ -51,13 +74,35 @@ set_exception_handler(function (Throwable $hata): void {
     }
     Yanit::hata(500, $mesaj);
 });
+// Ölümcül hatalar (bellek, ayrıştırma…) istisna olmadan biter: günlüğe yaz, sade bir 500 ver
+register_shutdown_function(function () use ($kok): void {
+    $son = error_get_last();
+    if ($son === null || !($son['type'] & (E_ERROR | E_PARSE | E_CORE_ERROR | E_COMPILE_ERROR | E_USER_ERROR))) {
+        return;
+    }
+    Gunluk::yaz('olumcul', $son['message'] . ' (' . $son['file'] . ':' . $son['line'] . ')');
+    while (ob_get_level() > 0) {
+        @ob_end_clean();
+    }
+    if (!headers_sent()) {
+        http_response_code(500);
+        header('Content-Type: text/plain; charset=utf-8');
+        echo 'Bir hata oluştu. Lütfen daha sonra tekrar deneyin.';
+    }
+});
 
 header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: DENY');
 header('Referrer-Policy: same-origin');
-header("Content-Security-Policy: default-src 'self'; img-src 'self' data:; frame-ancestors 'none'; form-action 'self'");
+header("Content-Security-Policy: default-src 'self'; img-src 'self' data:; base-uri 'self'; object-src 'none'; form-action 'self'; frame-ancestors 'none'");
+if (Oturum::httpsMi()) {
+    header('Strict-Transport-Security: max-age=31536000');
+}
 
-Oturum::baslat();
+// Oturum tembel açılır: çerez geldiyse hemen, gelmediyse form/jeton gerektiren sayfa kendisi açar
+if (Oturum::cerezVarMi()) {
+    Oturum::baslat();
+}
 
 $yonlendirici = new Router();
 (require $kok . '/app/yollar.php')($yonlendirici);

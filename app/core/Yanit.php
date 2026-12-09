@@ -14,6 +14,7 @@ class Yanit
     public static function html(string $icerik, int $kod = 200): void
     {
         http_response_code($kod);
+        self::onbellekBasligi();
         header('Content-Type: text/html; charset=utf-8');
         echo $icerik;
     }
@@ -34,9 +35,36 @@ class Yanit
         self::jsonGonder($govde, $kod);
     }
 
-    public static function yonlendir(string $yol, int $kod = 302): void
+    /**
+     * Yalnızca sitenin kendi yoluna yönlendirir (açık yönlendirme açığı olmasın), sonra durur.
+     * Geçersiz adres verilirse ana sayfaya gider.
+     */
+    public static function yonlendir(string $yol, int $kod = 302): never
     {
+        if (!self::icYolMu($yol)) {
+            $yol = '/';
+        }
+        self::onbellekBasligi();
         header('Location: ' . $yol, true, $kod);
+        exit;
+    }
+
+    /** "/" ile başlayan, "//" ve "\" içermeyen, denetim karakteri olmayan yol mu? */
+    public static function icYolMu(?string $yol): bool
+    {
+        return is_string($yol) && $yol !== ''
+            && $yol[0] === '/'
+            && !str_starts_with($yol, '//')
+            && !str_contains($yol, '\\')
+            && !preg_match('/[\x00-\x1f\x7f]/', $yol);
+    }
+
+    /** Oturum açık olan (giriş yapmış ya da formlu) sayfalar önbelleğe alınmaz. */
+    private static function onbellekBasligi(): void
+    {
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            header('Cache-Control: no-store');
+        }
     }
 
     /** İstek JSON bekliyorsa JSON, değilse sade bir hata sayfası verir. */
@@ -63,6 +91,7 @@ class Yanit
     private static function jsonGonder(array $govde, int $kod): void
     {
         http_response_code($kod);
+        self::onbellekBasligi();
         header('Content-Type: application/json; charset=utf-8');
         echo json_encode($govde, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     }

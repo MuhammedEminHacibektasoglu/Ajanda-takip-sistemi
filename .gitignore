@@ -6,3 +6,7 @@ depo/yuklemeler/*
 depo/gunluk/*
 !depo/yuklemeler/.gitkeep
 !depo/gunluk/.gitkeep
+
+# Oturum dosyaları
+depo/oturumlar/*
+!depo/oturumlar/.gitkeep

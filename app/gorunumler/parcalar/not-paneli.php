@@ -1,0 +1,44 @@
+<?php
+// Not ayrıntı paneli kabuğu (sağdan açılan). Doldurma ve kaydetme public/assets/js/not-paneli.js'tedir.
+// JS bu kabuğu <body>'nin sonuna taşır: açıkken ana yerleşim (menü + içerik) inert yapılabilsin diye.
+?>
+<aside class="np" id="not-paneli" role="dialog" aria-modal="false" aria-labelledby="np-ust-baslik" tabindex="-1" hidden>
+    <header class="np__ust">
+        <h2 id="np-ust-baslik" class="np__etiket">Not ayrıntısı</h2>
+        <button type="button" class="ikon-dugme" id="np-kapat" aria-label="Paneli kapat"><?= ikon('kapat', 24) ?></button>
+    </header>
+
+    <div class="np__govde">
+        <p id="np-yukleniyor" class="soluk">Yükleniyor…</p>
+        <p id="np-hata" class="bildirim bildirim--hata" role="alert" hidden></p>
+
+        <div id="np-icerik" hidden>
+            <label class="gorsel-gizli" for="np-baslik">Başlık</label>
+            <input type="text" id="np-baslik" class="np__baslik" maxlength="120" autocomplete="off" aria-describedby="np-baslik-hata">
+            <p id="np-baslik-hata" class="alan__hata" role="alert" hidden></p>
+
+            <div class="np__satir">
+                <label class="np__tamam"><input type="checkbox" id="np-tamamlandi"><span>Tamamlandı</span></label>
+                <button type="button" id="np-onemli" class="onemli-dugme" aria-pressed="false"><?= ikon('yildiz') ?><span>Önemli</span></button>
+            </div>
+
+            <div class="np__alanlar">
+                <div class="np__alan"><label for="np-liste">Liste</label><select id="np-liste" class="girdi"></select></div>
+                <div class="np__alan"><label for="np-bolum">Bölüm</label><select id="np-bolum" class="girdi"></select></div>
+            </div>
+
+            <section aria-labelledby="np-eklentiler-baslik" class="np__eklentiler">
+                <h3 id="np-eklentiler-baslik" class="np__alt-baslik">Eklentiler</h3>
+                <ul id="np-eklentiler" class="eklenti-liste"></ul>
+                <button type="button" id="np-eklenti-ekle" class="eklenti-ekle-dugme" aria-haspopup="listbox" aria-expanded="false">
+                    <?= ikon('arti', 18) ?><span>Eklenti ekle</span>
+                </button>
+            </section>
+
+            <p class="soluk np__olusturma">Oluşturulma: <span id="np-olusturma"></span></p>
+            <button type="button" id="np-cope-at" class="dugme dugme--tehlike"><?= ikon('cop', 18) ?><span>Çöpe at</span></button>
+        </div>
+    </div>
+    <div id="np-bildirim" class="np__bildirim" role="status" aria-live="polite"></div>
+</aside>
+<div class="np-ortu" id="np-ortu" hidden></div>

@@ -1,5 +1,7 @@
 <?php
-// <head> içeriği: iki yerleşim de kullanır. Beklenen: $baslik
+// <head> içeriği: iki yerleşim de kullanır. Beklenen: $baslik. İsteğe bağlı: $css, $js (sayfaya özel dosya adları, uzantısız)
+$css ??= [];
+$js ??= [];
 ?>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -11,4 +13,10 @@
 <link rel="stylesheet" href="/assets/css/tokens.css">
 <link rel="stylesheet" href="/assets/css/temel.css">
 <link rel="stylesheet" href="/assets/css/bilesenler.css">
+<?php foreach ($css as $cssAdi): ?>
+<link rel="stylesheet" href="/assets/css/<?= e($cssAdi) ?>.css">
+<?php endforeach; ?>
 <script src="/assets/js/uygulama.js" defer></script>
+<?php foreach ($js as $jsAdi): ?>
+<script src="/assets/js/<?= e($jsAdi) ?>.js" defer></script>
+<?php endforeach; ?>

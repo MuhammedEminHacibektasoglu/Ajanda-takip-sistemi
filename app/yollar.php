@@ -25,16 +25,42 @@ return function (Router $r): void {
 
     // Uygulama (giriş gerekir)
     $uygulama = [
-        '/yeni-not'              => ['Yeni Not', 'yeni-not'],
         '/gelen-kutusu'          => ['Gelen Kutusu', 'gelen-kutusu'],
         '/notlar'                => ['Notlar', 'notlar'],
         '/takvim'                => ['Takvim', 'takvim'],
         '/ara'                   => ['Ara', 'ara'],
         '/asistan'               => ['Asistan', 'asistan'],
-        '/ayarlar'               => ['Ayarlar', 'ayarlar'],
     ];
     foreach ($uygulama as $yol => [$baslik, $kimlik]) {
         $r->get($yol, fn() => SayfaDenetleyici::yakinda($baslik, $kimlik), ['giris_gerekli']);
     }
+    // Yeni Not, not ayrıntısı, ayarlar
+    $giris = ['giris_gerekli'];
+    $r->get('/yeni-not', [YeniNotDenetleyici::class, 'goster'], $giris);
+    $r->get('/not/{id}', [NotSayfasiDenetleyici::class, 'goster'], $giris);
+    $r->get('/ayarlar', [AyarlarDenetleyici::class, 'index'], $giris);
+    $r->get('/ayarlar/eklentiler', [AyarlarDenetleyici::class, 'eklentiler'], $giris);
+    $r->get('/dosya/{id}', [YuklemeDenetleyici::class, 'indir'], $giris);
+
+    // JSON API (giriş gerekir; POST'larda CSRF başlığı yönlendiricide kendiliğinden denetlenir).
+    // Güncelleme ve silme de POST'tur: bazı hostinglerde PUT/DELETE kapalıdır.
+    $r->get('/api/notlar', [NotApiDenetleyici::class, 'listele'], $giris);
+    $r->post('/api/notlar', [NotApiDenetleyici::class, 'olustur'], $giris);
+    $r->get('/api/notlar/{id}', [NotApiDenetleyici::class, 'getir'], $giris);
+    $r->post('/api/notlar/{id}', [NotApiDenetleyici::class, 'guncelle'], $giris);
+    $r->post('/api/notlar/{id}/cope-at', [NotApiDenetleyici::class, 'copeAt'], $giris);
+    $r->post('/api/notlar/{id}/geri-al', [NotApiDenetleyici::class, 'geriAl'], $giris);
+    $r->post('/api/notlar/{id}/eklentiler', [EklentiApiDenetleyici::class, 'ekle'], $giris);
+    $r->post('/api/notlar/{id}/ana-tarih', [EklentiApiDenetleyici::class, 'anaTarih'], $giris);
+    $r->post('/api/eklentiler/{id}', [EklentiApiDenetleyici::class, 'guncelle'], $giris);
+    $r->post('/api/eklentiler/{id}/sil', [EklentiApiDenetleyici::class, 'sil'], $giris);
+    $r->get('/api/eklenti-turleri', [EklentiTuruApiDenetleyici::class, 'listele'], $giris);
+    $r->post('/api/eklenti-turleri', [EklentiTuruApiDenetleyici::class, 'olustur'], $giris);
+    $r->post('/api/eklenti-turleri/{id}', [EklentiTuruApiDenetleyici::class, 'guncelle'], $giris);
+    $r->post('/api/eklenti-turleri/{id}/sil', [EklentiTuruApiDenetleyici::class, 'sil'], $giris);
+    $r->get('/api/listeler', [ListeApiDenetleyici::class, 'listele'], $giris);
+    $r->post('/api/yuklemeler', [YuklemeDenetleyici::class, 'yukle'], $giris);
+    $r->post('/api/yuklemeler/{id}/sil', [YuklemeDenetleyici::class, 'bagsizSil'], $giris);
+
     $r->get('/yonetim/kullanicilar', fn() => SayfaDenetleyici::yakinda('Kullanıcılar', 'yonetim'), ['yonetici']);
 };

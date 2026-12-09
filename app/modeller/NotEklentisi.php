@@ -1,0 +1,251 @@
+<?php
+// Notların eklentileri. Değer doğrulama ve sütunlara yazma EklentiBicim'dedir; burada sahiplik,
+// ana tarih kuralı ve dosya bağlama vardır.
+//
+// Ana tarih kuralı (değişmez): notta en az bir tarih eklentisi varsa TAM BİR tanesi ana tarihtir.
+//   - İlk tarih eklentisi kendiliğinden ana olur; sonradan eklenen, istenmedikçe ana olmaz.
+//   - Ana tarih silinirse kalan ilk tarih eklentisi (sıra, id) ana olur.
+//   - ana_tarih sütunu yalnızca 1 ya da NULL'dır (0 yazılmaz; bkz. sema.sql).
+
+class NotEklentisi
+{
+    /**
+     * Kaydetmeden önce eklentiyi doğrular: tür kullanıcıya açık mı, değer geçerli mi, dosya kullanıcının mı.
+     * @param array $girdi {tur_id, deger}
+     * @return array {tur, sutunlar, yukleme_id}
+     * @throws DogrulamaHatasi
+     */
+    public static function hazirla(int $kullaniciId, string $tz, array $girdi): array
+    {
+        $turId = $girdi['tur_id'] ?? null;
+        $tur = is_int($turId) ? EklentiTuru::erisilebilir($turId, $kullaniciId) : null;
+        if ($tur === null) {
+            throw new DogrulamaHatasi('Eklenti türü bulunamadı.', [], 422);
+        }
+        $ayarlar = $tur['ayarlar'] === null ? [] : json_decode($tur['ayarlar'], true);
+        $deger = $girdi['deger'] ?? null;
+        $sutunlar = EklentiBicim::sutunlar($tur['tip'], $ayarlar, $deger, $tz);
+        $yuklemeId = null;
+        if ($tur['tip'] === 'dosya') {
+            $yuklemeId = EklentiBicim::yuklemeId($deger);
+            $yukleme = Yukleme::bul($yuklemeId, $kullaniciId);
+            if ($yukleme === null) {
+                throw new DogrulamaHatasi('Yüklenen dosya bulunamadı. Dosyayı yeniden yükleyin.');
+            }
+        }
+        return ['tur' => $tur, 'sutunlar' => $sutunlar, 'yukleme_id' => $yuklemeId, 'ana_istek' => ($girdi['ana_tarih'] ?? false) === true];
+    }
+
+    /**
+     * Hazırlanmış eklentiyi ekler. Transaction içinde çağrılır (Not::olustur ya da ekle()).
+     * @return int yeni eklentinin id'si
+     */
+    public static function ekleIci(int $notId, int $kullaniciId, array $hazir): int
+    {
+        $pdo = Veritabani::baglan();
+        $sira = $pdo->prepare('SELECT COALESCE(MAX(sira), 0) + 1 FROM not_eklentileri WHERE not_id = ?');
+        $sira->execute([$notId]);
+        $s = $hazir['sutunlar'];
+        $pdo->prepare(
+            'INSERT INTO not_eklentileri (kullanici_id, not_id, tur_id, deger_metin, deger_sayi, deger_tarih, deger_bitis, saat_var, ana_tarih, sira)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, ?)'
+        )->execute([$kullaniciId, $notId, $hazir['tur']['id'], $s['deger_metin'], $s['deger_sayi'], $s['deger_tarih'],
+            $s['deger_bitis'], $s['saat_var'], (int) $sira->fetchColumn()]);
+        $id = (int) $pdo->lastInsertId();
+
+        if ($hazir['yukleme_id'] !== null) {
+            self::dosyaBagla($id, $kullaniciId, $hazir['yukleme_id']);
+        }
+        if ($hazir['tur']['tip'] === 'tarih') {
+            if ($hazir['ana_istek']) {
+                self::anaYap($notId, $id);
+            } else {
+                self::anaTarihiGarantile($notId);
+            }
+        }
+        return $id;
+    }
+
+    /** Var olan nota eklenti ekler. Not kullanıcının değilse (ya da çöpteyse) null; yoksa yeni eklentinin id'si. */
+    public static function ekle(int $notId, int $kullaniciId, string $tz, array $girdi): ?int
+    {
+        $hazir = self::hazirla($kullaniciId, $tz, $girdi);
+        return Veritabani::islem(function () use ($notId, $kullaniciId, $hazir): ?int {
+            if (!self::notuKilitle($notId, $kullaniciId)) {
+                return null;
+            }
+            return self::ekleIci($notId, $kullaniciId, $hazir);
+        });
+    }
+
+    /** Eklentinin değerini günceller (tür değişmez). Eklenti kullanıcının değilse null; yoksa notun id'si. */
+    public static function guncelle(int $id, int $kullaniciId, string $tz, mixed $deger): ?int
+    {
+        $pdo = Veritabani::baglan();
+        $eklenti = self::ham($id, $kullaniciId);
+        if ($eklenti === null) {
+            return null;
+        }
+        $ayarlar = $eklenti['ayarlar'] === null ? [] : json_decode($eklenti['ayarlar'], true);
+        $s = EklentiBicim::sutunlar($eklenti['tip'], $ayarlar, $deger, $tz);
+        $yeniYuklemeId = null;
+        if ($eklenti['tip'] === 'dosya') {
+            $yeniYuklemeId = EklentiBicim::yuklemeId($deger);
+            if ($yeniYuklemeId !== (int) $eklenti['yukleme_id'] && Yukleme::bul($yeniYuklemeId, $kullaniciId) === null) {
+                throw new DogrulamaHatasi('Yüklenen dosya bulunamadı. Dosyayı yeniden yükleyin.');
+            }
+        }
+        $eskiDosyalar = [];
+        Veritabani::islem(function () use ($pdo, $id, $kullaniciId, $eklenti, $s, $yeniYuklemeId, &$eskiDosyalar): void {
+            $pdo->prepare(
+                'UPDATE not_eklentileri SET deger_metin = ?, deger_sayi = ?, deger_tarih = ?, deger_bitis = ?, saat_var = ?
+                 WHERE id = ? AND kullanici_id = ?'
+            )->execute([$s['deger_metin'], $s['deger_sayi'], $s['deger_tarih'], $s['deger_bitis'], $s['saat_var'], $id, $kullaniciId]);
+            if ($yeniYuklemeId !== null && $yeniYuklemeId !== (int) $eklenti['yukleme_id']) {
+                $eskiDosyalar = Yukleme::eklentilerinSatirlariniSil([$id]); // eski dosya gider
+                self::dosyaBagla($id, $kullaniciId, $yeniYuklemeId);
+            }
+        });
+        Yukleme::dosyalariSil($eskiDosyalar);
+        return (int) $eklenti['not_id'];
+    }
+
+    /** Eklentiyi (ve dosyasını) siler; ana tarihse yerine kalan ilk tarih geçer. Kullanıcının değilse null; yoksa notun id'si. */
+    public static function sil(int $id, int $kullaniciId): ?int
+    {
+        $eklenti = self::ham($id, $kullaniciId);
+        if ($eklenti === null) {
+            return null;
+        }
+        $dosyalar = Veritabani::islem(function () use ($id, $kullaniciId, $eklenti): array {
+            if (!self::notuKilitle((int) $eklenti['not_id'], $kullaniciId, true)) {
+                return [];
+            }
+            $dosyalar = Yukleme::eklentilerinSatirlariniSil([$id]);
+            Veritabani::baglan()->prepare('DELETE FROM not_eklentileri WHERE id = ? AND kullanici_id = ?')->execute([$id, $kullaniciId]);
+            if ($eklenti['tip'] === 'tarih') {
+                self::anaTarihiGarantile((int) $eklenti['not_id']);
+            }
+            return $dosyalar;
+        });
+        Yukleme::dosyalariSil($dosyalar);
+        return (int) $eklenti['not_id'];
+    }
+
+    /** Ana tarihi değiştirir. Eklenti bu notun bir tarih eklentisi değilse false. */
+    public static function anaTarihSec(int $notId, int $kullaniciId, int $eklentiId): bool
+    {
+        return Veritabani::islem(function () use ($notId, $kullaniciId, $eklentiId): bool {
+            if (!self::notuKilitle($notId, $kullaniciId)) {
+                return false;
+            }
+            $s = Veritabani::baglan()->prepare(
+                "SELECT 1 FROM not_eklentileri e JOIN eklenti_turleri t ON t.id = e.tur_id
+                 WHERE e.id = ? AND e.not_id = ? AND e.kullanici_id = ? AND t.tip = 'tarih'"
+            );
+            $s->execute([$eklentiId, $notId, $kullaniciId]);
+            if (!$s->fetchColumn()) {
+                return false;
+            }
+            self::anaYap($notId, $eklentiId);
+            return true;
+        });
+    }
+
+    /** Notta tarih eklentisi var ama ana tarih yoksa, ilk tarih eklentisini ana yapar. */
+    public static function anaTarihiGarantile(int $notId): void
+    {
+        $pdo = Veritabani::baglan();
+        $s = $pdo->prepare(
+            "SELECT e.id, e.ana_tarih FROM not_eklentileri e JOIN eklenti_turleri t ON t.id = e.tur_id
+             WHERE e.not_id = ? AND t.tip = 'tarih' ORDER BY e.sira, e.id"
+        );
+        $s->execute([$notId]);
+        $tarihler = $s->fetchAll();
+        if (!$tarihler || in_array(1, array_map('intval', array_column($tarihler, 'ana_tarih')), true)) {
+            return;
+        }
+        $pdo->prepare('UPDATE not_eklentileri SET ana_tarih = 1 WHERE id = ?')->execute([$tarihler[0]['id']]);
+    }
+
+    /** Önce diğerlerinin işareti kalkar, sonra bu işaretlenir (UNIQUE(not_id, ana_tarih) hiç çakışmaz). */
+    private static function anaYap(int $notId, int $eklentiId): void
+    {
+        $pdo = Veritabani::baglan();
+        $pdo->prepare('UPDATE not_eklentileri SET ana_tarih = NULL WHERE not_id = ? AND id <> ?')->execute([$notId, $eklentiId]);
+        $pdo->prepare('UPDATE not_eklentileri SET ana_tarih = 1 WHERE id = ? AND not_id = ?')->execute([$eklentiId, $notId]);
+    }
+
+    /** Notun satırını kilitler (aynı nota eş zamanlı eklenti işlemleri sıraya girer). Kullanıcının değilse false. */
+    private static function notuKilitle(int $notId, int $kullaniciId, bool $copteOlabilir = false): bool
+    {
+        $s = Veritabani::baglan()->prepare(
+            'SELECT silindi_at FROM notlar WHERE id = ? AND kullanici_id = ? FOR UPDATE'
+        );
+        $s->execute([$notId, $kullaniciId]);
+        $satir = $s->fetch();
+        return $satir !== false && ($copteOlabilir || $satir['silindi_at'] === null);
+    }
+
+    private static function dosyaBagla(int $eklentiId, int $kullaniciId, int $yuklemeId): void
+    {
+        $s = Veritabani::baglan()->prepare(
+            'UPDATE yuklemeler SET not_eklentisi_id = ? WHERE id = ? AND kullanici_id = ? AND not_eklentisi_id IS NULL'
+        );
+        $s->execute([$eklentiId, $yuklemeId, $kullaniciId]);
+        if ($s->rowCount() !== 1) {
+            throw new DogrulamaHatasi('Bu dosya zaten başka bir eklentiye bağlı. Dosyayı yeniden yükleyin.');
+        }
+    }
+
+    /** Eklentinin ham satırı + tür bilgisi + bağlı dosya (kullanıcıya ait değilse null). */
+    private static function ham(int $id, int $kullaniciId): ?array
+    {
+        $s = Veritabani::baglan()->prepare(
+            'SELECT e.*, t.tip, t.ayarlar, y.id AS yukleme_id FROM not_eklentileri e
+             JOIN eklenti_turleri t ON t.id = e.tur_id
+             LEFT JOIN yuklemeler y ON y.not_eklentisi_id = e.id
+             WHERE e.id = ? AND e.kullanici_id = ?'
+        );
+        $s->execute([$id, $kullaniciId]);
+        return $s->fetch() ?: null;
+    }
+
+    /**
+     * Notların eklentilerini API nesneleri olarak verir: notId => [eklenti, …] (sıraya göre).
+     * @param int[] $notIdleri
+     */
+    public static function notlarIcin(array $notIdleri, int $kullaniciId, string $tz): array
+    {
+        if (!$notIdleri) {
+            return [];
+        }
+        $yer = implode(',', array_fill(0, count($notIdleri), '?')); // yalnızca '?' sayısı üretilir
+        $s = Veritabani::baglan()->prepare(
+            "SELECT e.*, t.ad AS tur_ad, t.tip, t.ayarlar, y.id AS yukleme_id, y.orijinal_ad, y.boyut, y.mime
+             FROM not_eklentileri e
+             JOIN eklenti_turleri t ON t.id = e.tur_id
+             LEFT JOIN yuklemeler y ON y.not_eklentisi_id = e.id
+             WHERE e.kullanici_id = ? AND e.not_id IN ($yer)
+             ORDER BY e.not_id, e.sira, e.id"
+        );
+        $s->execute(array_merge([$kullaniciId], array_values($notIdleri)));
+        $sonuc = array_fill_keys($notIdleri, []);
+        foreach ($s->fetchAll() as $satir) {
+            $deger = EklentiBicim::deger($satir['tip'], $satir, $tz);
+            $sonuc[(int) $satir['not_id']][] = [
+                'id' => (int) $satir['id'],
+                'not_id' => (int) $satir['not_id'],
+                'tur_id' => (int) $satir['tur_id'],
+                'tur_ad' => $satir['tur_ad'],
+                'tip' => $satir['tip'],
+                'ayarlar' => $satir['ayarlar'] === null ? new stdClass() : json_decode($satir['ayarlar'], true),
+                'ana_tarih' => (int) $satir['ana_tarih'] === 1,
+                'sira' => (int) $satir['sira'],
+                'deger' => $deger,
+                'gosterim' => EklentiBicim::gosterim($satir['tip'], $deger),
+            ];
+        }
+        return $sonuc;
+    }
+}

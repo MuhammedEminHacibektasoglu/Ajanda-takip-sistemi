@@ -15,6 +15,13 @@ if (Oturum::yoneticiMi()) {
     $menuAlt[] = ['yonetim', '/yonetim/kullanicilar', 'Yönetim', 'yonetim'];
 }
 $kimlik ??= '';
+// Zil (bildirimler): açılışta okunmamış sayısı ve son bildirim id'si; sonrası public/assets/js/bildirim.js yoklamasıyla
+$zilKullanici = (int) Oturum::kullanici()['id'];
+$zilVerisi = [
+    'okunmamis' => Bildirim::okunmamisSayisi($zilKullanici),
+    'son_id' => Bildirim::sonId($zilKullanici),
+    'tarayici' => BildirimAyari::tarayiciAcikMi($zilKullanici),
+];
 // Menüdeki listeler (denetleyici verdiyse aynı veri yeniden okunmaz)
 $menuListeleri ??= Liste::hepsi((int) Oturum::kullanici()['id']);
 // Menü bağlantısı: seçiliyse aria-current="page"
@@ -27,7 +34,7 @@ $menuBaglantisi = function (array $oge) use ($kimlik): string {
 <!doctype html>
 <html lang="tr">
 <head>
-<?= Gorunum::parca('kafa', ['baslik' => $baslik, 'css' => $css ?? [], 'js' => array_merge(['menu'], $js ?? [])]) ?>
+<?= Gorunum::parca('kafa', ['baslik' => $baslik, 'css' => $css ?? [], 'js' => array_merge(['menu', 'bildirim'], $js ?? [])]) ?>
 </head>
 <body class="uygulama">
 <a class="atla" id="atla-baglanti" href="#icerik">İçeriğe geç</a>
@@ -73,6 +80,7 @@ $menuBaglantisi = function (array $oge) use ($kimlik): string {
     </nav>
 
     <main id="icerik" class="icerik" tabindex="-1">
+        <?= Gorunum::parca('zil', ['zil' => $zilVerisi]) ?>
         <?php if (empty(Oturum::kullanici()['dogrulandi'])): ?>
             <?php $buAdres = (string) ($_SERVER['REQUEST_URI'] ?? '/gelen-kutusu'); ?>
             <div class="serit" role="region" aria-label="E-posta doğrulama">
@@ -91,6 +99,7 @@ $menuBaglantisi = function (array $oge) use ($kimlik): string {
 <?php // Ortak veri: ikonlar (Ajanda.ikon), listeler (menü, seçiciler), liste renk ve simge seçenekleri ?>
 <script type="application/json" id="uygulama-verisi"><?= jsonGom([
     'ikonlar'   => ikonHaritasi(),
+    'bildirim'  => $zilVerisi,
     'listeler'  => $menuListeleri,
     'renkler'   => Liste::RENKLER,
     'simgeler'  => Liste::IKONLAR,

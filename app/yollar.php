@@ -25,7 +25,6 @@ return function (Router $r): void {
 
     // Uygulama (giriş gerekir)
     $uygulama = [
-        '/gelen-kutusu'          => ['Gelen Kutusu', 'gelen-kutusu'],
         '/ara'                   => ['Ara', 'ara'],
         '/asistan'               => ['Asistan', 'asistan'],
     ];
@@ -39,15 +38,22 @@ return function (Router $r): void {
     $r->get('/notlar/tamamlananlar', [NotlarSayfasiDenetleyici::class, 'tamamlananlar'], $giris);
     $r->get('/notlar/cop', [NotlarSayfasiDenetleyici::class, 'cop'], $giris);
     $r->get('/notlar/{id}', [NotlarSayfasiDenetleyici::class, 'liste'], $giris);
+    $r->get('/gelen-kutusu', [GelenKutusuDenetleyici::class, 'goster'], $giris);
     $r->get('/takvim', [TakvimSayfasiDenetleyici::class, 'goster'], $giris);
     $r->get('/ayarlar', [AyarlarDenetleyici::class, 'index'], $giris);
     $r->get('/ayarlar/eklentiler', [AyarlarDenetleyici::class, 'eklentiler'], $giris);
+    $r->get('/ayarlar/bildirimler', [AyarlarDenetleyici::class, 'bildirimler'], $giris);
+    $r->post('/ayarlar/bildirimler', [AyarlarDenetleyici::class, 'bildirimleriKaydet'], $giris);
     $r->get('/dosya/{id}', [YuklemeDenetleyici::class, 'indir'], $giris);
 
     // JSON API (giriş gerekir; POST'larda CSRF başlığı yönlendiricide kendiliğinden denetlenir).
     // Güncelleme ve silme de POST'tur: bazı hostinglerde PUT/DELETE kapalıdır.
     $r->get('/api/takvim', [TakvimApiDenetleyici::class, 'listele'], $giris);
     $r->get('/api/takvim/sayim', [TakvimApiDenetleyici::class, 'sayim'], $giris);
+    $r->get('/api/gelen-kutusu', [GelenKutusuApiDenetleyici::class, 'getir'], $giris);
+    $r->get('/api/bildirimler', [BildirimApiDenetleyici::class, 'listele'], $giris);
+    $r->post('/api/bildirimler/okundu', [BildirimApiDenetleyici::class, 'hepsiOkundu'], $giris);
+    $r->post('/api/bildirimler/{id}/okundu', [BildirimApiDenetleyici::class, 'okundu'], $giris);
     $r->get('/api/notlar', [NotApiDenetleyici::class, 'listele'], $giris);
     $r->post('/api/notlar', [NotApiDenetleyici::class, 'olustur'], $giris);
     $r->get('/api/notlar/{id}', [NotApiDenetleyici::class, 'getir'], $giris);
@@ -56,6 +62,8 @@ return function (Router $r): void {
     $r->post('/api/notlar/{id}/geri-al', [NotApiDenetleyici::class, 'geriAl'], $giris);
     $r->post('/api/notlar/{id}/eklentiler', [EklentiApiDenetleyici::class, 'ekle'], $giris);
     $r->post('/api/notlar/{id}/ana-tarih', [EklentiApiDenetleyici::class, 'anaTarih'], $giris);
+    $r->post('/api/notlar/{id}/ertele', [NotApiDenetleyici::class, 'ertele'], $giris);
+    $r->post('/api/notlar/{id}/hatirlaticilar', [NotApiDenetleyici::class, 'hatirlaticilar'], $giris);
     $r->post('/api/eklentiler/{id}', [EklentiApiDenetleyici::class, 'guncelle'], $giris);
     $r->post('/api/eklentiler/{id}/sil', [EklentiApiDenetleyici::class, 'sil'], $giris);
     $r->get('/api/eklenti-turleri', [EklentiTuruApiDenetleyici::class, 'listele'], $giris);

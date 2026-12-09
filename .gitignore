@@ -10,3 +10,8 @@ depo/gunluk/*
 # Oturum dosyaları
 depo/oturumlar/*
 !depo/oturumlar/.gitkeep
+
+# GitHub yıldız sayısı önbelleği
+depo/onbellek/*
+!depo/onbellek/.gitkeep
+!depo/onbellek/.htaccess

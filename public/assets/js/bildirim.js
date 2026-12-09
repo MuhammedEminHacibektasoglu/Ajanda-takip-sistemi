@@ -1,0 +1,182 @@
+/*
+ * Zil: okunmamış sayısı rozeti, açılır bildirim listesi, 60 sn'de bir yoklama, tarayıcı bildirimi.
+ * Açılışta sayı ve son bildirim id'si sayfaya gömülüdür (uygulama-verisi); liste zil açılınca alınır.
+ * Yoklama: GET /api/bildirimler?sonra=<son id> (sekme gizliyken durur, görününce hemen yoklar).
+ * Yeni bildirim gelince kibar (aria-live="polite") duyuru yapılır; Ayarlar'da tarayıcı bildirimi açıksa ve izin verilmişse
+ * new Notification(...) gösterilir (tıklayınca ilgili not açılır). İzin burada İSTENMEZ: yalnızca Ayarlar'daki düğme ister.
+ * Bildirim, bağlandığı notun sayfasını açar: /notlar/{liste}?not={id}.
+ */
+(function () {
+    'use strict';
+
+    var Ajanda = window.Ajanda;
+    var el = Ajanda.el;
+    var kok = document.getElementById('zil');
+    if (!kok) return;
+
+    var dugme = document.getElementById('zil-dugme');
+    var rozet = document.getElementById('zil-rozet');
+    var panel = document.getElementById('zil-panel');
+    var liste = document.getElementById('zil-liste');
+    var bosP = document.getElementById('zil-bos');
+    var hepsiD = document.getElementById('zil-hepsi');
+    var duyuru = document.getElementById('zil-duyuru');
+    var veri = Ajanda.uygulamaVerisi().bildirim || { okunmamis: 0, son_id: 0, tarayici: false };
+
+    var okunmamis = veri.okunmamis;
+    var sonId = veri.son_id;
+    var tarayici = !!veri.tarayici;
+    var ogeler = [];          // son 30 bildirim (en yeni üstte); null: henüz alınmadı
+    var alindi = false;
+    var acik = false;
+    var YOKLAMA_MS = 60000;
+
+    function adres(b) { return b.not_id && b.liste_id ? '/notlar/' + b.liste_id + '?not=' + b.not_id : null; }
+
+    /** "az önce", "5 dk önce", "3 sa önce", "dün", "9 Ara". */
+    function goreli(iso) {
+        var fark = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 60000));
+        if (fark < 1) return 'az önce';
+        if (fark < 60) return fark + ' dk önce';
+        if (fark < 1440) return Math.floor(fark / 60) + ' sa önce';
+        if (fark < 2880) return 'dün';
+        var t = new Date(iso);
+        return t.getDate() + ' ' + ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'][t.getMonth()];
+    }
+
+    function rozetGuncelle() {
+        rozet.textContent = okunmamis > 99 ? '99+' : String(okunmamis);
+        rozet.hidden = okunmamis <= 0;
+        dugme.setAttribute('aria-label', 'Bildirimler' + (okunmamis > 0 ? ', ' + okunmamis + ' okunmamış' : ''));
+    }
+
+    function listeCiz() {
+        liste.replaceChildren();
+        bosP.hidden = ogeler.length > 0;
+        hepsiD.hidden = ogeler.length === 0;
+        hepsiD.disabled = okunmamis === 0;
+        ogeler.forEach(function (b) {
+            var href = adres(b);
+            var ic = [
+                b.okundu ? null : el('span', { 'class': 'gorsel-gizli' }, 'Okunmamış: '),
+                el('span', null, b.mesaj),
+                el('span', { 'class': 'zil__zaman' }, goreli(b.olusturma))
+            ];
+            var sinif = 'zil__oge' + (b.okundu ? '' : ' zil__oge--yeni');
+            var oge = href ? el('a', { 'class': sinif, href: href, 'data-bildirim': b.id }) : el('div', { 'class': sinif });
+            ic.forEach(function (c) { if (c) oge.appendChild(c); });
+            liste.appendChild(el('li', null, oge));
+        });
+    }
+
+    // ---------- Açma / kapama ----------
+    function ac() {
+        acik = true;
+        panel.hidden = false;
+        dugme.setAttribute('aria-expanded', 'true');
+        document.addEventListener('keydown', tus, true);
+        document.addEventListener('mousedown', disariTikla, true);
+        yukle().then(function () {
+            if (!acik) return;
+            var ilk = liste.querySelector('a');
+            (ilk || panel).focus();
+        });
+        if (alindi) listeCiz();
+    }
+    function kapat(odakDon) {
+        acik = false;
+        panel.hidden = true;
+        dugme.setAttribute('aria-expanded', 'false');
+        document.removeEventListener('keydown', tus, true);
+        document.removeEventListener('mousedown', disariTikla, true);
+        if (odakDon) dugme.focus();
+    }
+    function tus(o) {
+        if (o.key === 'Escape') { o.preventDefault(); o.stopPropagation(); kapat(true); }
+    }
+    function disariTikla(o) {
+        if (!kok.contains(o.target)) kapat(false);
+    }
+    dugme.addEventListener('click', function () { if (acik) kapat(true); else ac(); });
+
+    /** Son 30 bildirimi alır (zil her açıldığında tazelenir). */
+    function yukle() {
+        return Ajanda.api('/api/bildirimler').then(function (y) {
+            if (!y.tamam) return;
+            ogeler = y.veri.bildirimler;
+            okunmamis = y.veri.okunmamis;
+            tarayici = !!y.veri.tarayici;
+            ogeler.forEach(function (b) { if (b.id > sonId) sonId = b.id; });
+            alindi = true;
+            rozetGuncelle();
+            listeCiz();
+        });
+    }
+
+    // ---------- Okundu ----------
+    liste.addEventListener('click', function (o) {
+        var a = o.target.closest('[data-bildirim]');
+        if (!a) return;
+        var id = Number(a.getAttribute('data-bildirim'));
+        var b = ogeler.filter(function (x) { return x.id === id; })[0];
+        if (b && !b.okundu) {
+            b.okundu = true;
+            okunmamis = Math.max(0, okunmamis - 1);
+            rozetGuncelle();
+            // Sayfa değişirken de gitsin diye keepalive; gezinme normal sürer
+            Ajanda.api('/api/bildirimler/' + id + '/okundu', { yontem: 'POST', govde: {}, keepalive: true });
+        }
+    });
+    hepsiD.addEventListener('click', function () {
+        hepsiD.disabled = true;
+        Ajanda.api('/api/bildirimler/okundu', { yontem: 'POST', govde: {} }).then(function (y) {
+            if (!y.tamam) { hepsiD.disabled = false; duyuru.textContent = 'Okundu işaretlenemedi: ' + y.hata; return; }
+            ogeler.forEach(function (b) { b.okundu = true; });
+            okunmamis = 0;
+            rozetGuncelle();
+            listeCiz();
+            duyuru.textContent = 'Tüm bildirimler okundu olarak işaretlendi.';
+            hepsiD.focus();
+        });
+    });
+
+    // ---------- Yoklama ve tarayıcı bildirimi ----------
+    function tarayiciBildirimi(yeniler) {
+        if (!tarayici || !('Notification' in window) || Notification.permission !== 'granted') return;
+        // Birden çok sekme aynı bildirimi gösterirse etiket (tag) onları tek bildirime indirir
+        yeniler.slice(0, 3).forEach(function (b) {
+            try {
+                var n = new Notification('Günlük Ajanda', { body: b.mesaj, tag: 'ajanda-bildirim-' + b.id });
+                n.onclick = function () {
+                    window.focus();
+                    var href = adres(b);
+                    if (href) window.location.href = href;
+                    n.close();
+                };
+            } catch (h) { /* bazı mobil tarayıcılar yapıcıyı desteklemez; site içi bildirim zaten var */ }
+        });
+    }
+
+    function yokla() {
+        if (document.hidden) return Promise.resolve();
+        return Ajanda.api('/api/bildirimler?sonra=' + sonId).then(function (y) {
+            if (!y.tamam) return;
+            tarayici = !!y.veri.tarayici;
+            okunmamis = y.veri.okunmamis;
+            var yeniler = y.veri.bildirimler;   // en yeni üstte
+            if (yeniler.length) {
+                yeniler.forEach(function (b) { if (b.id > sonId) sonId = b.id; });
+                if (alindi) ogeler = yeniler.concat(ogeler).slice(0, 30);
+                duyuru.textContent = yeniler.length === 1 ? 'Yeni bildirim: ' + yeniler[0].mesaj : yeniler.length + ' yeni bildirim.';
+                tarayiciBildirimi(yeniler.slice().reverse());
+            }
+            rozetGuncelle();
+            if (acik && alindi) listeCiz();
+        });
+    }
+    setInterval(yokla, YOKLAMA_MS);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) yokla(); });
+
+    // Sayfa içinden (ör. başka betikler) tetiklenebilsin
+    Ajanda.bildirimler = { yokla: yokla };
+})();

@@ -70,6 +70,12 @@ Hosting belge kökü değiştirilemiyorsa: kökteki `.htaccess` her şeyi `publi
 `hatirlaticilar` (not, ne kadar önce, gönderildi) · `bildirimler` (tür, mesaj, not/şablon, okundu, e-posta gönderildi) · `bildirim_ayarlari` ·
 `asistan_sablonlari` (kullanici_id NULL = hazır, ad, tur `not|periyodik`, baslik_kalibi, hedef liste/bölüm, siklik, gun, saat, aktif, sonraki_calisma) · `asistan_sorulari` (şablon, sıra, metin, eklenti türü, zorunlu, seçenekler, ana_tarih_mi).
 Her kullanıcı verisi sorgusu **`kullanici_id` ile süzülür** (başkasının notuna id tahminiyle erişilemez).
+Şema kararları (Aşama 1):
+- Ana tarih tekilliği: `not_eklentileri.ana_tarih` = `1` ya da `NULL`, `UNIQUE(not_id, ana_tarih)` → bir notta en çok bir ana tarih.
+- `notlar.liste_id/bolum_id` `ON DELETE CASCADE` (hesap silme için); **liste/bölüm silinirken uygulama notları önce taşır**, notlar asla bu yolla silinmez.
+- Hazır periyodik şablon kullanıcıya özel çalışır: kullanıcı etkinleştirince kendi kopyası oluşur (`asistan_sablonlari.kaynak_sablon_id`).
+- Eklenti türü silinince notlardaki o eklentiler de gider (arayüz önceden uyarır); bir şablon sorusunda kullanılan tür silinemez (`RESTRICT`).
+- `eposta_jetonlari.yeni_eposta` (e-posta değiştirme); `bildirim_ayarlari`: `eposta_acik, siklik, gonderim_saati, gun_sayisi, tarayici_bildirimi, son_ozet`.
 
 ## 6. Güvenlik kuralları (her kodda)
 - SQL: **yalnızca PDO hazırlıklı sorgu**, `ATTR_EMULATE_PREPARES=false`; sorguya değişken birleştirilmez (sütun/sıralama adı gerekiyorsa beyaz liste).
@@ -80,6 +86,11 @@ Her kullanıcı verisi sorgusu **`kullanici_id` ile süzülür** (başkasının 
 - Yetki: her not/liste/eklenti işlemi sahibini doğrular; yönetim yolları `rol = yonetici` ister.
 - Yükleme: en çok 5 MB, beyaz liste (pdf, png, jpg, webp, docx, txt), MIME `finfo` ile doğrulanır, rastgele adla `depo/`'ya; indirme yetki kontrollü.
 - Jetonlar `random_bytes`, veritabanında özetleri; doğrulama 24 sa, sıfırlama 1 sa geçerli, tek kullanımlık. "Şifremi unuttum" e-postanın kayıtlı olup olmadığını **belli etmez**.
+- Router POST yollarına `csrf` ara katmanını kendiliğinden ekler.
+- Güvenlik başlıkları: CSP `default-src 'self'`, `X-Frame-Options`, `nosniff` → **satır içi `<script>`, `style=""` ve `on…=` öznitelikleri yasak**; JS/CSS dosyadan gelir, PHP'den JS'e veri `data-*` ya da `<script type="application/json">` ile.
+- Oturum tembel başlar (çerez yoksa ve form yoksa açılmaz), dosyaları `depo/oturumlar/`. `giris_gerekli`/`yonetici` her istekte kullanıcıyı DB'den doğrular (askıya alınan hesabın oturumu hemen düşer).
+- **E-posta bağlantıları GET ile bir şey değiştirmez:** `/eposta-dogrula` ve `/sifre-sifirla` GET'te onay/form sayfası, işlem POST ile (e-posta tarayıcıları bağlantıyı önceden açıp jetonu harcamasın).
+- Giriş hatasında tek genel mesaj (yanlış şifre / hesap yok / askıda aynı). Şifre sıfırlama e-postayı doğrulanmış sayar. Kayıtta "bu e-posta kayıtlı" genel hatası **bilinçli kabul edilen** küçük bir sızıntıdır (ders projesi; Aşama 11'de yeniden değerlendirilir).
 - Sırlar (`config/config.php`: DB, SMTP, uygulama anahtarı) git'e girmez. Hata ayrıntısı üretimde ekrana basılmaz, `depo/gunluk/`'e yazılır.
 
 ## 7. Kod kuralları
@@ -102,8 +113,8 @@ Masaüstü: sol menü 208px; 720px altında üst çubuk + soldan çekmece menü.
 | # | Aşama | İçerik | Bitti ölçütü |
 |---|---|---|---|
 | 0 | [x] Hazırlık | Git, eski ön yüz yedeği (`eski-on-yuz`), eklentiler, bu plan | — |
-| 1 | [ ] Altyapı | Klasör yapısı, çekirdek (router, PDO, oturum, CSRF, görünüm, doğrulama), `sema.sql` + `ornek-veri.sql`, yerleşim + tokens + sol menü iskeleti | Boş korumalı sayfa açılır, `sema.sql` temiz kurulur |
-| 2 | [ ] Hesap | Kayıt, giriş/çıkış, e-posta doğrulama, şifre sıfırlama (PHPMailer, yerelde e-posta günlüğe), yasal sayfalar, hız sınırı | Uçtan uca kayıt→doğrula→giriş→sıfırla çalışır |
+| 1 | [x] Altyapı (`dd0719d`; .htaccess Apache'de sınanmadı) | Klasör yapısı, çekirdek (router, PDO, oturum, CSRF, görünüm, doğrulama), `sema.sql` + `ornek-veri.sql`, yerleşim + tokens + sol menü iskeleti | Boş korumalı sayfa açılır, `sema.sql` temiz kurulur |
+| 2 | [x] Hesap (`4f88e7a`; PHPMailer 7.5.0) | Kayıt, giriş/çıkış, e-posta doğrulama, şifre sıfırlama (PHPMailer, yerelde e-posta günlüğe), yasal sayfalar, hız sınırı | Uçtan uca kayıt→doğrula→giriş→sıfırla çalışır |
 | 3 | [ ] Not çekirdeği | Not + eklenti modeli ve API'si, eklenti türleri (Ayarlar'daki bölüm dahil), **Yeni Not** sayfası, ayrıntı paneli, dosya yükleme | Not oluştur, eklenti ekle/düzenle, ana tarih seç |
 | 4 | [ ] Notlar | Listeler + bölümler, Liste / Kanban / Zaman çizelgesi görünümleri, hızlı ekleme, taşıma, tamamlama, çöp | Üç görünüm aynı veriyi gösterir, yenileyince kalıcı |
 | 5 | [ ] Takvim | Gün/Hafta/Ay/Yıl, mini ay, hızlı ekleme, çok günlük | — |
@@ -128,6 +139,15 @@ php -d opcache.revalidate_freq=0 -S localhost:8000 -t public public/index.php
 ```
 Bu bilgisayarda opcache dosyaları 180 sn önbellekte tutar; `-d opcache.revalidate_freq=0` olmadan değişiklik 3 dk'ya kadar görünmez.
 Veritabanı: yerelde MariaDB; `mariadb -u … ajanda < veritabani/sema.sql && … < veritabani/ornek-veri.sql`. Yerelde e-posta gönderilmez, `depo/gunluk/eposta.log`'a yazılır (`config.php` → `posta.surucu = 'gunluk'`).
+
+## 12b. Teknik borç (Aşama 11'de ele alınır)
+- Kayıt ve "şifremi unuttum" için IP başına hız sınırı yok (giriş kilidi yalnızca e-posta+IP).
+- Süresi dolmuş jetonlar ve eski `giris_denemeleri` için temizlik cron'u yok.
+- Şifre sıfırlanınca diğer cihazlardaki oturumlar sürüyor (oturum tablosu yok).
+- IP yalnızca `REMOTE_ADDR`; hosting ters vekil arkasındaysa ayarlanmalı.
+- SMTP ile "şifremi unuttum" yanıt süresi hesabın varlığını sezdirebilir.
+- `sema.sql` (üretilmiş sütun + unique) yalnızca MariaDB 13.1'de sınandı; hostingte kurulum doğrulanmalı. Hesap silmede kullanıcının şablonları önce açıkça silinir (MySQL 5.7 FK sırası).
+- Yasal metinlerdeki ad/iletişim `config.php` → `yasal` bölümünden doldurulmalı.
 
 ## 13. Açık konular (kullanıcıya sorulacak)
 - GitHub deposunun adı ve açık/gizli olması (yıldız sayısı için açık olmalı); bu bilgisayarda `gh` kurulu değil.

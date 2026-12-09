@@ -33,7 +33,7 @@ $sifreMi = $tip === 'password';
             <?= $tanimlar ? 'aria-describedby="' . e(implode(' ', $tanimlar)) . '"' : '' ?>>
         <?php if ($sifreMi): ?>
             <button type="button" class="dugme dugme--ikincil sifre-goster" data-sifre-goster
-                aria-controls="<?= e($alanId) ?>" aria-pressed="false" hidden>Göster</button>
+                aria-controls="<?= e($alanId) ?>" aria-label="<?= e($etiket) ?> göster" aria-pressed="false" hidden>Göster</button>
         <?php endif; ?>
     </div>
     <?php if ($hata): ?><p class="alan__hata" id="<?= e($alanId) ?>-hata"><?= e($hata) ?></p><?php endif; ?>

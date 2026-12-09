@@ -92,7 +92,7 @@
             dugme.addEventListener('click', function () {
                 var goster = girdi.type === 'password';
                 girdi.type = goster ? 'text' : 'password';
-                dugme.textContent = goster ? 'Gizle' : 'Göster';
+                // Metin ve erişilebilir ad sabit kalır; durumu yalnızca aria-pressed bildirir
                 dugme.setAttribute('aria-pressed', goster ? 'true' : 'false');
             });
         });

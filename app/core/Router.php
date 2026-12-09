@@ -98,7 +98,7 @@ class Router
                 if (Csrf::dogrula()) {
                     return true;
                 }
-                Yanit::hata(419);
+                Csrf::basarisiz();
                 return false;
         }
         throw new InvalidArgumentException("Bilinmeyen ara katman: $ad");

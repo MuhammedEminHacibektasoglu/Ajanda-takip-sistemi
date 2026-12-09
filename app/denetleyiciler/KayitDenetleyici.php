@@ -5,7 +5,8 @@ class KayitDenetleyici
 {
     public function form(): void
     {
-        $this->goster(['ad' => '', 'eposta' => '']);
+        $eski = Oturum::eskiGirdiAl();
+        $this->goster(['ad' => $eski['ad'] ?? '', 'eposta' => $eski['eposta'] ?? '']);
     }
 
     public function gonder(): void
@@ -36,10 +37,15 @@ class KayitDenetleyici
         }
 
         $kullanici = Kullanici::bul($id);
-        HesapPostasi::dogrulamaGonder($kullanici);
+        $gonderildi = HesapPostasi::dogrulamaGonder($kullanici);
         Kullanici::sonGirisiGuncelle($id);
         Oturum::girisYap($kullanici);
-        Oturum::flash('basari', 'Hesabın oluşturuldu. E-posta adresine bir doğrulama bağlantısı gönderdik.');
+        if ($gonderildi) {
+            Oturum::flash('basari', 'Hesabın oluşturuldu. E-posta adresine bir doğrulama bağlantısı gönderdik.');
+        } else {
+            Oturum::flash('basari', 'Hesabın oluşturuldu.');
+            Oturum::flash('hata', 'Doğrulama e-postasını gönderemedik; üstteki şeritten yeniden göndermeyi dene.');
+        }
         Yanit::yonlendir('/gelen-kutusu');
     }
 

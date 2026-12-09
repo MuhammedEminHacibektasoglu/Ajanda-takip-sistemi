@@ -3,12 +3,20 @@
 
 class GirisDenetleyici
 {
-    // Kayıtlı olmayan e-postada da aynı sürede password_verify çalışsın (zamanlamayla hesap sezilmesin)
-    private const SAHTE_OZET = '$2y$12$/C9HI/EkzoyjxSspN6xQUeOoMQj8zZaNq.N4vtIT03Xdioh2suCQi';
+    /**
+     * Kayıtlı olmayan e-postada da aynı sürede password_verify çalışsın (zamanlamayla hesap sezilmesin).
+     * Sabit bir özet yerine çalışma zamanında üretilir: böylece maliyet (cost) her zaman gerçek
+     * kullanıcı özetleriyle aynı olur (PHP sürümü varsayılanı değiştirse bile). İstek başına bir kez üretilir.
+     */
+    private static function sahteOzet(): string
+    {
+        static $ozet = null;
+        return $ozet ??= password_hash('sahte-sifre-zamanlama-icin', PASSWORD_DEFAULT);
+    }
 
     public function form(): void
     {
-        $this->goster(['eposta' => '', 'sonraki' => $this->sonraki((string) ($_GET['sonraki'] ?? ''))]);
+        $this->goster(['eposta' => Oturum::eskiGirdiAl()['eposta'] ?? '', 'sonraki' => $this->sonraki((string) ($_GET['sonraki'] ?? ''))]);
     }
 
     public function gonder(): void
@@ -36,7 +44,7 @@ class GirisDenetleyici
         }
 
         $kullanici = Kullanici::epostayaGore($eposta);
-        $dogruMu = password_verify($sifre, $kullanici['sifre_hash'] ?? self::SAHTE_OZET);
+        $dogruMu = password_verify($sifre, $kullanici['sifre_hash'] ?? self::sahteOzet());
         if ($kullanici === null || !$dogruMu || $kullanici['durum'] !== 'aktif') {
             GirisDenemesi::hataKaydet($eposta, $ip);
             // Genel mesaj: yanlış şifre, olmayan hesap ve askıdaki hesap ayırt edilmez

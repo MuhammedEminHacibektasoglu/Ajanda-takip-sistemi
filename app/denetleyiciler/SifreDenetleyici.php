@@ -5,7 +5,7 @@ class SifreDenetleyici
 {
     public function unuttumForm(): void
     {
-        $this->unuttumGoster('');
+        $this->unuttumGoster(Oturum::eskiGirdiAl()['eposta'] ?? '');
     }
 
     public function unuttumGonder(): void

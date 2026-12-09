@@ -1,7 +1,10 @@
 <?php
 // Temel girdi doğrulama. Kullanım:
-//   $hatalar = Dogrula::kontrol($_POST, ['eposta' => 'zorunlu|eposta', 'sifre' => 'zorunlu|en_az:8']);
+//   $hatalar = Dogrula::kontrol($_POST, ['eposta' => 'zorunlu|eposta', 'sifre' => 'zorunlu|ham|en_az:8']);
 // Dönen dizi alan => Türkçe mesaj; boşsa hata yok.
+//
+// Kurallar: zorunlu · eposta · en_az:N · en_cok:N (karakter) · en_cok_bayt:N · ayni:ALAN · kabul
+// "ham": değer kırpılmaz (şifre alanları için; başındaki/sonundaki boşluk şifrenin parçasıdır).
 
 class Dogrula
 {
@@ -9,10 +12,20 @@ class Dogrula
     {
         $hatalar = [];
         foreach ($kurallar as $alan => $kuralMetni) {
-            $deger = trim((string) ($veri[$alan] ?? ''));
-            foreach (explode('|', $kuralMetni) as $kural) {
+            $ham = $veri[$alan] ?? '';
+            // Dizi/nesne gibi skaler olmayan girdi (ör. sifre[]=x) geçersizdir
+            if (!is_scalar($ham) && $ham !== null) {
+                $hatalar[$alan] = 'Geçersiz değer.';
+                continue;
+            }
+            $kuralListesi = explode('|', $kuralMetni);
+            $deger = in_array('ham', $kuralListesi, true) ? (string) $ham : trim((string) $ham);
+            foreach ($kuralListesi as $kural) {
+                if ($kural === 'ham') {
+                    continue;
+                }
                 [$ad, $arguman] = array_pad(explode(':', $kural, 2), 2, null);
-                $mesaj = self::dene($ad, $deger, $arguman);
+                $mesaj = self::dene($ad, $deger, $arguman, $veri);
                 if ($mesaj !== null) {
                     $hatalar[$alan] = $mesaj;
                     break; // alan başına tek mesaj
@@ -22,10 +35,10 @@ class Dogrula
         return $hatalar;
     }
 
-    private static function dene(string $kural, string $deger, ?string $arguman): ?string
+    private static function dene(string $kural, string $deger, ?string $arguman, array $veri): ?string
     {
         // Boş ve zorunlu olmayan alanda diğer kurallara bakılmaz
-        if ($kural !== 'zorunlu' && $deger === '') {
+        if ($kural !== 'zorunlu' && $kural !== 'kabul' && $deger === '') {
             return null;
         }
         switch ($kural) {
@@ -37,6 +50,13 @@ class Dogrula
                 return mb_strlen($deger) >= (int) $arguman ? null : "En az $arguman karakter olmalı.";
             case 'en_cok':
                 return mb_strlen($deger) <= (int) $arguman ? null : "En çok $arguman karakter olabilir.";
+            case 'en_cok_bayt':
+                return strlen($deger) <= (int) $arguman ? null : "Çok uzun (en çok $arguman bayt; Türkçe harfler 2 bayt sayılır).";
+            case 'ayni':
+                $diger = $veri[$arguman] ?? '';
+                return (is_string($diger) && hash_equals($diger, $deger)) ? null : 'Değerler aynı değil.';
+            case 'kabul':
+                return in_array($deger, ['1', 'on', 'evet'], true) ? null : 'Devam etmek için bunu onaylamanız gerekir.';
         }
         throw new InvalidArgumentException("Bilinmeyen doğrulama kuralı: $kural");
     }

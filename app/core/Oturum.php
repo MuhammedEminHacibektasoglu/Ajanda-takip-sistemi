@@ -1,16 +1,31 @@
 <?php
 // Güvenli oturum başlatma, giriş bilgisi ve tek seferlik (flash) mesajlar.
+// Oturum tembel başlar: çerez yoksa ve sayfa jeton/flash gerektirmiyorsa hiç açılmaz
+// (Csrf::jeton() ve flash() oturumu kendileri başlatır).
 
 class Oturum
 {
+    public const AD = 'ajanda_oturum';
+
     public static function baslat(): void
     {
         if (session_status() === PHP_SESSION_ACTIVE) {
             return;
         }
-        session_name('ajanda_oturum');
+        session_name(self::AD);
         ini_set('session.use_strict_mode', '1');
         ini_set('session.use_only_cookies', '1');
+        ini_set('session.gc_maxlifetime', '7200');
+        // Önbellek başlıklarını Yanit yönetir
+        session_cache_limiter('');
+        // Oturum dosyaları paylaşımlı hostingte başkalarının temizlik ayarına bağlı kalmasın
+        $dizin = __DIR__ . '/../../depo/oturumlar';
+        if (!is_dir($dizin)) {
+            @mkdir($dizin, 0700, true);
+        }
+        if (is_dir($dizin) && is_writable($dizin)) {
+            session_save_path($dizin);
+        }
         session_set_cookie_params([
             'lifetime' => 0,
             'path'     => '/',
@@ -19,6 +34,12 @@ class Oturum
             'samesite' => 'Lax',
         ]);
         session_start();
+    }
+
+    /** İstekte oturum çerezi geldi mi? (index.php oturumu yalnızca o zaman açar.) */
+    public static function cerezVarMi(): bool
+    {
+        return isset($_COOKIE[self::AD]);
     }
 
     public static function httpsMi(): bool
@@ -30,23 +51,51 @@ class Oturum
     /** Girişte ve yetki değişince çağrılır (oturum sabitlemeyi önler). */
     public static function yenile(): void
     {
+        self::baslat();
         session_regenerate_id(true);
     }
 
     public static function girisYap(array $kullanici): void
     {
         self::yenile();
+        // Yeni kimlik, yeni CSRF jetonu
+        unset($_SESSION['csrf']);
         $_SESSION['kullanici'] = [
-            'id'  => (int) $kullanici['id'],
-            'ad'  => $kullanici['ad'] ?? '',
-            'rol' => $kullanici['rol'] ?? 'kullanici',
+            'id'         => (int) $kullanici['id'],
+            'ad'         => $kullanici['ad'] ?? '',
+            'rol'        => $kullanici['rol'] ?? 'kullanici',
+            'dogrulandi' => !empty($kullanici['eposta_dogrulandi']),
         ];
+    }
+
+    /** Her istekte veritabanındaki güncel hesap bilgisi oturuma işlenir. */
+    public static function kullaniciyiGuncelle(array $kayit): void
+    {
+        if (session_status() !== PHP_SESSION_ACTIVE) {
+            return;
+        }
+        $_SESSION['kullanici']['ad'] = $kayit['ad'];
+        $_SESSION['kullanici']['rol'] = $kayit['rol'];
+        $_SESSION['kullanici']['dogrulandi'] = !empty($kayit['eposta_dogrulandi']);
     }
 
     public static function cikisYap(): void
     {
-        $_SESSION = [];
-        session_destroy();
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            $_SESSION = [];
+            // Tarayıcıdaki oturum çerezi de silinir
+            $c = session_get_cookie_params();
+            setcookie(self::AD, '', [
+                'expires'  => time() - 3600,
+                'path'     => $c['path'],
+                'domain'   => $c['domain'],
+                'secure'   => $c['secure'],
+                'httponly' => $c['httponly'],
+                'samesite' => $c['samesite'] ?: 'Lax',
+            ]);
+            session_destroy();
+        }
+        unset($_COOKIE[self::AD]);
     }
 
     public static function kullanici(): ?array
@@ -67,12 +116,16 @@ class Oturum
     /** Sonraki sayfada gösterilecek mesaj. $tur: basari | hata | bilgi */
     public static function flash(string $tur, string $mesaj): void
     {
+        self::baslat();
         $_SESSION['flash'][] = ['tur' => $tur, 'mesaj' => $mesaj];
     }
 
-    /** Bekleyen mesajları verir ve siler. */
+    /** Bekleyen mesajları verir ve siler. Oturum yoksa mesaj da yoktur. */
     public static function flashlariAl(): array
     {
+        if (session_status() !== PHP_SESSION_ACTIVE) {
+            return [];
+        }
         $liste = $_SESSION['flash'] ?? [];
         unset($_SESSION['flash']);
         return $liste;

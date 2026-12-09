@@ -29,7 +29,7 @@ $menuBaglantisi = function (array $oge) use ($kimlik): string {
 <?= Gorunum::parca('kafa', ['baslik' => $baslik]) ?>
 </head>
 <body class="uygulama">
-<a class="atla" href="#icerik">İçeriğe geç</a>
+<a class="atla" id="atla-baglanti" href="#icerik">İçeriğe geç</a>
 
 <!-- Mobil üst çubuk (720px altında görünür) -->
 <header class="ust-cubuk" id="ust-cubuk">
@@ -55,7 +55,7 @@ $menuBaglantisi = function (array $oge) use ($kimlik): string {
                 <?= $menuBaglantisi($oge) ?>
             <?php endforeach; ?>
             <!-- Kullanıcının listeleri buraya gelecek (Aşama 4) -->
-            <div class="menu__listeler" id="menu-listeler" aria-label="Listeler"></div>
+            <div class="menu__listeler" id="menu-listeler" role="group" aria-label="Listeler"></div>
             <?php foreach (array_slice($menuOgeleri, 3) as $oge): ?>
                 <?= $menuBaglantisi($oge) ?>
             <?php endforeach; ?>

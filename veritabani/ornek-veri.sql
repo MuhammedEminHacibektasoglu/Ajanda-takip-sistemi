@@ -1,4 +1,5 @@
 -- Hazır eklenti türleri ve asistan şablonları (kullanici_id NULL = herkese açık).
+-- Tekrar çalıştırılabilir: var olan hazır tür/şablon/soru yeniden eklenmez.
 -- sema.sql'den sonra çalıştırılır. Kullanıcı eklemez (kayıt uygulamadan yapılır).
 
 SET NAMES utf8mb4;
@@ -7,7 +8,7 @@ SET time_zone = '+00:00';
 -- ---------------------------------------------------------------------------
 -- Hazır eklenti türleri
 -- ---------------------------------------------------------------------------
-INSERT INTO eklenti_turleri (kullanici_id, ad, tip, ayarlar, sira) VALUES
+INSERT IGNORE INTO eklenti_turleri (kullanici_id, ad, tip, ayarlar, sira) VALUES
     (NULL, 'Tarih',         'tarih',      '{"saat": true, "bitis": true}',   1),
     (NULL, 'Teslim tarihi', 'tarih',      '{"saat": true, "bitis": false}',  2),
     (NULL, 'Açıklama',      'uzun_metin', NULL,                              3),
@@ -21,31 +22,30 @@ INSERT INTO eklenti_turleri (kullanici_id, ad, tip, ayarlar, sira) VALUES
 -- ---------------------------------------------------------------------------
 -- Hazır asistan şablonları (hedef liste/bölüm NULL: kullanıcının "Notlar" listesi)
 -- ---------------------------------------------------------------------------
-INSERT INTO asistan_sablonlari (kullanici_id, ad, tur, baslik_kalibi, siklik, gun, saat, aktif) VALUES
-    (NULL, 'Ödev',             'not',       '{Ders} ödevi',          NULL,       NULL, NULL,       1),
-    (NULL, 'Haftalık harcama', 'periyodik', 'Harcama · {tarih}',     'haftalik', 7,    '20:00:00', 1),
-    (NULL, 'Uyku düzeni',      'periyodik', 'Uyku · {tarih}',        'gunluk',   NULL, '09:00:00', 1);
+-- Her satır yalnızca aynı adlı hazır şablon yoksa eklenir.
+INSERT INTO asistan_sablonlari (kullanici_id, ad, tur, baslik_kalibi, siklik, gun, saat, aktif)
+SELECT NULL, v.ad, v.tur, v.baslik_kalibi, v.siklik, v.gun, v.saat, 1
+FROM (
+    SELECT 'Ödev' AS ad, 'not' AS tur, '{Ders} ödevi' AS baslik_kalibi, NULL AS siklik, NULL AS gun, NULL AS saat
+    UNION ALL SELECT 'Haftalık harcama', 'periyodik', 'Harcama · {tarih}', 'haftalik', 7, '20:00:00'
+    UNION ALL SELECT 'Uyku düzeni', 'periyodik', 'Uyku · {tarih}', 'gunluk', NULL, '09:00:00'
+) AS v
+WHERE NOT EXISTS (
+    SELECT 1 FROM asistan_sablonlari a WHERE a.ad = v.ad AND a.kullanici_id IS NULL
+);
 
--- Ödev
-INSERT INTO asistan_sorulari (sablon_id, sira, metin, eklenti_turu_id, zorunlu, ana_tarih_mi) VALUES
-    ((SELECT id FROM asistan_sablonlari WHERE ad = 'Ödev' AND kullanici_id IS NULL), 1,
-     'Ödev hangi dersin?',
-     (SELECT id FROM eklenti_turleri WHERE ad = 'Ders' AND kullanici_id IS NULL), 1, 0),
-    ((SELECT id FROM asistan_sablonlari WHERE ad = 'Ödev' AND kullanici_id IS NULL), 2,
-     'Son teslim tarihi ne?',
-     (SELECT id FROM eklenti_turleri WHERE ad = 'Teslim tarihi' AND kullanici_id IS NULL), 1, 1),
-    ((SELECT id FROM asistan_sablonlari WHERE ad = 'Ödev' AND kullanici_id IS NULL), 3,
-     'Ödev için verilen bir döküman var mı?',
-     (SELECT id FROM eklenti_turleri WHERE ad = 'Döküman' AND kullanici_id IS NULL), 0, 0);
-
--- Haftalık harcama (haftalık, pazar 20:00)
-INSERT INTO asistan_sorulari (sablon_id, sira, metin, eklenti_turu_id, zorunlu, ana_tarih_mi) VALUES
-    ((SELECT id FROM asistan_sablonlari WHERE ad = 'Haftalık harcama' AND kullanici_id IS NULL), 1,
-     'Bu hafta ne kadar harcadın?',
-     (SELECT id FROM eklenti_turleri WHERE ad = 'Harcama' AND kullanici_id IS NULL), 1, 0);
-
--- Uyku düzeni (günlük, 09:00)
-INSERT INTO asistan_sorulari (sablon_id, sira, metin, eklenti_turu_id, zorunlu, ana_tarih_mi) VALUES
-    ((SELECT id FROM asistan_sablonlari WHERE ad = 'Uyku düzeni' AND kullanici_id IS NULL), 1,
-     'Dün gece kaç saat uyudun?',
-     (SELECT id FROM eklenti_turleri WHERE ad = 'Süre' AND kullanici_id IS NULL), 1, 0);
+-- Sorular: (şablon, sıra) çifti yoksa eklenir.
+INSERT INTO asistan_sorulari (sablon_id, sira, metin, eklenti_turu_id, zorunlu, ana_tarih_mi)
+SELECT s.id, v.sira, v.metin, t.id, v.zorunlu, v.ana_tarih_mi
+FROM (
+    SELECT 'Ödev' AS sablon, 1 AS sira, 'Ödev hangi dersin?' AS metin, 'Ders' AS tur, 1 AS zorunlu, 0 AS ana_tarih_mi
+    UNION ALL SELECT 'Ödev', 2, 'Son teslim tarihi ne?', 'Teslim tarihi', 1, 1
+    UNION ALL SELECT 'Ödev', 3, 'Ödev için verilen bir döküman var mı?', 'Döküman', 0, 0
+    UNION ALL SELECT 'Haftalık harcama', 1, 'Bu hafta ne kadar harcadın?', 'Harcama', 1, 0
+    UNION ALL SELECT 'Uyku düzeni', 1, 'Dün gece kaç saat uyudun?', 'Süre', 1, 0
+) AS v
+JOIN asistan_sablonlari s ON s.ad = v.sablon AND s.kullanici_id IS NULL
+JOIN eklenti_turleri t ON t.ad = v.tur AND t.kullanici_id IS NULL
+WHERE NOT EXISTS (
+    SELECT 1 FROM asistan_sorulari q WHERE q.sablon_id = s.id AND q.sira = v.sira
+);

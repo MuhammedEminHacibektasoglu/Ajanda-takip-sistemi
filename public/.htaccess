@@ -1,5 +1,7 @@
 # Gerçek dosya ve dizin değilse her istek ön denetleyiciye gider.
-Options -Indexes
+<IfModule mod_autoindex.c>
+    Options -Indexes
+</IfModule>
 RewriteEngine On
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d

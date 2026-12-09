@@ -50,7 +50,7 @@
         if (!menu || !acDugme) return;
 
         // Açıkken arka planın etkileşimi kapanır (odak tuzağı + ekran okuyucu)
-        var arkaPlan = ['ust-cubuk', 'icerik'].map(function (id) { return document.getElementById(id); });
+        var arkaPlan = ['atla-baglanti', 'ust-cubuk', 'icerik'].map(function (id) { return document.getElementById(id); });
         var mobil = window.matchMedia('(max-width: 720px)');
 
         function ac() {

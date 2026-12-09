@@ -1,0 +1,149 @@
+/* Temel: sıfırlama, yazı, sayfa iskeleti */
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html {
+    -webkit-text-size-adjust: 100%;
+}
+
+body {
+    margin: 0;
+    font-family: var(--yazi);
+    font-size: var(--boyut-md);
+    line-height: 1.5;
+    letter-spacing: -0.01em;
+    color: var(--metin);
+    background: var(--zemin);
+    -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, p {
+    margin: 0;
+}
+
+h1, h2, h3 {
+    letter-spacing: -0.02em;
+    line-height: 1.25;
+}
+
+button, input, select, textarea {
+    font: inherit;
+    color: inherit;
+}
+
+button {
+    cursor: pointer;
+}
+
+ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+a {
+    color: inherit;
+}
+
+.ikon {
+    flex-shrink: 0;
+}
+
+/* hidden niteliği, display veren sınıflara karşı her zaman kazanır */
+[hidden] {
+    display: none !important;
+}
+
+/* Klavye odağı her zaman görünür */
+:focus-visible {
+    outline: 2px solid var(--odak);
+    outline-offset: 2px;
+}
+
+/* Yalnızca ekran okuyucular için */
+.gorsel-gizli {
+    position: absolute !important;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+.atlama-baglantisi {
+    position: absolute;
+    top: var(--b-2);
+    left: var(--b-2);
+    z-index: 100;
+    padding: var(--b-2) var(--b-4);
+    border-radius: var(--kose-dugme);
+    background: var(--metin);
+    color: var(--zemin);
+    transform: translateY(-200%);
+}
+
+.atlama-baglantisi:focus {
+    transform: none;
+}
+
+/* --- Sayfa iskeleti: solda menü, sağda içerik --- */
+.uygulama {
+    display: grid;
+    grid-template-columns: var(--menu-genislik) minmax(0, 1fr);
+    min-height: 100dvh;
+}
+
+.icerik {
+    min-width: 0;
+    padding: var(--b-10) var(--b-10) var(--b-12);
+}
+
+.sayfa-basligi {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--b-4);
+    margin-bottom: var(--b-8);
+    flex-wrap: wrap;
+}
+
+.sayfa-basligi h1 {
+    font-size: var(--boyut-2xl);
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: var(--b-3);
+}
+
+.sayfa-basligi__alt {
+    margin-top: var(--b-1);
+    color: var(--metin-soluk);
+    font-size: var(--boyut-sm);
+}
+
+@media (max-width: 720px) {
+    .uygulama {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto 1fr;
+    }
+
+    .icerik {
+        padding: var(--b-6) var(--b-4) var(--b-10);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+    }
+}

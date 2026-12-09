@@ -1,0 +1,248 @@
+/* Ajanda: gün gün gruplu, saat sırasıyla zamanlı notlar. Solda gün, ortada saat, yanında not kartı. */
+
+.ajanda {
+    max-width: 880px;
+}
+
+.aj-ay {
+    margin: var(--b-8) 0 var(--b-1);
+    color: var(--metin-soluk);
+    font-size: var(--boyut-xs);
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+.aj-ay:first-child {
+    margin-top: 0;
+}
+
+/* ===== Önceki günler ===== */
+.aj-onceki__ok {
+    display: grid;
+    transition: rotate var(--sure-hizli) var(--egri);
+}
+
+.aj-onceki .dugme[aria-expanded="true"] .aj-onceki__ok {
+    rotate: 180deg;
+}
+
+/* Düğme ile ilk gün arasında nefes payı */
+.aj-onceki {
+    margin-bottom: var(--b-2);
+}
+
+/* ===== Gün ===== */
+.aj-gun {
+    display: grid;
+    grid-template-columns: 76px minmax(0, 1fr);
+    gap: var(--b-4);
+    padding: var(--b-4) 0;
+    border-top: 1px solid var(--cizgi);
+}
+
+.aj-gun__baslik {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    align-self: start;
+    gap: 2px;
+    margin: 0;
+}
+
+.aj-gun__no {
+    display: grid;
+    place-items: center;
+    min-width: 44px;
+    height: 44px;
+    border-radius: var(--kose-etiket);
+    font-size: var(--boyut-xl);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+}
+
+.aj-gun--bugun .aj-gun__no {
+    background: var(--metin);
+    color: var(--renk-kagit);
+}
+
+.aj-gun--gecmis .aj-gun__no {
+    color: var(--metin-soluk);
+}
+
+.aj-gun__ad {
+    color: var(--metin-soluk);
+    font-size: var(--boyut-xs);
+    font-weight: 500;
+}
+
+.aj-gun__gorece {
+    padding: 1px 8px;
+    border-radius: var(--kose-etiket);
+    background: var(--secili);
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.aj-gun__bos {
+    margin: 0;
+    padding: var(--b-3) 0;
+    color: var(--metin-soluk);
+    font-size: var(--boyut-sm);
+}
+
+.aj-liste {
+    display: flex;
+    flex-direction: column;
+    gap: var(--b-2);
+}
+
+/* ===== Not: saat sütunu + kart ===== */
+.aj-not {
+    display: grid;
+    grid-template-columns: 84px minmax(0, 1fr);
+    gap: var(--b-3);
+    align-items: start;
+}
+
+.aj-not__saat {
+    padding-top: var(--b-3);
+    color: var(--metin-soluk);
+    font-family: var(--yazi-mono);
+    font-size: var(--boyut-xs);
+    text-align: right;
+}
+
+.aj-not__kart {
+    position: relative;   /* başlık bağlantısı kartın tamamını tıklanabilir yapar */
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: var(--b-3) var(--b-4) var(--b-3) var(--b-5);
+    overflow: hidden;
+    border-radius: var(--kose-kart);
+    background: var(--yuzey);
+    box-shadow: var(--ic-cizgi);
+    transition: box-shadow var(--sure-hizli) var(--egri);
+}
+
+/* Sol kenarda dosya rengi şeridi */
+.aj-not__kart::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 4px;
+    background: var(--klasor-renk, var(--cizgi-girdi));
+}
+
+.aj-not__kart:hover {
+    box-shadow: var(--ic-cizgi-guclu);
+}
+
+.aj-not__aralik {
+    margin: 0;
+    color: var(--metin-soluk);
+    font-family: var(--yazi-mono);
+    font-size: var(--boyut-xs);
+}
+
+.aj-not__baslik {
+    margin: 0;
+    font-size: var(--boyut-md);
+    font-weight: 600;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+.aj-not__baslik a {
+    color: inherit;
+    text-decoration: none;
+}
+
+.aj-not__baslik a::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+}
+
+.aj-not__baslik a:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.aj-not__baslik a:focus-visible {
+    outline: none;
+}
+
+.aj-not__baslik a:focus-visible::after {
+    outline: 2px solid var(--odak);
+    outline-offset: -2px;
+    border-radius: var(--kose-kart);
+}
+
+.aj-not--bitti .aj-not__baslik a {
+    color: var(--metin-soluk);
+    text-decoration: line-through;
+    text-decoration-color: var(--tamam);
+    text-decoration-thickness: 2px;
+}
+
+.aj-not__devam {
+    margin: 0;
+    color: var(--metin-soluk);
+    font-size: var(--boyut-xs);
+}
+
+.aj-not__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px var(--b-3);
+    color: var(--metin-soluk);
+    font-size: var(--boyut-xs);
+}
+
+.aj-not__meta:empty {
+    display: none;
+}
+
+.aj-not__dosya {
+    padding: 2px 8px;
+    border-radius: var(--kose-etiket);
+    background: var(--hover);
+    color: var(--metin);
+    font-weight: 500;
+}
+
+.aj-not__zil {
+    display: inline-flex;
+}
+
+.aj-bos {
+    margin-top: var(--b-4);
+}
+
+/* ===== Dar ekran: gün üstte, notlar altında ===== */
+@media (max-width: 560px) {
+    .aj-gun {
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--b-2);
+    }
+
+    .aj-gun__baslik {
+        flex-direction: row;
+        align-items: center;
+        gap: var(--b-2);
+    }
+
+    .aj-gun__no {
+        min-width: 40px;
+        height: 40px;
+    }
+
+    .aj-not {
+        grid-template-columns: 64px minmax(0, 1fr);
+        gap: var(--b-2);
+    }
+}

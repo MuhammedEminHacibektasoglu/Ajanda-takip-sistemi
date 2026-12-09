@@ -1,0 +1,92 @@
+/*
+ * Tasarım değişkenleri — kimliğin tek kaynağı.
+ * Yön: minimalizm (Obsidian/Linear yaklaşımı), bizim açık renk paletimizle.
+ * Kurallar: gölge yok (1px iç çizgi ile derinlik), sistem yazı tipi,
+ * 4px boşluk tabanı, köşeler 8–16px, yalnızca etiketler hap şeklinde.
+ * Bileşenlerde ham renk kodu yazılmaz; buradaki anlamsal adlar kullanılır.
+ */
+:root {
+    /* --- Paletimiz (ham renkler) --- */
+    --renk-adacayi:       #ccd5ae;
+    --renk-adacayi-acik:  #e9edc9;
+    --renk-kagit:         #fefae0;
+    --renk-krem:          #faedcd;
+    --renk-kraft:         #d4a373;
+
+    /* Palete eklenen koyu tonlar: açık renkler metin için yeterli kontrast vermez */
+    --renk-murekkep:        #3a2e22;  /* kâğıt üstünde ~12:1 */
+    --renk-murekkep-soluk:  #6b5a45;  /* kâğıt üstünde ~6:1 */
+    --renk-zeytin:          #6f7c45;  /* "bitti" vurgusu */
+    --renk-kirmizi:         #a4472f;  /* hata */
+
+    /* Klasör renkleri: yalnızca şerit/dolgu için. Anlamı ad + ikon taşır, renk tek başına yetmez. */
+    --klasor-adacayi: #aab98a;
+    --klasor-kraft:   #d4a373;
+    --klasor-hardal:  #d9b45f;
+    --klasor-zeytin:  #6f7c45;
+    --klasor-mavi:    #7fa3b3;
+    --klasor-gul:     #c98a94;
+
+    /* --- Anlamsal roller --- */
+    --zemin:          var(--renk-kagit);
+    --yuzey:          #fffdf3;                  /* kartlar, not alanı */
+    --menu-zemin:     var(--renk-adacayi-acik);
+    --alt-cubuk-zemin:var(--renk-krem);
+    --metin:          var(--renk-murekkep);
+    --metin-soluk:    var(--renk-murekkep-soluk);
+    --vurgu:          var(--renk-kraft);        /* birincil düğme dolgusu (üstünde koyu metin) */
+    --vurgu-koyu:     #c48f5c;                  /* birincil düğme üzerine gelince */
+    --secili:         var(--renk-adacayi);      /* seçili menü, seçili gün */
+    --tamam:          var(--renk-zeytin);
+    --hata:           var(--renk-kirmizi);
+    --bugun-cizgi:    var(--renk-kirmizi);      /* zaman çizelgesinde "bugün" dikey çizgisi */
+    --cizgi:          rgba(58, 46, 34, 0.10);   /* ayırıcılar (dekoratif) */
+    --cizgi-girdi:    #9c8566;                  /* form alanı kenarı (≥3:1) */
+    --hover:          rgba(58, 46, 34, 0.06);
+    --cip-zemin:      rgba(212, 163, 115, 0.22);
+    --odak:           var(--renk-murekkep);
+
+    /* Gölge yerine iç çizgi (DESIGN.md: "inset glow") */
+    --ic-cizgi:        inset 0 0 0 1px rgba(58, 46, 34, 0.08);
+    --ic-cizgi-guclu:  inset 0 0 0 1px rgba(58, 46, 34, 0.16);
+
+    /* --- Yazı --- */
+    --yazi: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+    --yazi-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, monospace;
+    --boyut-xs:  12px;
+    --boyut-sm:  14px;
+    --boyut-md:  16px;
+    --boyut-lg:  18px;
+    --boyut-xl:  24px;
+    --boyut-2xl: 28px;
+    --boyut-3xl: 36px;
+
+    /* --- Boşluk (4px tabanı) --- */
+    --b-1: 4px;
+    --b-2: 8px;
+    --b-3: 12px;
+    --b-4: 16px;
+    --b-5: 20px;
+    --b-6: 24px;
+    --b-8: 32px;
+    --b-10: 40px;
+    --b-12: 48px;
+
+    /* --- Köşeler --- */
+    --kose-etiket: 9999px;
+    --kose-girdi:  8px;
+    --kose-dugme:  8px;
+    --kose-kart:   12px;
+    --kose-sahne:  16px;   /* yalnızca ana not alanı */
+
+    /* --- Ölçüler --- */
+    --menu-genislik: 208px;
+    --alt-cubuk-yukseklik: 72px;
+    --ayrinti-genislik: 360px;   /* dosya sayfasında sağdaki not ayrıntı paneli */
+    --dokunma: 44px;       /* en küçük dokunma hedefi */
+
+    /* --- Hareket --- */
+    --sure-hizli: 150ms;
+    --sure-orta:  220ms;
+    --egri: cubic-bezier(0.2, 0, 0, 1);
+}

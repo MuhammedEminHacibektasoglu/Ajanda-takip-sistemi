@@ -16,16 +16,16 @@
     /* Palete eklenen koyu tonlar: açık renkler metin için yeterli kontrast vermez */
     --renk-murekkep:        #3a2e22;  /* kâğıt üstünde ~12:1 */
     --renk-murekkep-soluk:  #6b5a45;  /* kâğıt üstünde ~6:1 */
-    --renk-zeytin:          #6f7c45;  /* "bitti" vurgusu */
+    --renk-zeytin:          #6f7c45;  /* "tamamlandı" vurgusu */
     --renk-kirmizi:         #a4472f;  /* hata */
 
-    /* Klasör renkleri: yalnızca şerit/dolgu için. Anlamı ad + ikon taşır, renk tek başına yetmez. */
-    --klasor-adacayi: #aab98a;
-    --klasor-kraft:   #d4a373;
-    --klasor-hardal:  #d9b45f;
-    --klasor-zeytin:  #6f7c45;
-    --klasor-mavi:    #7fa3b3;
-    --klasor-gul:     #c98a94;
+    /* Liste renkleri: yalnızca şerit/dolgu için. Anlamı ad + ikon taşır, renk tek başına yetmez. */
+    --liste-adacayi: #aab98a;
+    --liste-kraft:   #d4a373;
+    --liste-hardal:  #d9b45f;
+    --liste-zeytin:  #6f7c45;
+    --liste-mavi:    #7fa3b3;
+    --liste-gul:     #c98a94;
 
     /* --- Anlamsal roller --- */
     --zemin:          var(--renk-kagit);
@@ -43,10 +43,11 @@
     --cizgi:          rgba(58, 46, 34, 0.10);   /* ayırıcılar (dekoratif) */
     --cizgi-girdi:    #9c8566;                  /* form alanı kenarı (≥3:1) */
     --hover:          rgba(58, 46, 34, 0.06);
+    --ortu:           rgba(58, 46, 34, 0.40);   /* çekmece arkasındaki örtü */
     --cip-zemin:      rgba(212, 163, 115, 0.22);
     --odak:           var(--renk-murekkep);
 
-    /* Gölge yerine iç çizgi (DESIGN.md: "inset glow") */
+    /* Gölge yerine iç çizgi ("inset glow") */
     --ic-cizgi:        inset 0 0 0 1px rgba(58, 46, 34, 0.08);
     --ic-cizgi-guclu:  inset 0 0 0 1px rgba(58, 46, 34, 0.16);
 
@@ -82,7 +83,9 @@
     /* --- Ölçüler --- */
     --menu-genislik: 208px;
     --alt-cubuk-yukseklik: 72px;
-    --ayrinti-genislik: 360px;   /* dosya sayfasında sağdaki not ayrıntı paneli */
+    --ayrinti-genislik: 360px;   /* sağdaki not ayrıntı paneli */
+    --cekmece-genislik: 280px;   /* mobil çekmece menü */
+    --ust-cubuk-yukseklik: 56px; /* mobil üst çubuk */
     --dokunma: 44px;       /* en küçük dokunma hedefi */
 
     /* --- Hareket --- */

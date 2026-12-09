@@ -1,0 +1,12 @@
+# Hosting belge kökü değiştirilemiyorsa: her şey public/'e gider.
+# Hassas dizinlere doğrudan erişim engellenir.
+Options -Indexes
+RewriteEngine On
+
+RewriteRule ^(app|config|depo|lib|veritabani|cron)(/|$) - [F,L]
+RewriteRule ^\.git - [F,L]
+
+# Gerçek dosya (public/ içinde) varsa onu sun, yoksa ön denetleyiciye ver
+RewriteCond %{DOCUMENT_ROOT}/public/$1 -f
+RewriteRule ^(.*)$ public/$1 [L]
+RewriteRule ^(.*)$ public/index.php [L,QSA]

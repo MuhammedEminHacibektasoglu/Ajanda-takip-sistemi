@@ -1,0 +1,11 @@
+<?php
+// <head> içeriği: iki yerleşim de kullanır. Beklenen: $baslik
+?>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="csrf-token" content="<?= e(Csrf::jeton()) ?>">
+<title><?= e($baslik) ?> · Günlük Ajanda</title>
+<link rel="stylesheet" href="/assets/css/tokens.css">
+<link rel="stylesheet" href="/assets/css/temel.css">
+<link rel="stylesheet" href="/assets/css/bilesenler.css">
+<script src="/assets/js/uygulama.js" defer></script>

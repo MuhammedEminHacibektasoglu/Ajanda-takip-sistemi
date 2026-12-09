@@ -1,0 +1,160 @@
+<?php
+// Geliştirme tohumu: örnek kullanıcılar, listeler, bölümler ve notlar. YALNIZCA komut satırından ve
+// geliştirme ortamında çalışır (üretimde çalışmaz). Önce sema.sql ve ornek-veri.sql kurulmuş olmalı.
+//
+//   php veritabani/gelistirme-tohum.php            → kullanıcıyı ve verisini yeniden kurar (var olanı siler)
+//
+// Kullanıcılar (şifre hepsinde "tohum-sifre-1"): ornek@ornek.com (asıl veri), baska@ornek.com (yetki sınaması için).
+// Tarihler bugüne göre hesaplanır; sonraki aşamalar da bu betiği kullanır (yeni örnek veri buraya eklenir).
+
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit;
+}
+
+$kok = dirname(__DIR__);
+require $kok . '/app/core/yardimcilar.php';
+spl_autoload_register(function (string $sinif) use ($kok): void {
+    foreach (['core', 'denetleyiciler', 'modeller'] as $dizin) {
+        $yol = "$kok/app/$dizin/$sinif.php";
+        if (is_file($yol)) {
+            require $yol;
+            return;
+        }
+    }
+});
+
+if (Yapilandirma::uretimMi()) {
+    fwrite(STDERR, "Üretim ortamında çalışmaz (config: uygulama.ortam = 'gelistirme' olmalı).\n");
+    exit(1);
+}
+
+const SIFRE = 'tohum-sifre-1';
+const TZ = 'Europe/Istanbul';
+$pdo = Veritabani::baglan();
+
+/** Hazır eklenti türünün id'si (ad ile). */
+function tur(string $ad): int
+{
+    $s = Veritabani::baglan()->prepare('SELECT id FROM eklenti_turleri WHERE kullanici_id IS NULL AND ad = ?');
+    $s->execute([$ad]);
+    $id = $s->fetchColumn();
+    if ($id === false) {
+        throw new RuntimeException("Hazır tür yok: $ad (ornek-veri.sql kurulu mu?)");
+    }
+    return (int) $id;
+}
+
+function kullaniciKur(string $eposta, string $ad): int
+{
+    $eski = Kullanici::epostayaGore($eposta);
+    if ($eski) {
+        Veritabani::baglan()->prepare('DELETE FROM kullanicilar WHERE id = ?')->execute([$eski['id']]);
+    }
+    $id = Kullanici::kayitOlustur($eposta, SIFRE, $ad);
+    Kullanici::epostayiDogrulandiYap($id);
+    return $id;
+}
+
+/** Bugünden $fark gün sonrası, Y-m-d. */
+function gun(int $fark): string
+{
+    return (new DateTimeImmutable('today', new DateTimeZone(TZ)))->modify(($fark >= 0 ? '+' : '') . "$fark days")->format('Y-m-d');
+}
+
+/** Not ekler. $tarih: null | [gunFarki, saat|null, bitisGunFarki|null, bitisSaat|null]. $ek: ek eklentiler [tur_id, deger]. */
+function notEkle(int $kid, array $liste, string $bolum, string $baslik, ?array $tarih = null, array $secenek = []): array
+{
+    $eklentiler = [];
+    if ($tarih !== null) {
+        [$f, $saat, $bf, $bsaat] = array_pad($tarih, 4, null);
+        $eklentiler[] = ['tur_id' => tur('Tarih'), 'ana_tarih' => true, 'deger' => [
+            'tarih' => gun($f), 'saat' => $saat, 'bitis_tarih' => $bf === null ? null : gun($bf), 'bitis_saat' => $bsaat,
+        ]];
+    }
+    foreach ($secenek['eklentiler'] ?? [] as [$turAdi, $deger]) {
+        $eklentiler[] = ['tur_id' => tur($turAdi), 'deger' => $deger];
+    }
+    $not = Not::olustur($kid, TZ, [
+        'baslik' => $baslik, 'bolum_id' => $liste['bolumler'][$bolum], 'onemli' => $secenek['onemli'] ?? false, 'eklentiler' => $eklentiler,
+    ]);
+    if (!empty($secenek['bitti'])) {
+        Not::guncelle($not['id'], $kid, TZ, ['tamamlandi' => true]);
+    }
+    if (!empty($secenek['cop'])) {
+        Not::copeAt($not['id'], $kid);
+    }
+    return $not;
+}
+
+/** Liste kurar (sistem listesi için mevcut olan kullanılır); bölüm adı => id eşlemesini verir. */
+function listeKur(int $kid, ?string $ad, string $renk, string $ikon, array $bolumler): array
+{
+    if ($ad === null) {
+        $id = Liste::sistemListesiId($kid);
+        foreach (Liste::nesne($id, $kid)['bolumler'] as $b) {
+            $harita[$b['ad']] = $b['id'];
+        }
+        foreach ($bolumler as $b) {
+            if (!isset($harita[$b])) {
+                $harita[$b] = Liste::bolumEkle($id, $kid, $b)['id'];
+            }
+        }
+        return ['id' => $id, 'bolumler' => $harita];
+    }
+    $liste = Liste::olustur($kid, ['ad' => $ad, 'renk' => $renk, 'ikon' => $ikon]);
+    $harita = [];
+    foreach ($liste['bolumler'] as $b) {
+        $harita[$b['ad']] = $b['id'];
+    }
+    foreach ($bolumler as $b) {
+        if (!isset($harita[$b])) {
+            $harita[$b] = Liste::bolumEkle($liste['id'], $kid, $b)['id'];
+        }
+    }
+    return ['id' => $liste['id'], 'bolumler' => $harita];
+}
+
+$kid = kullaniciKur('ornek@ornek.com', 'Örnek Kullanıcı');
+
+// --- Notlar (sistem listesi): Genel + Fikirler
+$notlar = listeKur($kid, null, 'adacayi', 'notlar', ['Fikirler']);
+notEkle($kid, $notlar, 'Genel', 'Market alışverişi', [0, null], ['onemli' => true]);
+notEkle($kid, $notlar, 'Genel', 'Kütüphane kitaplarını teslim et', [2, '10:00']);
+notEkle($kid, $notlar, 'Genel', 'Yılbaşı Discord buluşması', [20, '21:00', 20, '23:30']);
+notEkle($kid, $notlar, 'Genel', 'Diş hekimi randevusu', [-3, '14:30'], ['bitti' => true]);
+notEkle($kid, $notlar, 'Fikirler', 'Podcast için konu listesi');
+notEkle($kid, $notlar, 'Fikirler', 'Balkon bahçesi planı', null, ['eklentiler' => [['Konum', 'Balkon']]]);
+notEkle($kid, $notlar, 'Fikirler', 'Eski fotoğrafları düzenle', null, ['cop' => true]);
+
+// --- Okul: Yapılacak / Sürüyor / Bitti
+$okul = listeKur($kid, 'Okul', 'mavi', 'okul', ['Yapılacak', 'Sürüyor', 'Bitti']);
+notEkle($kid, $okul, 'Genel', 'Mat101 ödev 4', [1, '23:59'], ['eklentiler' => [['Ders', 'Mat101'], ['Süre', 90]]]);
+notEkle($kid, $okul, 'Genel', 'Fizik laboratuvar raporu', [4]);
+notEkle($kid, $okul, 'Yapılacak', 'Staj başvuru mektubu', [9, '17:00']);
+notEkle($kid, $okul, 'Yapılacak', 'Kulüp toplantısı', [0, '18:30', 0, '20:00'], ['onemli' => true]);
+notEkle($kid, $okul, 'Sürüyor', 'Bitirme projesi önerisi', [-2, null, 12]);   // çok günlük, başlangıcı geçmiş
+notEkle($kid, $okul, 'Sürüyor', 'Final haftası çalışma planı', [14, null, 18]);
+notEkle($kid, $okul, 'Sürüyor', 'Ders notlarını tara');
+notEkle($kid, $okul, 'Bitti', 'Vize haftası takvimi', [-10], ['bitti' => true]);
+notEkle($kid, $okul, 'Bitti', 'Yurt başvurusu', null, ['bitti' => true]);
+
+// --- Ev & Para
+$ev = listeKur($kid, 'Ev & Para', 'hardal', 'ev', ['Ödenecek', 'Alınacak']);
+notEkle($kid, $ev, 'Genel', 'Kira', [-1], ['eklentiler' => [['Harcama', 7500]]]);   // gecikmiş
+notEkle($kid, $ev, 'Ödenecek', 'İnternet faturası', [6], ['eklentiler' => [['Harcama', 420.5]], 'onemli' => true]);
+notEkle($kid, $ev, 'Ödenecek', 'Elektrik faturası', [12, '12:00'], ['eklentiler' => [['Harcama', 310]]]);
+notEkle($kid, $ev, 'Alınacak', 'Çamaşır deterjanı');
+notEkle($kid, $ev, 'Alınacak', 'Yeni ampuller', null, ['bitti' => true]);
+notEkle($kid, $ev, 'Alınacak', 'Eski koltuğu sat', null, ['cop' => true]);
+
+// --- Boş liste (boş durum sınaması)
+listeKur($kid, 'Boş liste', 'gul', 'kalp', []);
+
+// --- Yetki sınaması için başka kullanıcı
+$baska = kullaniciKur('baska@ornek.com', 'Başka Kullanıcı');
+$bl = listeKur($baska, 'Gizli liste', 'zeytin', 'kitap', ['Bölüm']);
+notEkle($baska, $bl, 'Genel', 'Başkasının notu');
+
+$sayi = (int) $pdo->query('SELECT COUNT(*) FROM notlar WHERE kullanici_id = ' . (int) $kid)->fetchColumn();
+echo "Tohum tamam. ornek@ornek.com / " . SIFRE . " ($sayi not, kullanıcı id $kid); baska@ornek.com (id $baska).\n";

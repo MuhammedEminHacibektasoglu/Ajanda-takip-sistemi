@@ -56,4 +56,25 @@ class NotApiDenetleyici extends ApiDenetleyici
             return Not::nesne($id, $this->kullaniciId(), $this->saatDilimi());
         });
     }
+
+    public function tasi(array $p): void
+    {
+        $this->yap(function () use ($p) {
+            $g = $this->govde();
+            foreach (['liste_id', 'bolum_id', 'sira'] as $alan) {
+                $this->tamSayiAlani($g, $alan);
+            }
+            return Not::tasi($this->id($p), $this->kullaniciId(), $this->saatDilimi(), $g) ?? throw $this->bulunamadi('Not');
+        });
+    }
+
+    public function kaliciSil(array $p): void
+    {
+        $this->yap(function () use ($p) {
+            if (!Not::kaliciSil($this->id($p), $this->kullaniciId())) {
+                throw $this->bulunamadi('Not');
+            }
+            return null;
+        });
+    }
 }

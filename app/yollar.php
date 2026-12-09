@@ -58,7 +58,16 @@ return function (Router $r): void {
     $r->post('/api/eklenti-turleri', [EklentiTuruApiDenetleyici::class, 'olustur'], $giris);
     $r->post('/api/eklenti-turleri/{id}', [EklentiTuruApiDenetleyici::class, 'guncelle'], $giris);
     $r->post('/api/eklenti-turleri/{id}/sil', [EklentiTuruApiDenetleyici::class, 'sil'], $giris);
+    $r->post('/api/notlar/{id}/tasi', [NotApiDenetleyici::class, 'tasi'], $giris);
+    $r->post('/api/notlar/{id}/kalici-sil', [NotApiDenetleyici::class, 'kaliciSil'], $giris);
     $r->get('/api/listeler', [ListeApiDenetleyici::class, 'listele'], $giris);
+    $r->post('/api/listeler', [ListeApiDenetleyici::class, 'olustur'], $giris);
+    $r->post('/api/listeler/{id}', [ListeApiDenetleyici::class, 'guncelle'], $giris);
+    $r->post('/api/listeler/{id}/sil', [ListeApiDenetleyici::class, 'sil'], $giris);
+    $r->post('/api/listeler/{id}/gorunum', [ListeApiDenetleyici::class, 'gorunum'], $giris);
+    $r->post('/api/listeler/{id}/bolumler', [ListeApiDenetleyici::class, 'bolumEkle'], $giris);
+    $r->post('/api/bolumler/{id}', [BolumApiDenetleyici::class, 'guncelle'], $giris);
+    $r->post('/api/bolumler/{id}/sil', [BolumApiDenetleyici::class, 'sil'], $giris);
     $r->post('/api/yuklemeler', [YuklemeDenetleyici::class, 'yukle'], $giris);
     $r->post('/api/yuklemeler/{id}/sil', [YuklemeDenetleyici::class, 'bagsizSil'], $giris);
 

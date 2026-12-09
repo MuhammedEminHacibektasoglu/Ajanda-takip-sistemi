@@ -20,6 +20,15 @@ class Gorunum
         return self::dosya('parcalar/' . $ad, $veri);
     }
 
+    /**
+     * E-posta gövdesini çizer (gorunumler/eposta/<ad>.metin.php ve .html.php).
+     * @return array{0:string,1:string} [düz metin, HTML]
+     */
+    public static function eposta(string $ad, array $veri = []): array
+    {
+        return [self::dosya('eposta/' . $ad . '.metin', $veri), self::dosya('eposta/' . $ad . '.html', $veri)];
+    }
+
     private static function dosya(string $yol, array $veri): string
     {
         require_once __DIR__ . '/../gorunumler/parcalar/ikon.php';

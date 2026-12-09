@@ -24,5 +24,12 @@ return [
         'smtp_port'   => 587,
         'smtp_kullanici' => '',
         'smtp_sifre'  => '',
+        'smtp_guvenlik' => 'tls',    // 'tls' (STARTTLS, 587) | 'ssl' (465) | '' (şifresiz, yalnızca yerel sınama). Boş bırakılırsa kapı numarasından seçilir.
+    ],
+    // Yasal sayfalarda (/kullanim-sartlari, /kvkk) görünen veri sorumlusu bilgileri
+    'yasal' => [
+        'sorumlu_ad'       => 'Ad Soyad',
+        'iletisim_eposta'  => 'iletisim@ornek.com',
+        'guncelleme'       => '9 Aralık 2026',
     ],
 ];

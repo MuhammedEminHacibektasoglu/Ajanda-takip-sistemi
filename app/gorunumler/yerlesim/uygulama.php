@@ -73,6 +73,17 @@ $menuBaglantisi = function (array $oge) use ($kimlik): string {
     </nav>
 
     <main id="icerik" class="icerik" tabindex="-1">
+        <?php if (empty(Oturum::kullanici()['dogrulandi'])): ?>
+            <?php $buAdres = (string) ($_SERVER['REQUEST_URI'] ?? '/gelen-kutusu'); ?>
+            <div class="serit" role="region" aria-label="E-posta doğrulama">
+                <p>E-posta adresini doğrula: gelen kutundaki bağlantıyı aç. Doğrulamadan bildirim e-postası gitmez.</p>
+                <form method="post" action="/eposta-dogrula/yeniden-gonder">
+                    <?= Csrf::alan() ?>
+                    <input type="hidden" name="sonraki" value="<?= e(Yanit::icYolMu($buAdres) ? $buAdres : '/gelen-kutusu') ?>">
+                    <button type="submit" class="dugme dugme--ikincil">Yeniden gönder</button>
+                </form>
+            </div>
+        <?php endif; ?>
         <?= Gorunum::parca('flash') ?>
         <?= $icerik ?>
     </main>

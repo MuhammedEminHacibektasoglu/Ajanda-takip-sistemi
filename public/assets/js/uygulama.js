@@ -81,5 +81,25 @@
         });
     }
 
+    /* ---------- Formlar: şifre göster/gizle ve ilk hatalı alana odak ---------- */
+    function formKur() {
+        document.querySelectorAll('[data-sifre-goster]').forEach(function (dugme) {
+            var girdi = document.getElementById(dugme.getAttribute('aria-controls'));
+            if (!girdi) return;
+            dugme.hidden = false; // JS yoksa düğme hiç görünmez (işe yaramaz)
+            dugme.addEventListener('click', function () {
+                var goster = girdi.type === 'password';
+                girdi.type = goster ? 'text' : 'password';
+                dugme.textContent = goster ? 'Gizle' : 'Göster';
+                dugme.setAttribute('aria-pressed', goster ? 'true' : 'false');
+            });
+        });
+
+        // Sunucudan hatayla dönen form: ilk geçersiz alana, yoksa genel hata iletisine odaklan
+        var hedef = document.querySelector('[aria-invalid="true"]') || document.querySelector('[data-form-hata]');
+        if (hedef) hedef.focus();
+    }
+
     cekmeceKur();
+    formKur();
 })();

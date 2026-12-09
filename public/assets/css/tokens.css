@@ -90,6 +90,9 @@
     --dokunma: 44px;       /* en küçük dokunma hedefi */
     --sutun-genislik: 272px;     /* Kanban sütunu */
     --zaman-satir: 52px;         /* zaman çizelgesinde bir çubuk satırı */
+    --takvim-yan: 252px;         /* takvimin sol paneli (mini ay + liste süzgeci); dokunmatikte 340px */
+    --takvim-saat: 48px;         /* Gün/Hafta ızgarasında bir saatin yüksekliği (takvim-izgara.js SAAT_YUKSEKLIK ile aynı) */
+    --takvim-saat-sutun: 56px;   /* saat etiketleri sütunu */
 
     /* --- Hareket --- */
     --sure-hizli: 150ms;

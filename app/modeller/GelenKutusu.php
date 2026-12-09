@@ -28,7 +28,8 @@ class GelenKutusu
      * @param string $ref     referans gün (kullanıcının saat diliminde 'Y-m-d')
      * @param string $bugun   kullanıcının saat diliminde bugün
      * @param int    $n       "yaklaşan" gün sayısı (gün görünümünde ref .. ref+N)
-     * @return array{gorunum:string, tarih:string, bugun:string, gun_sayisi:int, gecikenler:array, gunler:array, onemli:array}
+     * @return array{gorunum:string, tarih:string, bugun:string, gun_sayisi:int, gecikenler:array, gunler:array, onemli:array, kesildi:bool}
+     *   kesildi: aralıktaki not sayısı Takvim::SINIR'ı aştı, liste eksik olabilir (arayüz uyarı gösterir)
      *   gunler: [{tarih, notlar:[öğe]}] (gün görünümünde yalnızca notu olan günler + referans gün; haftada 7 günün hepsi)
      *   öğe: takvim öğesi alanları + eklenti_ozeti, saat_etiketi ("Gün boyu"|"Devam"|"08:30"), aralik, gun_etiketi ("2/3. gün")
      */
@@ -46,7 +47,8 @@ class GelenKutusu
             $gecikenVar = $ref === $bugun;   // "Gecikenler" ve "Önemli" yalnızca bugünün gelen kutusunda
         }
         $oku = $gecikenVar ? $bas->modify('-' . self::GECIKEN_GUN . ' days') : $bas;
-        $ogeler = Takvim::notlar($kullaniciId, $tz, $oku->format('Y-m-d'), $bit->format('Y-m-d'));
+        $sorgu = Takvim::sorgula($kullaniciId, $tz, $oku->format('Y-m-d'), $bit->format('Y-m-d'));
+        $ogeler = $sorgu['ogeler'];
         $ozetler = self::eklentiOzetleri(array_column($ogeler, 'id'), $kullaniciId, $tz);
 
         $gunler = [];
@@ -89,11 +91,11 @@ class GelenKutusu
             $onemli = self::onemliler($kullaniciId, $tz, $gosterilen);
         }
         return ['gorunum' => $gorunum, 'tarih' => $ref, 'bugun' => $bugun, 'gun_sayisi' => $n,
-            'gecikenler' => $gecikenler, 'gunler' => $sonuc, 'onemli' => $onemli];
+            'gecikenler' => $gecikenler, 'gunler' => $sonuc, 'onemli' => $onemli, 'kesildi' => $sorgu['kesildi']];
     }
 
     /** Notun son günü ('Y-m-d'): bitişi yoksa ilk gün; saatli notun bitişi gece yarısındaysa (00:00) bir önceki gün. */
-    private static function sonGun(array $o): string
+    public static function sonGun(array $o): string
     {
         $son = $o['bitis_tarih'] ?? $o['tarih'];
         if ($o['saat'] !== null && $o['bitis_saat'] === '00:00' && $son > $o['tarih']) {
@@ -134,10 +136,11 @@ class GelenKutusu
              FROM notlar n JOIN listeler l ON l.id = n.liste_id
              LEFT JOIN not_eklentileri e ON e.not_id = n.id AND e.ana_tarih = 1
              WHERE n.kullanici_id = ? AND n.onemli = 1 AND n.silindi_at IS NULL AND n.tamamlandi_at IS NULL
-             ORDER BY e.deger_tarih IS NULL, e.deger_tarih, n.id LIMIT ' . self::ONEMLI_SINIRI
+             ORDER BY e.deger_tarih IS NULL, e.deger_tarih, n.id LIMIT ' . (self::ONEMLI_SINIRI + count($gosterilen))
         );
         $s->execute([$kullaniciId]);
-        $satirlar = array_values(array_filter($s->fetchAll(), fn(array $r) => !isset($gosterilen[(int) $r['id']])));
+        // Sınır süzgeçten SONRA uygulanır: sorgu, zaten gösterilenleri karşılayacak kadar fazla satır çeker
+        $satirlar = array_slice(array_values(array_filter($s->fetchAll(), fn(array $r) => !isset($gosterilen[(int) $r['id']]))), 0, self::ONEMLI_SINIRI);
         $ozetler = self::eklentiOzetleri(array_map('intval', array_column($satirlar, 'id')), $kullaniciId, $tz);
         return array_map(function (array $r) use ($tz, $ozetler): array {
             $t = $r['eklenti_id'] === null ? ['tarih' => null, 'saat' => null, 'bitis_tarih' => null, 'bitis_saat' => null]

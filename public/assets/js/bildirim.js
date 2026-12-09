@@ -30,6 +30,9 @@
     var alindi = false;
     var acik = false;
     var YOKLAMA_MS = 60000;
+    var bilinen = {};         // görülmüş bildirim id'leri (yoklama ile yükleme yarışında aynı bildirim iki kez işlenmesin)
+    var istekSirasi = 0;      // en son başlatılan istek; daha eski bir yanıt sayacı geri almasın
+    var uygulananSira = 0;
 
     function adres(b) {
         if (b.tur === 'periyodik_soru') return '/gelen-kutusu'; // bekleyen soru kartı Gelen Kutusu'nda
@@ -66,7 +69,9 @@
                 el('span', { 'class': 'zil__zaman' }, goreli(b.olusturma))
             ];
             var sinif = 'zil__oge' + (b.okundu ? '' : ' zil__oge--yeni');
-            var oge = href ? el('a', { 'class': sinif, href: href, 'data-bildirim': b.id }) : el('div', { 'class': sinif });
+            // Bağlantısız bildirim de tıklanabilir düğmedir (tıklayınca okundu olur)
+            var oge = href ? el('a', { 'class': sinif, href: href, 'data-bildirim': b.id })
+                : el('button', { type: 'button', 'class': sinif, 'data-bildirim': b.id });
             ic.forEach(function (c) { if (c) oge.appendChild(c); });
             liste.appendChild(el('li', null, oge));
         });
@@ -81,7 +86,7 @@
         document.addEventListener('mousedown', disariTikla, true);
         yukle().then(function () {
             if (!acik) return;
-            var ilk = liste.querySelector('a');
+            var ilk = liste.querySelector('a, button');
             (ilk || panel).focus();
         });
         if (alindi) listeCiz();
@@ -104,12 +109,14 @@
 
     /** Son 30 bildirimi alır (zil her açıldığında tazelenir). */
     function yukle() {
+        var sira = ++istekSirasi;
         return Ajanda.api('/api/bildirimler').then(function (y) {
             if (!y.tamam) return;
-            ogeler = y.veri.bildirimler;
-            okunmamis = y.veri.okunmamis;
+            var yeni = sira > uygulananSira;
+            if (yeni) { uygulananSira = sira; okunmamis = y.veri.okunmamis; }
             tarayici = !!y.veri.tarayici;
-            ogeler.forEach(function (b) { if (b.id > sonId) sonId = b.id; });
+            if (yeni || !alindi) ogeler = y.veri.bildirimler;
+            y.veri.bildirimler.forEach(function (b) { bilinen[b.id] = true; if (b.id > sonId) sonId = b.id; });
             alindi = true;
             rozetGuncelle();
             listeCiz();
@@ -117,7 +124,7 @@
     }
 
     // ---------- Okundu ----------
-    liste.addEventListener('click', function (o) {
+    function okunduYap(o) {
         var a = o.target.closest('[data-bildirim]');
         if (!a) return;
         var id = Number(a.getAttribute('data-bildirim'));
@@ -128,8 +135,13 @@
             rozetGuncelle();
             // Sayfa değişirken de gitsin diye keepalive; gezinme normal sürer
             Ajanda.api('/api/bildirimler/' + id + '/okundu', { yontem: 'POST', govde: {}, keepalive: true });
+            if (a.tagName === 'BUTTON') listeCiz();   // bağlantısız bildirimde sayfa değişmez: görünümü hemen güncelle
+            if (a.tagName === 'BUTTON') { var h = liste.querySelector('[data-bildirim="' + id + '"]'); if (h) h.focus(); }
         }
-    });
+    }
+    liste.addEventListener('click', okunduYap);
+    // Orta tık yeni sekmede açar (click tetiklenmez): okundu yine işaretlensin
+    liste.addEventListener('auxclick', function (o) { if (o.button === 1) okunduYap(o); });
     hepsiD.addEventListener('click', function () {
         hepsiD.disabled = true;
         Ajanda.api('/api/bildirimler/okundu', { yontem: 'POST', govde: {} }).then(function (y) {
@@ -162,13 +174,16 @@
 
     function yokla() {
         if (document.hidden) return Promise.resolve();
+        var sira = ++istekSirasi;
         return Ajanda.api('/api/bildirimler?sonra=' + sonId).then(function (y) {
             if (!y.tamam) return;
             tarayici = !!y.veri.tarayici;
-            okunmamis = y.veri.okunmamis;
-            var yeniler = y.veri.bildirimler;   // en yeni üstte
+            if (sira > uygulananSira) { uygulananSira = sira; okunmamis = y.veri.okunmamis; }
+            // Yükleme ile yarışta aynı bildirim ikinci kez gelirse (id'ye göre) yok sayılır: ne eklenir ne duyurulur
+            var yeniler = y.veri.bildirimler.filter(function (b) { return !bilinen[b.id]; });   // en yeni üstte
+            y.veri.bildirimler.forEach(function (b) { if (b.id > sonId) sonId = b.id; });
             if (yeniler.length) {
-                yeniler.forEach(function (b) { if (b.id > sonId) sonId = b.id; });
+                yeniler.forEach(function (b) { bilinen[b.id] = true; });
                 if (alindi) ogeler = yeniler.concat(ogeler).slice(0, 30);
                 duyuru.textContent = yeniler.length === 1 ? 'Yeni bildirim: ' + yeniler[0].mesaj : yeniler.length + ' yeni bildirim.';
                 tarayiciBildirimi(yeniler.slice().reverse());

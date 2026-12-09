@@ -81,7 +81,7 @@ class BildirimAyari
             )->execute([$kullaniciId, !empty($girdi['eposta_acik']) ? 1 : 0, $siklik, $saat . ':00', $gun, !empty($girdi['tarayici_bildirimi']) ? 1 : 0]);
             if ($tz !== Kullanici::saatDilimi($kullaniciId)) {
                 Kullanici::saatDilimiYaz($kullaniciId, $tz);
-                Hatirlatici::kullaniciyiYenile($kullaniciId);
+                Hatirlatici::kullaniciyiYenile($kullaniciId, $tz);   // tek sorgu, notlar kilitli, saat dilimi bir kez
                 AsistanSablonu::kullaniciyiYenile($kullaniciId, $tz);   // periyodik soruların sonraki zamanı yeni saat dilimine göre
             }
         });

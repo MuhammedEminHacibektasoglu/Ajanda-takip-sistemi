@@ -40,7 +40,7 @@
                 <fieldset class="np__hat-grup" id="np-hatirlatici" aria-describedby="np-hatirlatici-yardim">
                     <legend class="gorsel-gizli">Ana tarihten ne kadar önce hatırlatılsın (en çok <?= (int) Hatirlatici::EN_COK ?>)</legend>
                     <?php foreach (Hatirlatici::SECENEKLER as $dk): ?>
-                        <label class="np__hat"><input type="checkbox" value="<?= (int) $dk ?>"><span><?= e(Hatirlatici::secenekAdi($dk)) ?></span></label>
+                        <label class="np__hat" data-gun="<?= in_array($dk, Hatirlatici::GUN_SECENEKLERI, true) ? '1' : '0' ?>"><input type="checkbox" value="<?= (int) $dk ?>"><span data-ad="<?= e(Hatirlatici::secenekAdi($dk)) ?>" data-saatsiz-ad="<?= e(Hatirlatici::secenekAdi($dk, true)) ?>"><?= e(Hatirlatici::secenekAdi($dk)) ?></span></label>
                     <?php endforeach; ?>
                 </fieldset>
                 <p id="np-hatirlatici-yardim" class="alan__yardim"></p>

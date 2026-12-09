@@ -188,7 +188,9 @@ fieldset.alan > legend { padding: 0; margin-bottom: var(--b-1); font-weight: 600
 .zil__baslik { font-size: var(--boyut-md); }
 .zil__liste { list-style: none; margin: 0; padding: var(--b-1); overflow-y: auto; }
 .zil__oge { display: flex; flex-direction: column; gap: 2px; min-height: var(--dokunma); padding: var(--b-2) var(--b-3); border-radius: var(--kose-dugme); text-decoration: none; overflow-wrap: anywhere; }
-a.zil__oge:hover { background: var(--hover); }
+button.zil__oge { width: 100%; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+button.zil__oge.zil__oge--yeni { background: var(--cip-zemin); font-weight: 600; }
+a.zil__oge:hover, button.zil__oge:hover { background: var(--hover); }
 .zil__oge--yeni { background: var(--cip-zemin); box-shadow: inset 3px 0 0 var(--metin); font-weight: 600; }
 .zil__zaman { font-size: var(--boyut-xs); color: var(--metin-soluk); font-weight: 400; }
 .zil__bos { margin: 0; padding: var(--b-4); }

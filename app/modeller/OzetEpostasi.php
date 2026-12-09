@@ -4,7 +4,10 @@
 // Ne zaman: kullanıcının saat diliminde gönderim_saati geçmiş ve o günün özeti henüz gönderilmemişse (son_ozet, UTC);
 // haftalıkta yalnızca pazartesi. Boş özet gönderilmez (o gün kapanır).
 // Idempotent: son_ozet önce "sahiplenilir" (UPDATE ... WHERE son_ozet < günün başı, satır sayısı 1 ise devam), sonra e-posta gider;
-// gönderim başarısızsa eski değer geri yazılır ve sonraki çalıştırmada yeniden denenir. Bir kullanıcıdaki hata diğerlerini durdurmaz.
+// sahiplenmeden sonra e-posta gitmeden önce gelen HER hata (istisna dahil) ve gönderim başarısızlığı eski değeri geri yazar,
+// sonraki çalıştırmada yeniden denenir (e-posta gittikten sonraki bir hata geri yazmaz: çift özet gitmesin).
+// Bir kullanıcıdaki hata diğerlerini durdurmaz. Zaman bütçesi: hepsiniGonder($simdi, $bitis) bitişi aşarsa kalan kullanıcılar
+// bir sonraki çalıştırmaya kalır.
 
 class OzetEpostasi
 {
@@ -13,9 +16,10 @@ class OzetEpostasi
 
     /**
      * @param DateTimeImmutable $simdi şimdiki an (geliştirmede cron --simdi ile verilebilir)
-     * @return array{gonderilen:int, bos:int, atlanan:int, hata:int}
+     * @param float|null $bitis bu anı (microtime) aşan çalıştırma kalan kullanıcıları işlemeden durur
+     * @return array{gonderilen:int, bos:int, atlanan:int, hata:int, ertelenen:int} ertelenen: bütçe yüzünden sonraki çalıştırmaya kalan
      */
-    public static function hepsiniGonder(DateTimeImmutable $simdi): array
+    public static function hepsiniGonder(DateTimeImmutable $simdi, ?float $bitis = null): array
     {
         $s = Veritabani::baglan()->query(
             "SELECT k.id, k.eposta, k.ad, a.siklik, a.gonderim_saati, a.gun_sayisi, a.son_ozet
@@ -23,8 +27,14 @@ class OzetEpostasi
              WHERE k.durum = 'aktif' AND k.eposta_dogrulandi = 1 AND a.eposta_acik = 1 AND a.siklik <> 'kapali'
              ORDER BY k.id"
         );
-        $sonuc = ['gonderilen' => 0, 'bos' => 0, 'atlanan' => 0, 'hata' => 0];
-        foreach ($s->fetchAll() as $k) {
+        $sonuc = ['gonderilen' => 0, 'bos' => 0, 'atlanan' => 0, 'hata' => 0, 'ertelenen' => 0];
+        $kullanicilar = $s->fetchAll();
+        foreach ($kullanicilar as $sira => $k) {
+            if ($bitis !== null && microtime(true) > $bitis) {
+                $sonuc['ertelenen'] = count($kullanicilar) - $sira;
+                Gunluk::yaz('uyari', 'Özet e-postası zaman bütçesi aşıldı: ' . $sonuc['ertelenen'] . ' kullanıcı sonraki çalıştırmaya kaldı.', 'cron.log');
+                break;
+            }
             try {
                 $sonuc[self::kullaniciIcin($k, $simdi)]++;
             } catch (Throwable $hata) {
@@ -65,30 +75,50 @@ class OzetEpostasi
             return 'atlanan';   // aynı anda başka bir çalıştırma sahiplendi
         }
 
-        $veri = self::icerik($kid, $tz, $bugun, max(1, min(30, (int) $k['gun_sayisi'])), $simdi);
-        if (!$veri['bugun'] && !$veri['gecikenler'] && !$veri['yaklasan'] && !$veri['hatirlaticilar']) {
-            return 'bos';   // boş özet gönderilmez; son_ozet kalır, gün kapanır
+        $gonderildi = false;
+        try {
+            $veri = self::icerik($kid, $tz, $bugun, max(1, min(30, (int) $k['gun_sayisi'])), $simdi);
+            if (!$veri['bugun'] && !$veri['gecikenler'] && !$veri['yaklasan'] && !$veri['hatirlaticilar']) {
+                return 'bos';   // boş özet gönderilmez; son_ozet kalır, gün kapanır
+            }
+            [$metin, $html] = Gorunum::eposta('ozet', $veri + [
+                'ad' => $k['ad'],
+                'tarih_metni' => self::gunMetni($bugun, true),
+                'haftalik' => $k['siklik'] === 'haftalik',
+                'gelen_kutusu' => Yapilandirma::url('/gelen-kutusu'),
+                'ayar_baglantisi' => Yapilandirma::url('/ayarlar/bildirimler'),
+            ]);
+            $konu = ($k['siklik'] === 'haftalik' ? 'Haftalık özet' : 'Günlük özet') . ' · ' . self::gunMetni($bugun, false);
+            if (!Posta::gonder($k['eposta'], $konu, $metin, $html)) {
+                self::sahiplenmeyiGeriAl($kid, $simdiUtc, $k['son_ozet']);   // sonraki çalıştırmada yeniden denenir
+                return 'hata';
+            }
+            $gonderildi = true;
+            if ($veri['hatirlatici_idleri']) {
+                $yer = implode(',', array_fill(0, count($veri['hatirlatici_idleri']), '?'));
+                Veritabani::baglan()->prepare("UPDATE bildirimler SET eposta_gonderildi = 1 WHERE kullanici_id = ? AND id IN ($yer)")
+                    ->execute(array_merge([$kid], $veri['hatirlatici_idleri']));
+            }
+            return 'gonderilen';
+        } catch (Throwable $hata) {
+            // E-posta henüz gitmediyse sahiplenme geri alınır (yoksa kullanıcının o günkü özeti sessizce kaybolurdu)
+            if (!$gonderildi) {
+                self::sahiplenmeyiGeriAl($kid, $simdiUtc, $k['son_ozet']);
+            }
+            Gunluk::yaz('hata', 'Özet e-postası (kullanıcı ' . $kid . '): ' . $hata->getMessage() . ($gonderildi ? ' (e-posta gitti, son_ozet korundu)' : ' (son_ozet geri alındı)'), 'cron.log');
+            return $gonderildi ? 'gonderilen' : 'hata';
         }
-        [$metin, $html] = Gorunum::eposta('ozet', $veri + [
-            'ad' => $k['ad'],
-            'tarih_metni' => self::gunMetni($bugun, true),
-            'haftalik' => $k['siklik'] === 'haftalik',
-            'gelen_kutusu' => Yapilandirma::url('/gelen-kutusu'),
-            'ayar_baglantisi' => Yapilandirma::url('/ayarlar/bildirimler'),
-        ]);
-        $konu = ($k['siklik'] === 'haftalik' ? 'Haftalık özet' : 'Günlük özet') . ' · ' . self::gunMetni($bugun, false);
-        if (!Posta::gonder($k['eposta'], $konu, $metin, $html)) {
-            // Gönderilemedi: eski değer geri yazılır, sonraki çalıştırmada yeniden denenir
+    }
+
+    /** son_ozet'i, bu çalıştırmanın yazdığı değer hâlâ duruyorsa eski değerine döndürür (hata kendini yutmaz ama üstüne bir hata daha eklemez). */
+    private static function sahiplenmeyiGeriAl(int $kid, string $simdiUtc, ?string $eski): void
+    {
+        try {
             Veritabani::baglan()->prepare('UPDATE bildirim_ayarlari SET son_ozet = ? WHERE kullanici_id = ? AND son_ozet = ?')
-                ->execute([$k['son_ozet'], $kid, $simdiUtc]);
-            return 'hata';
+                ->execute([$eski, $kid, $simdiUtc]);
+        } catch (Throwable $h) {
+            Gunluk::yaz('hata', 'Özet sahiplenmesi geri alınamadı (kullanıcı ' . $kid . '): ' . $h->getMessage(), 'cron.log');
         }
-        if ($veri['hatirlatici_idleri']) {
-            $yer = implode(',', array_fill(0, count($veri['hatirlatici_idleri']), '?'));
-            Veritabani::baglan()->prepare("UPDATE bildirimler SET eposta_gonderildi = 1 WHERE kullanici_id = ? AND id IN ($yer)")
-                ->execute(array_merge([$kid], $veri['hatirlatici_idleri']));
-        }
-        return 'gonderilen';
     }
 
     /**
@@ -143,7 +173,6 @@ class OzetEpostasi
     /** Geciken not satırı: "Başlık (Liste) · 3 gün gecikti (8 Aralık)". */
     public static function gecikenSatiri(array $o): string
     {
-        $son = $o['bitis_tarih'] ?? $o['tarih'];
-        return $o['baslik'] . ' (' . $o['liste_ad'] . ') · ' . $o['gecikme_gun'] . ' gün gecikti (' . self::gunMetni($son, false) . ')';
+        return $o['baslik'] . ' (' . $o['liste_ad'] . ') · ' . $o['gecikme_gun'] . ' gün gecikti (' . self::gunMetni(GelenKutusu::sonGun($o), false) . ')';
     }
 }

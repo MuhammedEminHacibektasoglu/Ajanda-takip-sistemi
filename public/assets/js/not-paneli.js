@@ -240,16 +240,27 @@
             bolumSec.addEventListener('change', function () { cekirdekKaydet(not.id, { bolum_id: Number(bolumSec.value) }); });
 
             // ---------- Hatırlatıcı ----------
-            /** Onay kutularını notun hatırlatıcılarına eşler; ana tarih yoksa kilitler, 3 seçiliyse kalanları kapatır. */
+            /**
+             * Onay kutularını notun hatırlatıcılarına eşler; ana tarih yoksa kilitler, 3 seçiliyse kalanları kapatır.
+             * Ana tarih saatsizse yalnızca gün bazlı seçenekler görünür (O gün (09:00), 1 gün, 2 gün, 1 hafta önce).
+             */
             function hatirlaticiGoster() {
                 if (!not) return;
                 var secili = not.hatirlaticilar || [];
-                var anaVar = not.eklentiler.some(function (e) { return e.tip === 'tarih' && e.ana_tarih; });
+                var ana = not.eklentiler.filter(function (e) { return e.tip === 'tarih' && e.ana_tarih; })[0];
+                var anaVar = !!ana;
+                var saatsiz = anaVar && !(ana.deger && ana.deger.saat);
                 hatKutular.forEach(function (k) {
-                    k.checked = secili.indexOf(Number(k.value)) >= 0;
+                    var etiket = k.parentNode;
+                    var gunMu = etiket.getAttribute('data-gun') === '1';
+                    var gizli = saatsiz && !gunMu;
+                    etiket.hidden = gizli;
+                    var ad = etiket.querySelector('span');
+                    ad.textContent = ad.getAttribute(saatsiz ? 'data-saatsiz-ad' : 'data-ad');
+                    k.checked = !gizli && secili.indexOf(Number(k.value)) >= 0;
                     k.disabled = !anaVar || (!k.checked && secili.length >= HAT_EN_COK);
                 });
-                hatYardim.textContent = anaVar ? 'En çok ' + HAT_EN_COK + ' hatırlatıcı seçilebilir.' : 'Hatırlatıcı için önce bir ana tarih ekle.';
+                hatYardim.textContent = anaVar ? 'En çok ' + HAT_EN_COK + ' hatırlatıcı seçilebilir.' + (saatsiz ? ' Saatsiz tarihte hatırlatıcı gün bazlıdır.' : '') : 'Hatırlatıcı için önce bir ana tarih ekle.';
             }
             hatKutular.forEach(function (k) {
                 k.addEventListener('change', function () {

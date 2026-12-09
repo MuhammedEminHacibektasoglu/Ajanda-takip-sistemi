@@ -36,6 +36,9 @@
             var ekleDugme = document.getElementById('np-eklenti-ekle');
             var copeDugme = document.getElementById('np-cope-at');
             var bildirim = document.getElementById('np-bildirim');
+            var hatKutular = Array.prototype.slice.call(document.querySelectorAll('#np-hatirlatici input'));
+            var hatYardim = document.getElementById('np-hatirlatici-yardim');
+            var HAT_EN_COK = 3;
             var turler = secenekler.turler;
             var listeler = secenekler.listeler;
 
@@ -113,7 +116,7 @@
 
             /** Yanıttaki not, açık not değilse (geç gelen yanıt) panele dokunmaz; yalnızca dışarıya haber verilir. */
             function guncelle(yeniNot) {
-                if (not && yeniNot.id === not.id) not = yeniNot;
+                if (not && yeniNot.id === not.id) { not = yeniNot; hatirlaticiGoster(); }
                 if (secenekler.onDegisti) secenekler.onDegisti(yeniNot);
             }
             function aciktaMi(notId) { return acik && not && not.id === notId; }
@@ -130,6 +133,7 @@
                 if (!baslikYaziliyor) { baslik.value = not.baslik; baslikHataGoster(''); }
                 tamamlandi.checked = not.tamamlandi;
                 onemli.setAttribute('aria-pressed', not.onemli ? 'true' : 'false');
+                hatirlaticiGoster();
                 if (eski.liste_id !== not.liste_id || eski.bolum_id !== not.bolum_id || String(not.bolum_id) !== bolumSec.value) secicileriDoldur();
                 var bekleyenVar = Object.keys(zamanlayicilar).some(function (k) { return k !== 'baslik'; })
                     || eklentiler.satirlar().some(function (r) { return r.ucusta || r.beklemede || r.id === null || r.mesgul(); });
@@ -166,6 +170,7 @@
                 secicileriDoldur();
                 eklentiler.temizle();
                 not.eklentiler.forEach(function (e) { eklentiler.ekle(turDe(e), e.deger, e.id, e.ana_tarih).notId = not.id; });
+                hatirlaticiGoster();
                 bildir('');
             }
 
@@ -231,6 +236,36 @@
                 cekirdekKaydet(notId, { liste_id: Number(listeSec.value) }).then(function (tamam) { if (tamam && aciktaMi(notId)) bolumSec.value = String(not.bolum_id); });
             });
             bolumSec.addEventListener('change', function () { cekirdekKaydet(not.id, { bolum_id: Number(bolumSec.value) }); });
+
+            // ---------- Hatırlatıcı ----------
+            /** Onay kutularını notun hatırlatıcılarına eşler; ana tarih yoksa kilitler, 3 seçiliyse kalanları kapatır. */
+            function hatirlaticiGoster() {
+                if (!not) return;
+                var secili = not.hatirlaticilar || [];
+                var anaVar = not.eklentiler.some(function (e) { return e.tip === 'tarih' && e.ana_tarih; });
+                hatKutular.forEach(function (k) {
+                    k.checked = secili.indexOf(Number(k.value)) >= 0;
+                    k.disabled = !anaVar || (!k.checked && secili.length >= HAT_EN_COK);
+                });
+                hatYardim.textContent = anaVar ? 'En çok ' + HAT_EN_COK + ' hatırlatıcı seçilebilir.' : 'Hatırlatıcı için önce bir ana tarih ekle.';
+            }
+            hatKutular.forEach(function (k) {
+                k.addEventListener('change', function () {
+                    var notId = not.id;
+                    var secilen = hatKutular.filter(function (x) { return x.checked; }).map(function (x) { return Number(x.value); });
+                    var p = cekirdekSirasi.then(function () { return istek('/api/notlar/' + notId + '/hatirlaticilar', { once_dk: secilen }); });
+                    cekirdekSirasi = p.then(function () {}, function () {});
+                    izle(p.then(function (y) {
+                        if (y.tamam) {
+                            guncelle(y.veri);
+                            if (aciktaMi(notId)) bildir('Hatırlatıcı kaydedildi.');
+                        } else if (aciktaMi(notId)) {
+                            hatirlaticiGoster();   // eski değere dön
+                            bildir('Hatırlatıcı kaydedilemedi: ' + y.hata, true);
+                        }
+                    }));
+                });
+            });
 
             // ---------- Eklentiler ----------
             /**

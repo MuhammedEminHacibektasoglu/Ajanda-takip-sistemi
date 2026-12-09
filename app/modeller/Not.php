@@ -117,11 +117,13 @@ class Not
         $satirlar = $s->fetchAll();
         $kirpildi = count($satirlar) > $sinir;
         $satirlar = array_slice($satirlar, 0, $sinir);
-        $eklentiler = NotEklentisi::notlarIcin(array_map('intval', array_column($satirlar, 'id')), $kullaniciId, $tz);
-        return array_map(fn(array $n) => self::apiNesnesi($n, $eklentiler[(int) $n['id']] ?? [], $tz), $satirlar);
+        $idler = array_map('intval', array_column($satirlar, 'id'));
+        $eklentiler = NotEklentisi::notlarIcin($idler, $kullaniciId, $tz);
+        $hatirlaticilar = Hatirlatici::notlarIcin($idler, $kullaniciId);
+        return array_map(fn(array $n) => self::apiNesnesi($n, $eklentiler[(int) $n['id']] ?? [], $tz, $hatirlaticilar[(int) $n['id']] ?? []), $satirlar);
     }
 
-    private static function apiNesnesi(array $n, array $eklentiler, string $tz): array
+    private static function apiNesnesi(array $n, array $eklentiler, string $tz, array $hatirlaticilar): array
     {
         $iso = fn(?string $utc) => $utc === null ? null : str_replace(' ', 'T', $utc) . 'Z';
         return [
@@ -139,6 +141,7 @@ class Not
             'olusturma' => $iso($n['olusturma']),
             'olusturma_gosterim' => EklentiBicim::zamanMetni($n['olusturma'], $tz),
             'eklentiler' => $eklentiler,
+            'hatirlaticilar' => $hatirlaticilar, // ana tarihten kaç dakika önce: [0, 15, 1440] (küçükten büyüğe)
         ];
     }
 

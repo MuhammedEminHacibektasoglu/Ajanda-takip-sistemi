@@ -35,6 +35,17 @@
                 </button>
             </section>
 
+            <section aria-labelledby="np-hatirlatici-baslik" class="np__hatirlatici">
+                <h3 id="np-hatirlatici-baslik" class="np__alt-baslik">Hatırlatıcı</h3>
+                <fieldset class="np__hat-grup" id="np-hatirlatici" aria-describedby="np-hatirlatici-yardim">
+                    <legend class="gorsel-gizli">Ana tarihten ne kadar önce hatırlatılsın (en çok <?= (int) Hatirlatici::EN_COK ?>)</legend>
+                    <?php foreach (Hatirlatici::SECENEKLER as $dk): ?>
+                        <label class="np__hat"><input type="checkbox" value="<?= (int) $dk ?>"><span><?= e(Hatirlatici::secenekAdi($dk)) ?></span></label>
+                    <?php endforeach; ?>
+                </fieldset>
+                <p id="np-hatirlatici-yardim" class="alan__yardim"></p>
+            </section>
+
             <p class="soluk np__olusturma">Oluşturulma: <span id="np-olusturma"></span></p>
             <button type="button" id="np-cope-at" class="dugme dugme--tehlike"><?= ikon('cop', 18) ?><span>Çöpe at</span></button>
         </div>

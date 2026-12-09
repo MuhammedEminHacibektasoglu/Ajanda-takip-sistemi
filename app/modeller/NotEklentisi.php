@@ -62,6 +62,7 @@ class NotEklentisi
             } else {
                 self::anaTarihiGarantile($notId);
             }
+            Hatirlatici::yenile($notId, $kullaniciId); // ana tarih değişmiş olabilir
         }
         return $id;
     }
@@ -116,6 +117,9 @@ class NotEklentisi
                 'UPDATE not_eklentileri SET deger_metin = ?, deger_sayi = ?, deger_tarih = ?, deger_bitis = ?, saat_var = ?
                  WHERE id = ? AND kullanici_id = ?'
             )->execute([$s['deger_metin'], $s['deger_sayi'], $s['deger_tarih'], $s['deger_bitis'], $s['saat_var'], $id, $kullaniciId]);
+            if ($eklenti['tip'] === 'tarih') {
+                Hatirlatici::yenile($notId, $kullaniciId); // ana tarihin değeri değişmiş olabilir
+            }
             if ($yeniYuklemeId !== null && $yeniYuklemeId !== (int) $eklenti['yukleme_id']) {
                 $eskiDosyalar = Yukleme::eklentilerinSatirlariniSil([$id]); // eski dosya gider
                 self::dosyaBagla($id, $kullaniciId, $yeniYuklemeId);
@@ -142,6 +146,7 @@ class NotEklentisi
             Veritabani::baglan()->prepare('DELETE FROM not_eklentileri WHERE id = ? AND kullanici_id = ?')->execute([$id, $kullaniciId]);
             if ($eklenti['tip'] === 'tarih') {
                 self::anaTarihiGarantile($notId);
+                Hatirlatici::yenile($notId, $kullaniciId); // ana tarih gitti ya da başka tarihe geçti
             }
             return $dosyalar;
         });
@@ -166,8 +171,37 @@ class NotEklentisi
                 return false;
             }
             self::anaYap($notId, $eklentiId);
+            Hatirlatici::yenile($notId, $kullaniciId);
             return true;
         });
+    }
+
+    /**
+     * Ana tarihi (ve varsa bitişini) aynı gün farkıyla kaydırır: yeni başlangıç günü $yeniGun ('Y-m-d'), saatler ve süre korunur
+     * (erteleme). Notun ana tarihi yoksa 422, çöpteyse 409, yok/başkasınınsa 404.
+     */
+    public static function anaTarihiTasi(int $notId, int $kullaniciId, string $tz, string $yeniGun): void
+    {
+        $s = Veritabani::baglan()->prepare(
+            'SELECT e.id, e.deger_tarih, e.deger_bitis, e.saat_var FROM not_eklentileri e
+             JOIN notlar n ON n.id = e.not_id AND n.kullanici_id = e.kullanici_id
+             WHERE e.not_id = ? AND e.kullanici_id = ? AND e.ana_tarih = 1'
+        );
+        $s->execute([$notId, $kullaniciId]);
+        $ana = $s->fetch();
+        if ($ana === false) {
+            $var = Veritabani::baglan()->prepare('SELECT 1 FROM notlar WHERE id = ? AND kullanici_id = ?');
+            $var->execute([$notId, $kullaniciId]);
+            throw $var->fetchColumn() ? new DogrulamaHatasi('Notun ana tarihi yok.', [], 422) : new DogrulamaHatasi('Not bulunamadı.', [], 404);
+        }
+        $d = EklentiBicim::deger('tarih', $ana, $tz);
+        $fark = (new DateTimeImmutable($d['tarih'], new DateTimeZone('UTC')))->diff(new DateTimeImmutable($yeniGun, new DateTimeZone('UTC')));
+        $gun = ($fark->invert ? '-' : '+') . $fark->days . ' days';
+        $d['tarih'] = $yeniGun;
+        if ($d['bitis_tarih'] !== null) {
+            $d['bitis_tarih'] = (new DateTimeImmutable($d['bitis_tarih'], new DateTimeZone('UTC')))->modify($gun)->format('Y-m-d');
+        }
+        self::guncelle((int) $ana['id'], $kullaniciId, $tz, $d);
     }
 
     /** Notta tarih eklentisi var ama ana tarih yoksa, ilk tarih eklentisini ana yapar. */

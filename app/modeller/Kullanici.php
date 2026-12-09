@@ -17,6 +17,12 @@ class Kullanici
         return in_array($tz, DateTimeZone::listIdentifiers(), true) ? $tz : 'Europe/Istanbul';
     }
 
+    /** Saat dilimini kaydeder (çağıran IANA adını doğrulamış olmalı). Hatırlatıcı tetikleri ayrıca yenilenir (BildirimAyari::kaydet). */
+    public static function saatDilimiYaz(int $id, string $tz): void
+    {
+        Veritabani::baglan()->prepare('UPDATE kullanicilar SET saat_dilimi = ? WHERE id = ?')->execute([$tz, $id]);
+    }
+
     public static function epostayaGore(string $eposta): ?array
     {
         $s = Veritabani::baglan()->prepare('SELECT * FROM kullanicilar WHERE eposta = ?');

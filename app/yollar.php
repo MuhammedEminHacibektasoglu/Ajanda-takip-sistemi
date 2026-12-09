@@ -26,7 +26,6 @@ return function (Router $r): void {
     // Uygulama (giriş gerekir)
     $uygulama = [
         '/ara'                   => ['Ara', 'ara'],
-        '/asistan'               => ['Asistan', 'asistan'],
     ];
     foreach ($uygulama as $yol => [$baslik, $kimlik]) {
         $r->get($yol, fn() => SayfaDenetleyici::yakinda($baslik, $kimlik), ['giris_gerekli']);
@@ -38,6 +37,10 @@ return function (Router $r): void {
     $r->get('/notlar/tamamlananlar', [NotlarSayfasiDenetleyici::class, 'tamamlananlar'], $giris);
     $r->get('/notlar/cop', [NotlarSayfasiDenetleyici::class, 'cop'], $giris);
     $r->get('/notlar/{id}', [NotlarSayfasiDenetleyici::class, 'liste'], $giris);
+    $r->get('/asistan', [AsistanSayfasiDenetleyici::class, 'liste'], $giris);
+    $r->get('/asistan/sablon/yeni', [AsistanSayfasiDenetleyici::class, 'yeniSablon'], $giris);
+    $r->get('/asistan/sablon/{id}', [AsistanSayfasiDenetleyici::class, 'sablon'], $giris);
+    $r->get('/asistan/kullan/{id}', [AsistanSayfasiDenetleyici::class, 'kullan'], $giris);
     $r->get('/gelen-kutusu', [GelenKutusuDenetleyici::class, 'goster'], $giris);
     $r->get('/takvim', [TakvimSayfasiDenetleyici::class, 'goster'], $giris);
     $r->get('/ayarlar', [AyarlarDenetleyici::class, 'index'], $giris);
@@ -54,6 +57,20 @@ return function (Router $r): void {
     $r->get('/api/bildirimler', [BildirimApiDenetleyici::class, 'listele'], $giris);
     $r->post('/api/bildirimler/okundu', [BildirimApiDenetleyici::class, 'hepsiOkundu'], $giris);
     $r->post('/api/bildirimler/{id}/okundu', [BildirimApiDenetleyici::class, 'okundu'], $giris);
+    // Asistan: "bekleyenler" yolları {id}'li yollardan ÖNCE tanımlanır (yoksa "bekleyenler" bir id sanılır)
+    $r->get('/api/asistan/bekleyenler', [AsistanApiDenetleyici::class, 'bekleyenler'], $giris);
+    $r->post('/api/asistan/bekleyenler/{id}/atla', [AsistanApiDenetleyici::class, 'bekleyenAtla'], $giris);
+    $r->get('/api/asistan', [AsistanApiDenetleyici::class, 'listele'], $giris);
+    $r->post('/api/asistan', [AsistanApiDenetleyici::class, 'olustur'], $giris);
+    $r->get('/api/asistan/{id}', [AsistanApiDenetleyici::class, 'getir'], $giris);
+    $r->post('/api/asistan/{id}', [AsistanApiDenetleyici::class, 'guncelle'], $giris);
+    $r->post('/api/asistan/{id}/sil', [AsistanApiDenetleyici::class, 'sil'], $giris);
+    $r->post('/api/asistan/{id}/kopyala', [AsistanApiDenetleyici::class, 'kopyala'], $giris);
+    $r->post('/api/asistan/{id}/etkinlestir', [AsistanApiDenetleyici::class, 'etkinlestir'], $giris);
+    $r->post('/api/asistan/{id}/kapat', [AsistanApiDenetleyici::class, 'kapat'], $giris);
+    $r->post('/api/asistan/{id}/onizleme', [AsistanApiDenetleyici::class, 'onizleme'], $giris);
+    $r->post('/api/asistan/{id}/olustur', [AsistanApiDenetleyici::class, 'notOlustur'], $giris);
+    $r->post('/api/notlar/{id}/sablon-taslagi', [NotApiDenetleyici::class, 'sablonTaslagi'], $giris);
     $r->get('/api/notlar', [NotApiDenetleyici::class, 'listele'], $giris);
     $r->post('/api/notlar', [NotApiDenetleyici::class, 'olustur'], $giris);
     $r->get('/api/notlar/{id}', [NotApiDenetleyici::class, 'getir'], $giris);

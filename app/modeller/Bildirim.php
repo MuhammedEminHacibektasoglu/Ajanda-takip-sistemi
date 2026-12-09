@@ -7,11 +7,11 @@ class Bildirim
     public const LISTE_SINIRI = 30;
 
     /** Bildirim ekler ($zaman: UTC 'Y-m-d H:i:s'; verilmezse şimdi). Yeni bildirimin id'sini verir. */
-    public static function olustur(int $kullaniciId, string $tur, string $mesaj, ?int $notId = null, ?string $zaman = null): int
+    public static function olustur(int $kullaniciId, string $tur, string $mesaj, ?int $notId = null, ?string $zaman = null, ?int $sablonId = null): int
     {
         $pdo = Veritabani::baglan();
-        $pdo->prepare('INSERT INTO bildirimler (kullanici_id, tur, mesaj, not_id, olusturma) VALUES (?, ?, ?, ?, ?)')
-            ->execute([$kullaniciId, $tur, mb_substr($mesaj, 0, 255), $notId, $zaman ?? gmdate('Y-m-d H:i:s')]);
+        $pdo->prepare('INSERT INTO bildirimler (kullanici_id, tur, mesaj, not_id, sablon_id, olusturma) VALUES (?, ?, ?, ?, ?, ?)')
+            ->execute([$kullaniciId, $tur, mb_substr($mesaj, 0, 255), $notId, $sablonId, $zaman ?? gmdate('Y-m-d H:i:s')]);
         return (int) $pdo->lastInsertId();
     }
 
@@ -61,6 +61,13 @@ class Bildirim
         $s = $pdo->prepare('SELECT 1 FROM bildirimler WHERE id = ? AND kullanici_id = ?');
         $s->execute([$id, $kullaniciId]);
         return (bool) $s->fetchColumn();
+    }
+
+    /** Şablonun okunmamış periyodik soru bildirimlerini okundu yapar (soru cevaplanınca, atlanınca ya da yenisi gelince). */
+    public static function sablonunSorulariniOkunduYap(int $kullaniciId, int $sablonId): void
+    {
+        Veritabani::baglan()->prepare("UPDATE bildirimler SET okundu = 1 WHERE kullanici_id = ? AND sablon_id = ? AND tur = 'periyodik_soru' AND okundu = 0")
+            ->execute([$kullaniciId, $sablonId]);
     }
 
     public static function hepsiniOkunduYap(int $kullaniciId): void

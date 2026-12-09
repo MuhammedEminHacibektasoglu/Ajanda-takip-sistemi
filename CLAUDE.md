@@ -89,6 +89,7 @@ Her kullanıcı verisi sorgusu **`kullanici_id` ile süzülür** (başkasının 
 - **Listeler/bölümler (Aşama 4):** `GET /api/listeler` → `[{id, ad, renk, ikon, gorunum, sistem, acik_sayi, bolumler:[{id, ad, liste_id}]}]` · `POST /api/listeler {ad, renk?, ikon?}` · `POST /api/listeler/{id}` · `…/{id}/sil` → `{tasinan, hedef_liste_id, hedef_bolum_id}` (sistem listesi 409) · `…/{id}/gorunum {gorunum}` · `POST /api/listeler/{id}/bolumler {ad}` · `POST /api/bolumler/{id} {ad}` · `…/{id}/sil {hedef_bolum_id}` (not varsa hedef zorunlu, son bölüm 409) · `POST /api/notlar/{id}/tasi {bolum_id, liste_id?, sira?}` (`sira` hedef bölümdeki açık notlar arasında 0 tabanlı, yoksa sona) · `POST /api/notlar/{id}/kalici-sil` (yalnızca çöpteki).
   Renkler `adacayi|kraft|hardal|zeytin|mavi|gul`; ikonlar `notlar|ev|kitap|is|alisveris|kalp|hedef|bayrak|okul|gezi`. Sistem "Notlar"ın yalnızca adı sabit. Liste silinince çöptekiler dahil tüm notları "Notlar"ın ilk bölümüne taşınır.
 - Sayfalar: `/notlar`, `/notlar/{id}?gorunum=&not=`, `/notlar/tamamlananlar`, `/notlar/cop` (menüde listelerin altında; yönetici onayı bekliyor). Zaman çizelgesi bugünden en çok ±1100 gün genişler. Bir listede en çok 5000 not (sayfalama yok). Geliştirme verisi: `php veritabani/gelistirme-tohum.php` (yalnızca CLI + geliştirme; şifre `tohum-sifre-1`).
+- **Takvim (Aşama 5):** `GET /api/takvim?baslangic=Y-m-d&bitis=Y-m-d&listeler=1,2` → öğeler `{id, baslik, liste_id, liste_ad, liste_renk, onemli, tamamlandi, eklenti_id, tarih, saat, bitis_tarih, bitis_saat}` (kullanıcı saat diliminde; saatsiz `saat:null`); aralık ≤400 gün, ≤5000 not; `listeler` yoksa hepsi, boşsa hiçbiri. Sayfa açılınca JS API'den alır; ‹ › `pushState/popstate` ile yenilemeden. Gece yarısını aşan <24 sa saatli not Gün/Hafta'da iki güne bölünür; ≥24 sa saatli not "Gün boyu"nda. Hızlı ekleme kutusunda isteğe bağlı saat (bitiş +1 sa). Sürükleme pointer olaylarıyla (yalnızca fare; 15 dk adım), düğme karşılığı paneldeki tarih alanı. Liste süzgeci `localStorage` `takvim-gizli-listeler`. Kısayollar t/g/h/a/y.
 - Hostingte `upload_max_filesize ≥ 5M`, `post_max_size ≥ 6M`.
 
 ## 6. Güvenlik kuralları (her kodda)
@@ -131,7 +132,7 @@ Masaüstü: sol menü 208px; 720px altında üst çubuk + soldan çekmece menü.
 | 2 | [x] Hesap (`4f88e7a`; PHPMailer 7.5.0) | Kayıt, giriş/çıkış, e-posta doğrulama, şifre sıfırlama (PHPMailer, yerelde e-posta günlüğe), yasal sayfalar, hız sınırı | Uçtan uca kayıt→doğrula→giriş→sıfırla çalışır |
 | 3 | [x] Not çekirdeği (`ba2f653`) | Not + eklenti modeli ve API'si, eklenti türleri (Ayarlar'daki bölüm dahil), **Yeni Not** sayfası, ayrıntı paneli, dosya yükleme | Not oluştur, eklenti ekle/düzenle, ana tarih seç |
 | 4 | [x] Notlar (`c369ccc`..`f0a2808`; gerçek fare sürüklemesi elle denenmeli) | Listeler + bölümler, Liste / Kanban / Zaman çizelgesi görünümleri, hızlı ekleme, taşıma, tamamlama, çöp | Üç görünüm aynı veriyi gösterir, yenileyince kalıcı |
-| 5 | [ ] Takvim | Gün/Hafta/Ay/Yıl, mini ay, hızlı ekleme, çok günlük | — |
+| 5 | [x] Takvim (`90ca104`, `3719ef0`; dokunmatik elle denenmeli) | Gün/Hafta/Ay/Yıl, mini ay, hızlı ekleme, çok günlük | — |
 | 6 | [ ] Gelen Kutusu + bildirim | Ajanda düzeni (Gün/Hafta), önemli kuralı, zil, tarayıcı bildirimi, hatırlatıcılar, e-posta özeti cron'u, bildirim ayarları | Cron yerelde elle çalıştırılınca doğru e-postalar günlüğe düşer |
 | 7 | [ ] Asistan | Şablon CRUD, not şablonu akışı, periyodik sorular (cron) → not | Ödev şablonu ile not oluşur; periyodik soru Gelen Kutusu'na düşer |
 | 8 | [ ] Ara + Ayarlar | Arama sayfası; Ayarlar'ın kalanı (profil, e-posta/şifre değiştir, hesabı sil) | — |
@@ -164,6 +165,7 @@ Veritabanı: yerelde MariaDB; `mariadb -u … ajanda < veritabani/sema.sql && �
 - Yükleme sınırları (varsayım, hostinge göre onaylanacak): bağsız en çok 20 dosya / 50 MB, kullanıcı toplamı 200 MB (`config` → `yukleme`).
 - Panelde id'si henüz olmayan taslak eklentinin değeri sayfa kapanırken (`pagehide`) kaybolabilir.
 - Bağlanmadan bırakılan yüklemeler yetim kalır (temizlik cron'u). Girişsiz API POST'u 401 yerine 419 alır (csrf girişten önce). Seçim türünden kaldırılan seçenek eski notlarda kalır.
+- **Aşama 4 incelemesinden bekleyen düzeltmeler** (Aşama 5 bitince yapılacak): 5000 not sınırı yazmada da uygulansın (422) + "ilk 5000 gösteriliyor" uyarısı; zaman çizelgesi `bas/bit` ±1100 güne sıkıştırılsın; `tasi` yanıtı etkilenen `{id, sira}` döndürsün, istemci yerinde güncellesin; sayfa içi değişiklikler açık paneli güncellesin (`panel.guncelle(not)`); `sonrakiBildirim` her sayfada tüketilsin; `Veritabani::islem` 1020/1213'te bir kez yeniden denesin (MariaDB ≥11.6 snapshot isolation); hızlı eklemede çift gönderim engellensin.
 - Aşama 11'de bakılacak: doğrulanmamış hesabın önceden ele geçirilmesi (doğrulamada oturum/şifre sıfırlama), oturum dosyası temizliği (cron), doğrulamada jeton tüketme + işaretleme aynı transaction'da.
 - Yasal metinlerdeki ad/iletişim `config.php` → `yasal` bölümünden doldurulmalı.
 

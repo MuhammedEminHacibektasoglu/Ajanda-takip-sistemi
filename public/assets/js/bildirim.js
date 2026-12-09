@@ -31,7 +31,10 @@
     var acik = false;
     var YOKLAMA_MS = 60000;
 
-    function adres(b) { return b.not_id && b.liste_id ? '/notlar/' + b.liste_id + '?not=' + b.not_id : null; }
+    function adres(b) {
+        if (b.tur === 'periyodik_soru') return '/gelen-kutusu'; // bekleyen soru kartı Gelen Kutusu'nda
+        return b.not_id && b.liste_id ? '/notlar/' + b.liste_id + '?not=' + b.not_id : null;
+    }
 
     /** "az önce", "5 dk önce", "3 sa önce", "dün", "9 Ara". */
     function goreli(iso) {

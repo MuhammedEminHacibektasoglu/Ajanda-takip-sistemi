@@ -35,6 +35,7 @@
             var olusturma = document.getElementById('np-olusturma');
             var ekleDugme = document.getElementById('np-eklenti-ekle');
             var copeDugme = document.getElementById('np-cope-at');
+            var sablonDugme = document.getElementById('np-sablon-yap');   // asistan şablon düzenleyicisini bu notun taslağıyla açar
             var bildirim = document.getElementById('np-bildirim');
             var hatKutular = Array.prototype.slice.call(document.querySelectorAll('#np-hatirlatici input'));
             var hatYardim = document.getElementById('np-hatirlatici-yardim');
@@ -167,6 +168,7 @@
                 tamamlandi.checked = not.tamamlandi;
                 onemli.setAttribute('aria-pressed', not.onemli ? 'true' : 'false');
                 olusturma.textContent = not.olusturma_gosterim;
+                sablonDugme.href = '/asistan/sablon/yeni?not=' + not.id;
                 secicileriDoldur();
                 eklentiler.temizle();
                 not.eklentiler.forEach(function (e) { eklentiler.ekle(turDe(e), e.deger, e.id, e.ana_tarih).notId = not.id; });

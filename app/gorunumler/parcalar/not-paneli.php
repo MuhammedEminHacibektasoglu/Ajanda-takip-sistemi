@@ -47,7 +47,10 @@
             </section>
 
             <p class="soluk np__olusturma">Oluşturulma: <span id="np-olusturma"></span></p>
-            <button type="button" id="np-cope-at" class="dugme dugme--tehlike"><?= ikon('cop', 18) ?><span>Çöpe at</span></button>
+            <div class="np__eylemler">
+                <a class="dugme dugme--ikincil" id="np-sablon-yap" href="/asistan/sablon/yeni">Bu notu şablon yap</a>
+                <button type="button" id="np-cope-at" class="dugme dugme--tehlike"><?= ikon('cop', 18) ?><span>Çöpe at</span></button>
+            </div>
         </div>
     </div>
     <div id="np-bildirim" class="np__bildirim" role="status" aria-live="polite"></div>

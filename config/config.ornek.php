@@ -4,10 +4,14 @@
 
 return [
     'uygulama' => [
-        'ad'      => 'Günlük Ajanda',
+        'ad'      => 'Günlük Ajanda',   // tanıtım sayfasında marka adı (boşsa "Ajanda")
         'url'     => 'http://localhost:8000',
         'ortam'   => 'gelistirme',   // 'gelistirme' | 'uretim' (üretimde hata ayrıntısı gösterilmez)
         'anahtar' => 'BURAYA-UZUN-RASTGELE-BIR-DIZE-YAZIN',
+        // Herkese açık GitHub deposu, ör. 'https://github.com/sahip/depo'. Boşsa tanıtım sayfasında GitHub kartı ve bağlantıları görünmez.
+        // Yıldız sayısı sunucuda API'den çekilir, depo/onbellek/github.json'da 1 saat tutulur.
+        'github'  => '',
+        // 'github_api' => 'https://api.github.com',  // yalnızca sınama için taban adres (varsayılan bu)
     ],
     'veritabani' => [
         'sunucu'  => '127.0.0.1',

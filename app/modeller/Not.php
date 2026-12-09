@@ -5,6 +5,7 @@
 class Not
 {
     public const BASLIK_EN_COK = 120;
+    private const LISTE_SINIRI = 5000; // tek sayfaya yüklenen en çok not
 
     /**
      * Notu ve eklentilerini tek transaction'da oluşturur.
@@ -74,8 +75,9 @@ class Not
     }
 
     /**
-     * Notları listeler (eklentileriyle). Aşama 4 genişletir.
+     * Notları listeler (eklentileriyle).
      * @param bool $copte true: yalnızca çöptekiler (en son atılan üstte); false: yalnızca çöpte olmayanlar
+     * Sıra: bölüm içinde açık notlar `sira` ile, tamamlananlar sonda ve tamamlanma sırasıyla.
      */
     public static function listele(int $kullaniciId, string $tz, ?int $listeId = null, ?int $bolumId = null, bool $copte = false): array
     {
@@ -89,9 +91,16 @@ class Not
             $kosul .= ' AND n.bolum_id = ?';
             $degerler[] = $bolumId;
         }
-        // Sıralama bölüm içinde: tamamlananlar sonda
-        $sira = $copte ? 'n.silindi_at DESC, n.id DESC' : 'n.liste_id, n.bolum_id, n.tamamlandi_at IS NOT NULL, n.sira, n.id';
-        return self::sorgula($kullaniciId, $tz, $kosul, $degerler, $sira, 1000);
+        $sira = $copte
+            ? 'n.silindi_at DESC, n.id DESC'
+            : 'n.liste_id, n.bolum_id, n.tamamlandi_at IS NOT NULL, IF(n.tamamlandi_at IS NULL, n.sira, 0), n.tamamlandi_at, n.id';
+        return self::sorgula($kullaniciId, $tz, $kosul, $degerler, $sira, self::LISTE_SINIRI);
+    }
+
+    /** Tüm listelerdeki tamamlanmış, çöpte olmayan notlar (en son tamamlanan üstte). */
+    public static function tamamlananlar(int $kullaniciId, string $tz): array
+    {
+        return self::sorgula($kullaniciId, $tz, 'n.silindi_at IS NULL AND n.tamamlandi_at IS NOT NULL', [], 'n.tamamlandi_at DESC, n.id DESC', self::LISTE_SINIRI);
     }
 
     private static function sorgula(int $kullaniciId, string $tz, string $kosul, array $degerler, string $sira, int $sinir): array
@@ -196,6 +205,97 @@ class Not
     {
         Veritabani::baglan()->prepare('UPDATE notlar SET silindi_at = NULL WHERE id = ? AND kullanici_id = ?')->execute([$id, $kullaniciId]);
         return self::bul($id, $kullaniciId) !== null;
+    }
+
+    /**
+     * Notu başka bir bölüme (aynı ya da başka listede) taşır. $sira: hedef bölümdeki AÇIK notlar arasında
+     * (kendisi hariç) 0 tabanlı konum; verilmezse sona. Hedefteki açık notların sırası 1..n olarak yeniden yazılır.
+     * Tamamlanmış not hedefin sonuna gider (tamamlananlar zaten sonda sıralanır). Çöpteki not taşınmaz (409).
+     * Not ya da bölüm kullanıcının değilse null/DogrulamaHatasi (bölüm: 422 alanlar.bolum_id).
+     */
+    public static function tasi(int $id, int $kullaniciId, string $tz, array $girdi): ?array
+    {
+        $var = Veritabani::islem(function () use ($id, $kullaniciId, $girdi): bool {
+            $pdo = Veritabani::baglan();
+            $s = $pdo->prepare('SELECT * FROM notlar WHERE id = ? AND kullanici_id = ? FOR UPDATE');
+            $s->execute([$id, $kullaniciId]);
+            $mevcut = $s->fetch();
+            if ($mevcut === false) {
+                return false;
+            }
+            if ($mevcut['silindi_at'] !== null) {
+                throw new DogrulamaHatasi('Çöpteki not taşınamaz. Önce geri alın.', [], 409);
+            }
+            if (!array_key_exists('bolum_id', $girdi)) {
+                throw new DogrulamaHatasi('Hedef bölümü seçin.', ['bolum_id' => 'Hedef bölümü seçin.']);
+            }
+            $sira = $girdi['sira'] ?? null;
+            if ($sira !== null && (!is_int($sira) || $sira < 0)) {
+                throw new DogrulamaHatasi('Sıra 0 ya da daha büyük bir tam sayı olmalı.', ['sira' => 'Geçersiz sıra.']);
+            }
+            // Başkasının (ya da olmayan) liste/bölümüne taşıma 404 verir; kendi listesiyle uyuşmayan bölüm 422
+            $bolumListesi = is_int($girdi['bolum_id']) ? Liste::bolumunListesi($kullaniciId, $girdi['bolum_id']) : 0;
+            $istenenListe = $girdi['liste_id'] ?? null;
+            if ($bolumListesi === 0 || ($istenenListe !== null && (!is_int($istenenListe) || !Liste::kullanicininMi($istenenListe, $kullaniciId)))) {
+                throw new DogrulamaHatasi('Liste ya da bölüm bulunamadı.', [], 404);
+            }
+            [$listeId, $bolumId] = self::yeriBelirle($kullaniciId, $istenenListe, $girdi['bolum_id'], null);
+
+            if ($mevcut['tamamlandi_at'] !== null) {
+                $konumlar = [[$id, self::sonSira($bolumId)]];
+            } else {
+                $d = $pdo->prepare(
+                    'SELECT id FROM notlar WHERE bolum_id = ? AND id <> ? AND silindi_at IS NULL AND tamamlandi_at IS NULL
+                     ORDER BY sira, id FOR UPDATE'
+                );
+                $d->execute([$bolumId, $id]);
+                $idler = array_map('intval', $d->fetchAll(PDO::FETCH_COLUMN));
+                array_splice($idler, $sira === null ? count($idler) : min($sira, count($idler)), 0, [$id]);
+                $konumlar = [];
+                foreach ($idler as $i => $notId) {
+                    $konumlar[] = [$notId, $i + 1];
+                }
+            }
+            $g = $pdo->prepare('UPDATE notlar SET sira = ? WHERE id = ? AND kullanici_id = ?');
+            foreach ($konumlar as [$notId, $yeniSira]) {
+                $g->execute([$yeniSira, $notId, $kullaniciId]);
+            }
+            $pdo->prepare('UPDATE notlar SET liste_id = ?, bolum_id = ? WHERE id = ? AND kullanici_id = ?')
+                ->execute([$listeId, $bolumId, $id, $kullaniciId]);
+            return true;
+        });
+        return $var ? self::nesne($id, $kullaniciId, $tz) : null;
+    }
+
+    /**
+     * Çöpteki notu kalıcı siler: eklentileri (CASCADE) ve yüklenen dosyaları (satır + depo dosyası) gider.
+     * Çöpte olmayan not silinmez (409). Not kullanıcının değilse false.
+     */
+    public static function kaliciSil(int $id, int $kullaniciId): bool
+    {
+        $dosyalar = Veritabani::islem(function () use ($id, $kullaniciId): ?array {
+            $pdo = Veritabani::baglan();
+            $s = $pdo->prepare('SELECT silindi_at FROM notlar WHERE id = ? AND kullanici_id = ? FOR UPDATE');
+            $s->execute([$id, $kullaniciId]);
+            $not = $s->fetch();
+            if ($not === false) {
+                return null;
+            }
+            if ($not['silindi_at'] === null) {
+                throw new DogrulamaHatasi('Yalnızca çöpteki not kalıcı olarak silinebilir.', [], 409);
+            }
+            $e = $pdo->prepare('SELECT id FROM not_eklentileri WHERE not_id = ? AND kullanici_id = ?');
+            $e->execute([$id, $kullaniciId]);
+            // Yükleme satırları eklenti silinmeden ÖNCE gider (eklenti silinince bağ NULL olur, dosya sahipsiz kalırdı)
+            $adlar = Yukleme::eklentilerinSatirlariniSil(array_map('intval', $e->fetchAll(PDO::FETCH_COLUMN)));
+            $pdo->prepare('DELETE FROM notlar WHERE id = ? AND kullanici_id = ?')->execute([$id, $kullaniciId]);
+            return $adlar;
+        });
+        if ($dosyalar === null) {
+            return false;
+        }
+        Yukleme::dosyalariSil($dosyalar); // transaction bittikten sonra: geri alınırsa dosya yerinde kalır
+        return true;
     }
 
     // ------------------------------------------------------------------

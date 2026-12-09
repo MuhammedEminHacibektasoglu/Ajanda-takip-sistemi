@@ -377,6 +377,7 @@
         Ajanda.api('/api/eklentiler/' + n.eklenti_id, { yontem: 'POST', govde: { deger: deger } }).then(function (y) {
             if (!y.tamam) { bildir('Taşınamadı: ' + y.hata, true); return; }
             var yeni = notuOgeye(y.veri.not);
+            panel.guncelle(y.veri.not); // açık ayrıntı paneli yeni tarihi göstersin
             ogeYaz(n.id, yeni);
             ciz();
             O.odakGeri(govde, ['not-' + n.id]);

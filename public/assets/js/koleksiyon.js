@@ -94,6 +94,7 @@
         var siradaki = komsu(n.id, 'baslik');
         Ajanda.api('/api/notlar/' + n.id, { yontem: 'POST', govde: { tamamlandi: false } }).then(function (y) {
             if (!y.tamam) { bildir('Kaydedilemedi: ' + y.hata, true); ciz(); return; }
+            if (panel) panel.guncelle(y.veri);
             cikar(n, y.veri, '“' + y.veri.baslik + '” yeniden açıldı, ' + yerMetni(y.veri) + ' yerine döndü.', siradaki);
         });
     }

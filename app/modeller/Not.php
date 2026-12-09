@@ -5,7 +5,7 @@
 class Not
 {
     public const BASLIK_EN_COK = 120;
-    private const LISTE_SINIRI = 5000; // tek sayfaya yüklenen en çok not
+    public const LISTE_SINIRI = 5000; // bir listedeki en çok not (açık + tamamlanmış + çöp) ve tek sayfaya yüklenen en çok not
 
     /**
      * Notu ve eklentilerini tek transaction'da oluşturur.
@@ -43,6 +43,7 @@ class Not
 
         $notId = Veritabani::islem(function () use ($kullaniciId, $baslik, $listeId, $bolumId, $girdi, $hazirlar): int {
             $pdo = Veritabani::baglan();
+            self::listeDoluysaReddet($kullaniciId, $listeId);
             $pdo->prepare('INSERT INTO notlar (kullanici_id, baslik, liste_id, bolum_id, onemli, sira) VALUES (?, ?, ?, ?, ?, ?)')
                 ->execute([$kullaniciId, $baslik, $listeId, $bolumId, self::mantiksal($girdi['onemli'] ?? false) ? 1 : 0, self::sonSira($bolumId)]);
             $id = (int) $pdo->lastInsertId();
@@ -78,8 +79,9 @@ class Not
      * Notları listeler (eklentileriyle).
      * @param bool $copte true: yalnızca çöptekiler (en son atılan üstte); false: yalnızca çöpte olmayanlar
      * Sıra: bölüm içinde açık notlar `sira` ile, tamamlananlar sonda ve tamamlanma sırasıyla.
+     * $kirpildi: sonuç LISTE_SINIRI'nda kesildiyse true olur (sayfa uyarı gösterir).
      */
-    public static function listele(int $kullaniciId, string $tz, ?int $listeId = null, ?int $bolumId = null, bool $copte = false): array
+    public static function listele(int $kullaniciId, string $tz, ?int $listeId = null, ?int $bolumId = null, bool $copte = false, ?bool &$kirpildi = null): array
     {
         $kosul = $copte ? 'n.silindi_at IS NOT NULL' : 'n.silindi_at IS NULL';
         $degerler = [];
@@ -94,25 +96,27 @@ class Not
         $sira = $copte
             ? 'n.silindi_at DESC, n.id DESC'
             : 'n.liste_id, n.bolum_id, n.tamamlandi_at IS NOT NULL, IF(n.tamamlandi_at IS NULL, n.sira, 0), n.tamamlandi_at, n.id';
-        return self::sorgula($kullaniciId, $tz, $kosul, $degerler, $sira, self::LISTE_SINIRI);
+        return self::sorgula($kullaniciId, $tz, $kosul, $degerler, $sira, self::LISTE_SINIRI, $kirpildi);
     }
 
     /** Tüm listelerdeki tamamlanmış, çöpte olmayan notlar (en son tamamlanan üstte). */
-    public static function tamamlananlar(int $kullaniciId, string $tz): array
+    public static function tamamlananlar(int $kullaniciId, string $tz, ?bool &$kirpildi = null): array
     {
-        return self::sorgula($kullaniciId, $tz, 'n.silindi_at IS NULL AND n.tamamlandi_at IS NOT NULL', [], 'n.tamamlandi_at DESC, n.id DESC', self::LISTE_SINIRI);
+        return self::sorgula($kullaniciId, $tz, 'n.silindi_at IS NULL AND n.tamamlandi_at IS NOT NULL', [], 'n.tamamlandi_at DESC, n.id DESC', self::LISTE_SINIRI, $kirpildi);
     }
 
-    private static function sorgula(int $kullaniciId, string $tz, string $kosul, array $degerler, string $sira, int $sinir): array
+    private static function sorgula(int $kullaniciId, string $tz, string $kosul, array $degerler, string $sira, int $sinir, ?bool &$kirpildi = null): array
     {
         // $kosul ve $sira bu sınıfın içinden gelen sabit parçalardır; kullanıcı girdisi yalnızca ? ile bağlanır
         $s = Veritabani::baglan()->prepare(
             "SELECT n.*, l.ad AS liste_ad, b.ad AS bolum_ad FROM notlar n
              JOIN listeler l ON l.id = n.liste_id JOIN bolumler b ON b.id = n.bolum_id
-             WHERE n.kullanici_id = ? AND $kosul ORDER BY $sira LIMIT $sinir"
+             WHERE n.kullanici_id = ? AND $kosul ORDER BY $sira LIMIT " . ($sinir + 1) // bir fazla okunur: sınırı aşıp aşmadığı anlaşılsın
         );
         $s->execute(array_merge([$kullaniciId], $degerler));
         $satirlar = $s->fetchAll();
+        $kirpildi = count($satirlar) > $sinir;
+        $satirlar = array_slice($satirlar, 0, $sinir);
         $eklentiler = NotEklentisi::notlarIcin(array_map('intval', array_column($satirlar, 'id')), $kullaniciId, $tz);
         return array_map(fn(array $n) => self::apiNesnesi($n, $eklentiler[(int) $n['id']] ?? [], $tz), $satirlar);
     }
@@ -164,6 +168,9 @@ class Not
             if (array_key_exists('liste_id', $girdi) || array_key_exists('bolum_id', $girdi)) {
                 [$listeId, $bolumId] = self::yeriBelirle($kullaniciId, $girdi['liste_id'] ?? null, $girdi['bolum_id'] ?? null, $mevcut);
                 if ($bolumId !== (int) $mevcut['bolum_id']) {
+                    if ($listeId !== (int) $mevcut['liste_id']) {
+                        self::listeDoluysaReddet($kullaniciId, $listeId);
+                    }
                     array_push($set, 'liste_id = ?', 'bolum_id = ?', 'sira = ?'); // bölüme değişince sona gider
                     array_push($deger, $listeId, $bolumId, self::sonSira($bolumId));
                 }
@@ -212,10 +219,13 @@ class Not
      * (kendisi hariç) 0 tabanlı konum; verilmezse sona. Hedefteki açık notların sırası 1..n olarak yeniden yazılır.
      * Tamamlanmış not hedefin sonuna gider (tamamlananlar zaten sonda sıralanır). Çöpteki not taşınmaz (409).
      * Not ya da bölüm kullanıcının değilse null/DogrulamaHatasi (bölüm: 422 alanlar.bolum_id).
+     * Başka listeye taşırken hedef liste doluysa 422. Yanıt, not nesnesine ek olarak `etkilenen` taşır:
+     * [{bolum_id, notlar: [{id, sira}]}] = sırası yeniden yazılan notlar (istemci yerinde günceller).
      */
     public static function tasi(int $id, int $kullaniciId, string $tz, array $girdi): ?array
     {
-        $var = Veritabani::islem(function () use ($id, $kullaniciId, $girdi): bool {
+        $etkilenen = null;
+        $var = Veritabani::islem(function () use ($id, $kullaniciId, $girdi, &$etkilenen): bool {
             $pdo = Veritabani::baglan();
             $s = $pdo->prepare('SELECT * FROM notlar WHERE id = ? AND kullanici_id = ? FOR UPDATE');
             $s->execute([$id, $kullaniciId]);
@@ -240,6 +250,9 @@ class Not
                 throw new DogrulamaHatasi('Liste ya da bölüm bulunamadı.', [], 404);
             }
             [$listeId, $bolumId] = self::yeriBelirle($kullaniciId, $istenenListe, $girdi['bolum_id'], null);
+            if ($listeId !== (int) $mevcut['liste_id']) {
+                self::listeDoluysaReddet($kullaniciId, $listeId);
+            }
 
             if ($mevcut['tamamlandi_at'] !== null) {
                 $konumlar = [[$id, self::sonSira($bolumId)]];
@@ -262,9 +275,15 @@ class Not
             }
             $pdo->prepare('UPDATE notlar SET liste_id = ?, bolum_id = ? WHERE id = ? AND kullanici_id = ?')
                 ->execute([$listeId, $bolumId, $id, $kullaniciId]);
+            $etkilenen = [['bolum_id' => $bolumId, 'notlar' => array_map(fn(array $k) => ['id' => $k[0], 'sira' => $k[1]], $konumlar)]];
             return true;
         });
-        return $var ? self::nesne($id, $kullaniciId, $tz) : null;
+        if (!$var) {
+            return null;
+        }
+        $nesne = self::nesne($id, $kullaniciId, $tz);
+        $nesne['etkilenen'] = $etkilenen;
+        return $nesne;
     }
 
     /**
@@ -353,6 +372,17 @@ class Not
             throw new DogrulamaHatasi('Liste bulunamadı.', ['liste_id' => 'Liste bulunamadı.']);
         }
         return [$listeId, $ilk];
+    }
+
+    /** Listede (açık + tamamlanmış + çöp) LISTE_SINIRI not varsa 422 verir; sayfa o kadarını yükleyebilir. */
+    private static function listeDoluysaReddet(int $kullaniciId, int $listeId): void
+    {
+        $s = Veritabani::baglan()->prepare('SELECT COUNT(*) FROM notlar WHERE kullanici_id = ? AND liste_id = ?');
+        $s->execute([$kullaniciId, $listeId]);
+        if ((int) $s->fetchColumn() >= self::LISTE_SINIRI) {
+            $m = 'Bu liste dolu (en çok ' . self::LISTE_SINIRI . ' not).';
+            throw new DogrulamaHatasi($m, ['liste_id' => $m], 422);
+        }
     }
 
     private static function sonSira(int $bolumId): int

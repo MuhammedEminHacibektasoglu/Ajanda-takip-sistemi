@@ -5,6 +5,7 @@ class Veritabani
 {
     private static ?PDO $baglanti = null;
     private static int $kayitNoktasi = 0;
+    private const YENIDEN_DENENIR = [1020, 1213];
 
     public static function baglan(): PDO
     {
@@ -31,6 +32,7 @@ class Veritabani
      * Verilen işi tek transaction içinde çalıştırır: hata olursa hepsi geri alınır.
      * İç içe çağrıda SAVEPOINT kullanılır: iç iş hata verirse yalnızca kendi değişiklikleri geri alınır
      * (hata yukarı fırlatılır; dış iş yakalarsa kalan işini sürdürebilir, yakalamazsa tamamı geri alınır).
+     * En dış işlem 1020/1213 hatasında bir kez yeniden denenir ($is bu yüzden tekrar çalışabilir olmalı).
      */
     public static function islem(callable $is)
     {
@@ -53,16 +55,25 @@ class Veritabani
                 throw $hata;
             }
         }
-        $pdo->beginTransaction();
-        try {
-            $sonuc = $is();
-            $pdo->commit();
-            return $sonuc;
-        } catch (Throwable $hata) {
-            if ($pdo->inTransaction()) {
-                $pdo->rollBack();
+        // En dış işlem: 1020 (kayıt okunduktan sonra değişti; MariaDB anlık görüntü yalıtımı) ve 1213 (kilitlenme)
+        // transaction geri alındığı için güvenle bir kez yeniden denenir. İç savepoint'lerde yeniden deneme yapılmaz.
+        for ($deneme = 1; ; $deneme++) {
+            $pdo->beginTransaction();
+            try {
+                $sonuc = $is();
+                $pdo->commit();
+                return $sonuc;
+            } catch (Throwable $hata) {
+                if ($pdo->inTransaction()) {
+                    $pdo->rollBack();
+                }
+                $kod = $hata instanceof PDOException ? (int) ($hata->errorInfo[1] ?? 0) : 0;
+                if ($deneme < 2 && in_array($kod, self::YENIDEN_DENENIR, true)) {
+                    Gunluk::yaz('uyari', 'Veritabanı çakışması, işlem yeniden deneniyor (' . $kod . ').');
+                    continue;
+                }
+                throw $hata;
             }
-            throw $hata;
         }
     }
 }

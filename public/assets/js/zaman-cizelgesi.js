@@ -39,7 +39,14 @@
                     var a = O.aralik(n);
                     if (!a) { tarihsiz++; return; }
                     if (a.bit < bugunNo - EN_UZAK || a.bas > bugunNo + EN_UZAK) { uzak++; return; }
-                    tarihli.push({ not: n, a: a });
+                    // Çok uzağa uzanan tarih aralığı çizelgeyi şişirmesin: uçlar bugün ± EN_UZAK'a sıkıştırılır
+                    var kes = {};
+                    for (var k in a) kes[k] = a[k];
+                    kes.bas = Math.max(a.bas, bugunNo - EN_UZAK);
+                    kes.bit = Math.min(a.bit, bugunNo + EN_UZAK);
+                    kes.solKesik = a.bas < kes.bas;
+                    kes.sagKesik = a.bit > kes.bit;
+                    tarihli.push({ not: n, a: kes });
                 });
                 var bas = bugunNo - GERI;
                 var bit = bugunNo + ILERI;
@@ -98,11 +105,12 @@
 
                 sirali.forEach(function (t) {
                     var n = t.not;
-                    var ad = n.baslik + (t.a.tam ? ', ' + t.a.tam : '') + (n.tamamlandi ? ', tamamlandı' : '');
+                    var ad = n.baslik + (t.a.tam ? ', ' + t.a.tam : '') + (n.tamamlandi ? ', tamamlandı' : '')
+                        + (t.a.solKesik ? ', çizelgeden önce başlıyor, devam ediyor' : '') + (t.a.sagKesik ? ', çizelgenin ötesinde devam ediyor' : '');
                     var cubuk = el('button', { type: 'button', 'class': 'zc__cubuk' + (n.tamamlandi ? ' zc__cubuk--bitti' : ''),
                         'data-odak': 'not-' + n.id + '-baslik', 'aria-label': ad, title: ad },
                         yakinlik === 'gun' && t.a.saat ? el('span', { 'class': 'zc__cubuk-saat' }, t.a.saat) : null,
-                        el('span', { 'class': 'zc__cubuk-metin' }, n.baslik));
+                        el('span', { 'class': 'zc__cubuk-metin' }, (t.a.solKesik ? '← devam ediyor · ' : '') + n.baslik + (t.a.sagKesik ? ' · devam ediyor →' : '')));
                     cubuk.style.setProperty('--bas', String(t.a.bas - bas));
                     cubuk.style.setProperty('--uz', String(t.a.bit - t.a.bas + 1));
                     cubuk.style.setProperty('--satir', String(t.satir));
@@ -198,14 +206,20 @@
                 var pencere = Ajanda.pencere('Tarihli not ekle', form);
                 baslik.focus();
                 iptal.addEventListener('click', function () { pencere.close(); });
+                var gonderiliyor = false; // istek sürerken ikinci gönderim yok sayılır
                 form.addEventListener('submit', function (o) {
                     o.preventDefault();
+                    if (gonderiliyor) return;
                     hata.hidden = true;
                     if (!baslik.value.trim()) { hata.textContent = 'Başlık boş olamaz.'; hata.hidden = false; baslik.focus(); return; }
                     if (!/^\d{4}-\d{2}-\d{2}$/.test(gun.value)) { hata.textContent = 'Bir tarih seçin.'; hata.hidden = false; gun.focus(); return; }
+                    gonderiliyor = true;
                     ekle.disabled = true;
+                    form.setAttribute('aria-busy', 'true');
                     sec.ekle(baslik.value.trim(), gun.value).then(function (y) {
+                        gonderiliyor = false;
                         ekle.disabled = false;
+                        form.removeAttribute('aria-busy');
                         if (y.tamam) {
                             pencere.close();
                             // Yeniden çizilen çizelgede yeni notun çubuğuna odaklan (tetikleyici düğme yeniden çizimde gitti)
@@ -214,6 +228,7 @@
                         }
                         hata.textContent = (y.alanlar && (y.alanlar.baslik || y.alanlar['eklentiler.0'])) || y.hata;
                         hata.hidden = false;
+                        baslik.focus();
                     });
                 });
             }

@@ -90,17 +90,23 @@
         var kapat = ac(kutu, sec.ankraj, sec.tetikleyici, baslik);
 
         iptal.addEventListener('click', function () { kapat(true); });
+        var gonderiliyor = false; // istek sürerken ikinci gönderim (çift Enter/tık) yok sayılır
         form.addEventListener('submit', function (o) {
             o.preventDefault();
+            if (gonderiliyor) return;
             hata.hidden = true;
             baslik.removeAttribute('aria-invalid');
             if (!baslik.value.trim()) {
                 hata.textContent = 'Başlık boş olamaz.'; hata.hidden = false; baslik.setAttribute('aria-invalid', 'true'); baslik.focus(); return;
             }
+            gonderiliyor = true;
             ekle.disabled = true;
+            form.setAttribute('aria-busy', 'true');
             sonListe = Number(liste.value);
             sec.ekle(baslik.value.trim(), Number(liste.value), saat.value || null).then(function (y) {
+                gonderiliyor = false;
                 ekle.disabled = false;
+                form.removeAttribute('aria-busy');
                 if (y.tamam) { kapat(false); return; }
                 hata.textContent = (y.alanlar && (y.alanlar.baslik || y.alanlar['eklentiler.0'])) || y.hata;
                 hata.hidden = false;

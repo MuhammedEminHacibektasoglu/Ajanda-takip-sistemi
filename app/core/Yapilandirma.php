@@ -17,6 +17,12 @@ class Yapilandirma
         return $dizi;
     }
 
+    /** Sitenin mutlak adresi: Yapilandirma::url('/giris') -> http://localhost:8000/giris */
+    public static function url(string $yol = '/'): string
+    {
+        return rtrim((string) self::al('uygulama.url', ''), '/') . $yol;
+    }
+
     public static function uretimMi(): bool
     {
         return self::al('uygulama.ortam', 'uretim') === 'uretim';

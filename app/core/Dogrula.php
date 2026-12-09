@@ -3,7 +3,7 @@
 //   $hatalar = Dogrula::kontrol($_POST, ['eposta' => 'zorunlu|eposta', 'sifre' => 'zorunlu|ham|en_az:8']);
 // Dönen dizi alan => Türkçe mesaj; boşsa hata yok.
 //
-// Kurallar: zorunlu · eposta · en_az:N · en_cok:N (karakter) · en_cok_bayt:N · ayni:ALAN · kabul
+// Kurallar: zorunlu · eposta · en_az:N · en_cok:N (karakter) · en_cok_bayt:N · sifre_ayni:ALAN · kabul
 // "ham": değer kırpılmaz (şifre alanları için; başındaki/sonundaki boşluk şifrenin parçasıdır).
 
 class Dogrula
@@ -52,9 +52,9 @@ class Dogrula
                 return mb_strlen($deger) <= (int) $arguman ? null : "En çok $arguman karakter olabilir.";
             case 'en_cok_bayt':
                 return strlen($deger) <= (int) $arguman ? null : "Çok uzun (en çok $arguman bayt; Türkçe harfler 2 bayt sayılır).";
-            case 'ayni':
+            case 'sifre_ayni':
                 $diger = $veri[$arguman] ?? '';
-                return (is_string($diger) && hash_equals($diger, $deger)) ? null : 'Değerler aynı değil.';
+                return (is_string($diger) && hash_equals($diger, $deger)) ? null : 'Şifreler aynı değil.';
             case 'kabul':
                 return in_array($deger, ['1', 'on', 'evet'], true) ? null : 'Devam etmek için bunu onaylamanız gerekir.';
         }

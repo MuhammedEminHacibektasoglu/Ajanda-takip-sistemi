@@ -1,0 +1,44 @@
+<?php // Beklenen: $sorumlu, $iletisim, $guncelleme ?>
+<article class="metin">
+    <h1 class="sayfa-baslik">Kullanım şartları</h1>
+    <p class="uyari">Bu metin bir ders projesi için hazırlanmış örnektir; hukuki danışmanlık değildir.</p>
+    <p class="soluk">Son güncelleme: <?= e($guncelleme) ?></p>
+
+    <h2>1. Taraflar ve kapsam</h2>
+    <p>Bu şartlar, Günlük Ajanda uygulamasını ("Hizmet") kullanan kişi ("Kullanıcı") ile Hizmeti işleten <?= e($sorumlu) ?> ("İşletmeci") arasındadır. Hizmet; kısa notlar almanızı, bunları listelerde toplamanızı, takvimde ve gelen kutusunda görmenizi, hatırlatıcı ve bildirim almanızı sağlar. Hesap açarak bu şartları kabul etmiş olursunuz.</p>
+
+    <h2>2. Hesap</h2>
+    <ul>
+        <li>Hesap açmak için geçerli bir e-posta adresi ve en az 8 karakterlik bir şifre gerekir.</li>
+        <li>Hesabınızın güvenliğinden, şifrenizi başkalarıyla paylaşmamaktan ve hesabınızda yapılan işlemlerden siz sorumlusunuz.</li>
+        <li>Verdiğiniz bilgilerin doğru olması gerekir. E-posta adresinizi doğrulamanız istenir; doğrulanmamış hesaplarda bildirim e-postaları gönderilmez.</li>
+        <li>Hesabınızı istediğiniz zaman silebilirsiniz; silinen hesaba bağlı veriler de silinir.</li>
+    </ul>
+
+    <h2>3. Kabul edilebilir kullanım</h2>
+    <p>Hizmeti hukuka, genel ahlaka ve bu şartlara uygun kullanmayı kabul edersiniz. Özellikle şunları yapmamalısınız:</p>
+    <ul>
+        <li>Başkalarının haklarını ihlal eden, hukuka aykırı ya da zararlı içerik saklamak veya yüklemek;</li>
+        <li>Hizmeti, sunucuları ya da başka kullanıcıların hesaplarını yetkisiz erişimle, otomatik araçlarla aşırı yükleyerek veya güvenlik önlemlerini aşarak kullanmak;</li>
+        <li>Zararlı yazılım içeren dosyalar yüklemek.</li>
+    </ul>
+    <p>Bu kuralların ihlali hâlinde İşletmeci hesabı askıya alabilir veya kapatabilir.</p>
+
+    <h2>4. İçeriğiniz</h2>
+    <p>Hizmete yazdığınız notlar, eklentiler ve yüklediğiniz dosyalar size aittir. İşletmeci bunları yalnızca Hizmeti sunmak, yedeklemek ve güvenliği sağlamak için işler; sizin adınıza başkalarıyla paylaşmaz. İçeriğinizin yasal sorumluluğu size aittir.</p>
+
+    <h2>5. Hizmetin niteliği ve sorumluluk sınırı</h2>
+    <p>Hizmet bir ders projesi olarak, "olduğu gibi" sunulur. Kesintisiz ya da hatasız çalışacağı, hatırlatıcıların ve bildirimlerin her zaman zamanında ulaşacağı garanti edilmez. Önemli bilgilerinizi yalnızca bu Hizmete bağlı kalmadan ayrıca saklamanız önerilir. Yürürlükteki mevzuatın izin verdiği ölçüde İşletmeci, Hizmetin kullanımından veya kullanılamamasından doğan dolaylı zararlardan sorumlu değildir.</p>
+
+    <h2>6. Değişiklikler ve sona erme</h2>
+    <p>İşletmeci Hizmeti ya da bu şartları değiştirebilir; önemli değişiklikler Hizmet üzerinden duyurulur. Değişiklikten sonra Hizmeti kullanmaya devam etmeniz yeni şartları kabul ettiğiniz anlamına gelir. Hizmet sona erdirilirse makul bir süre önce haber verilir.</p>
+
+    <h2>7. Kişisel veriler</h2>
+    <p>Kişisel verilerinizin nasıl işlendiği <a href="/kvkk">KVKK aydınlatma metninde</a> anlatılmıştır.</p>
+
+    <h2>8. Uygulanacak hukuk</h2>
+    <p>Bu şartlara Türkiye Cumhuriyeti hukuku uygulanır. Uyuşmazlıklarda, tüketici mevzuatından doğan haklarınız saklı kalmak üzere Türkiye'deki yetkili mahkemeler ve icra daireleri yetkilidir.</p>
+
+    <h2>9. İletişim</h2>
+    <p>Soru ve talepleriniz için: <?= e($iletisim) ?></p>
+</article>

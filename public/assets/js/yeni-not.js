@@ -172,7 +172,9 @@
             if (y.tamam) {
                 bildir('basari', [
                     'Not kaydedildi · ',
-                    el('a', { href: '/notlar/' + y.veri.liste_id + '?not=' + y.veri.id }, 'Görüntüle')
+                    el('a', { href: '/notlar/' + y.veri.liste_id + '?not=' + y.veri.id }, 'Görüntüle'),
+                    ' · ',
+                    el('a', { href: '/asistan/sablon/yeni?not=' + y.veri.id }, 'Bu notu şablon yap')
                 ]);
                 sifirla();
                 return;

@@ -15,7 +15,8 @@ class GelenKutusuDenetleyici
             'baslik' => 'Gelen Kutusu',
             'kimlik' => 'gelen-kutusu',
             'css' => ['eklentiler', 'not-paneli', 'gelen-kutusu'],
-            'js' => ['eklentiler', 'not-paneli', 'notlar-ortak', 'gelen-kutusu'],
+            'js' => ['eklentiler', 'not-paneli', 'notlar-ortak', 'gelen-kutusu', 'gelen-kutusu-sorular'],
+            'bekleyenler' => AsistanBekleyen::liste($kid),   // cevap bekleyen periyodik sorular (üstte kart)
             'menuListeleri' => $listeler,
             'sayfaVerisi' => [
                 'veri' => GelenKutusu::veri($kid, $tz, $gorunum, $ref, $bugun, BildirimAyari::gunSayisi($kid)),

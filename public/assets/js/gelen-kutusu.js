@@ -4,7 +4,7 @@
  * İlk veri sayfaya gömülüdür; ‹ › ve görünüm seçici sayfayı yenilemez (history.pushState + popstate).
  * Gün hesapları metin günleri üzerindendir (notlar-ortak.js gün numaraları): saat dilimi kayması olmaz; "bugün" sunucudan gelir.
  * Her değişiklik yerel veriyi günceller ya da veriyi yeniden alır; çizim her seferinde baştan yapılır, odak ve kaydırma korunur.
- * Periyodik soru kartları için ayrılan yer: Ajanda.gelenKutusu.sorularKap (Aşama 7).
+ * Periyodik soru kartları (sunucu çizer, "Bugün atla" gelen-kutusu-sorular.js'te): Ajanda.gelenKutusu.sorularKap.
  */
 (function () {
     'use strict';
@@ -33,7 +33,7 @@
     var yuklemeSirasi = 0;
     var tazeleZamani = null;
 
-    // Aşama 7 (periyodik sorular) için kanca
+    // Periyodik soru kartlarının kabı ve veriyi tazeleme kancası
     Ajanda.gelenKutusu = { sorularKap: document.getElementById('gk-sorular'), yenile: function () { return yukle(true); } };
 
     // ---------- Yardımcılar ----------

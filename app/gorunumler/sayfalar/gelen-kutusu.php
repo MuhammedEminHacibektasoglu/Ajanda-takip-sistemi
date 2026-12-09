@@ -18,7 +18,7 @@ $gorunumler = ['gun' => 'Gün', 'hafta' => 'Hafta'];
     </header>
     <p class="gk__aralik soluk" id="gk-aralik"></p>
 
-    <?= Gorunum::parca('gelen-kutusu-sorular') ?>
+    <?= Gorunum::parca('gelen-kutusu-sorular', ['bekleyenler' => $bekleyenler ?? []]) ?>
 
     <p id="gk-bildirim" class="gk__bildirim" role="status" aria-live="polite"></p>
     <div id="gk-govde" class="gk__govde"></div>

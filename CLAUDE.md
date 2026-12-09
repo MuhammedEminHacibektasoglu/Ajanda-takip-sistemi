@@ -172,6 +172,7 @@ Veritabanı: yerelde MariaDB; `mariadb -u … ajanda < veritabani/sema.sql && �
 - Panelde id'si henüz olmayan taslak eklentinin değeri sayfa kapanırken (`pagehide`) kaybolabilir.
 - Bağlanmadan bırakılan yüklemeler yetim kalır (temizlik cron'u). Girişsiz API POST'u 401 yerine 419 alır (csrf girişten önce). Seçim türünden kaldırılan seçenek eski notlarda kalır.
 - Asistan: şablon düzenlenince soru id'leri değişir (açık akış "Şablon değişmiş olabilir" hatası alır); `asistan_bekleyenler` temizliği yok.
+- **Aşama 7 incelemesinden bekleyen düzeltmeler** (Aşama 8/10 bitince): (önemli) hazır şablon etkinleştirme yarışı → `UNIQUE(kullanici_id, kaynak_sablon_id)` (göç) + kullanıcı satırı `FOR UPDATE` + `kopyasi()` `ORDER BY id`; `taslak()` yer tutucu değiştirmesi özgün başlıkta konumlarla tek geçiş; tür adında `{`/`}` yasak; şablon silinince `periyodik_soru` bildirimleri okundu; `guncelle` `aktif` gelmezse mevcut değeri korusun; "Bugün atla" 404/409'da kartı kaldırsın; isteğe bağlı `evet_hayir` dokunulmadan geçilirse eklenti oluşmasın; özetten dönülüp yazılan değer kaybolmasın; göç 002 notu: mevcut kurulumlara "Uyku kalitesi" türü; `role=switch` etiketi ve soru girdilerinin `aria-label`'ı soru metni olsun.
 - Aşama 11'de bakılacak: doğrulanmamış hesabın önceden ele geçirilmesi (doğrulamada oturum/şifre sıfırlama), oturum dosyası temizliği (cron), doğrulamada jeton tüketme + işaretleme aynı transaction'da.
 - Yasal metinlerdeki ad/iletişim `config.php` → `yasal` bölümünden doldurulmalı.
 

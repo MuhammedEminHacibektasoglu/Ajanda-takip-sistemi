@@ -82,6 +82,7 @@ class BildirimAyari
             if ($tz !== Kullanici::saatDilimi($kullaniciId)) {
                 Kullanici::saatDilimiYaz($kullaniciId, $tz);
                 Hatirlatici::kullaniciyiYenile($kullaniciId);
+                AsistanSablonu::kullaniciyiYenile($kullaniciId, $tz);   // periyodik soruların sonraki zamanı yeni saat dilimine göre
             }
         });
     }

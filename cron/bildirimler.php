@@ -4,6 +4,7 @@
 //
 //   (a) Zamanı gelmiş hatırlatıcılar → site içi bildirim (Hatirlatici::vadesiGelenleriIsle)
 //   (b) E-posta özeti (OzetEpostasi::hepsiniGonder)
+//   (c) Periyodik asistan soruları: zamanı gelen şablon için bekleyen kayıt + bildirim (AsistanBekleyen::vadesiGelenleriIsle)
 // Tek örnek (flock). Yalnızca komut satırından çalışır; web'den çağrılırsa 404. Hatalar depo/gunluk/cron.log'a yazılır.
 // --simdi: şimdiki anı UTC olarak verir (örn. "2026-12-10 06:00"); YALNIZCA geliştirme ortamında (config uygulama.ortam = 'gelistirme').
 // --ayrinti: sonuç satırını ekrana da yazar (varsayılan sessiz: cron her çıktıyı e-posta ile bildirir).
@@ -79,6 +80,13 @@ try {
     } catch (Throwable $h) {
         $durum = 1;
         Gunluk::yaz('hata', 'Özet e-postaları işlenemedi: ' . $h->getMessage(), CRON_GUNLUK);
+    }
+    try {
+        $c = AsistanBekleyen::vadesiGelenleriIsle($simdi);
+        $satirlar[] = "periyodik soru: {$c['olusan']} bekleyen oluştu, {$c['kacirilan']} eskisi kaçırıldı, {$c['hata']} hata";
+    } catch (Throwable $h) {
+        $durum = 1;
+        Gunluk::yaz('hata', 'Periyodik sorular işlenemedi: ' . $h->getMessage(), CRON_GUNLUK);
     }
     $ozet = $simdi->format('Y-m-d H:i') . ' UTC · ' . implode(' · ', $satirlar);
     Gunluk::yaz('bilgi', $ozet, CRON_GUNLUK);

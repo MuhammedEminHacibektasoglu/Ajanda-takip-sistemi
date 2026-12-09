@@ -356,6 +356,13 @@ class EklentiBicim
         return max(1, (int) round($bayt / 1024)) . ' KB';
     }
 
+    /** "2026-12-09" → "9 Ara" (yıl yok; asistan başlık kalıbındaki {tarih} için). */
+    public static function kisaGunMetni(string $tarih): string
+    {
+        [, $a, $g] = explode('-', $tarih);
+        return (int) $g . ' ' . self::AYLAR[(int) $a - 1];
+    }
+
     private static function gunMetni(string $tarih): string
     {
         [$y, $a, $g] = explode('-', $tarih);

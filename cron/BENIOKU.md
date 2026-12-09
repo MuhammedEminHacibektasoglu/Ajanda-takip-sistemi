@@ -1,11 +1,14 @@
 # Bildirim cron'u
 
-`cron/bildirimler.php` iki iş yapar:
+`cron/bildirimler.php` üç iş yapar:
 
 1. **Hatırlatıcılar:** zamanı gelmiş (`tetik_utc <= şimdi`) ve gönderilmemiş hatırlatıcıları site içi bildirime (zil) çevirir.
    Tamamlanmış ya da çöpteki notun hatırlatıcısı tetiklenmez. 24 saatten fazla gecikmiş olanlar bildirim üretilmeden kapatılır.
 2. **E-posta özeti:** e-postası doğrulanmış ve özeti açık kullanıcılara, kendi saat dilimlerinde gönderim saati geçince günde bir
    (haftalıkta yalnızca pazartesi) özet gönderir. Boş özet gönderilmez.
+3. **Periyodik asistan soruları:** zamanı gelmiş (`sonraki_calisma <= şimdi`) etkin takip şablonları için bir bekleyen soru kaydı
+   (`asistan_bekleyenler`) ve "periyodik_soru" bildirimi ekler; `sonraki_calisma` şimdiden sonraki ilk zamana ilerler. Kaçırılan periyotlar
+   birikmez: cevaplanmamış eski kayıt "kaçırıldı" olur, şablon başına en çok bir bekleyen soru vardır.
 
 Betik yalnızca komut satırından çalışır (web'den çağrılırsa 404 verir), `flock` ile tek örnek çalışır ve her çalıştırma
 tekrar çalıştırılabilir: aynı hatırlatıcı ya da aynı günün özeti ikinci kez gönderilmez.

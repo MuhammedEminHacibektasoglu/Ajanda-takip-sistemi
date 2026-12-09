@@ -94,6 +94,12 @@ class NotApiDenetleyici extends ApiDenetleyici
         });
     }
 
+    /** POST /api/notlar/{id}/sablon-taslagi: notun eklentilerinden asistan şablonu taslağı üretir (kaydetmez). */
+    public function sablonTaslagi(array $p): void
+    {
+        $this->yap(fn() => AsistanNotu::taslak($this->id($p), $this->kullaniciId(), $this->saatDilimi()) ?? throw $this->bulunamadi('Not'));
+    }
+
     public function kaliciSil(array $p): void
     {
         $this->yap(function () use ($p) {

@@ -7,8 +7,12 @@
 class Liste
 {
     public const AD_EN_COK = 24;
-    public const RENKLER = ['adacayi', 'kraft', 'hardal', 'zeytin', 'mavi', 'gul'];
-    public const IKONLAR = ['notlar', 'ev', 'kitap', 'is', 'alisveris', 'kalp', 'hedef', 'bayrak', 'okul', 'gezi'];
+    // kod => arayüzdeki ad. Renk kodları tokens.css'teki --liste-<kod> değişkenleridir; simgeler ikon.php'dedir.
+    public const RENKLER = ['adacayi' => 'Adaçayı', 'kraft' => 'Kraft', 'hardal' => 'Hardal', 'zeytin' => 'Zeytin', 'mavi' => 'Mavi', 'gul' => 'Gül'];
+    public const IKONLAR = [
+        'notlar' => 'Not', 'ev' => 'Ev', 'kitap' => 'Kitap', 'is' => 'İş', 'alisveris' => 'Alışveriş',
+        'kalp' => 'Kalp', 'hedef' => 'Hedef', 'bayrak' => 'Bayrak', 'okul' => 'Okul', 'gezi' => 'Gezi',
+    ];
     public const GORUNUMLER = ['liste', 'kanban', 'zaman'];
 
     /**
@@ -107,8 +111,8 @@ class Liste
     public static function olustur(int $kullaniciId, array $girdi): array
     {
         $ad = self::adTemizle($girdi['ad'] ?? '', 'ad', 'Liste');
-        $renk = self::secenek($girdi['renk'] ?? 'adacayi', self::RENKLER, 'renk', 'Geçerli bir renk seçin.');
-        $ikon = self::secenek($girdi['ikon'] ?? 'notlar', self::IKONLAR, 'ikon', 'Geçerli bir simge seçin.');
+        $renk = self::secenek($girdi['renk'] ?? 'adacayi', array_keys(self::RENKLER), 'renk', 'Geçerli bir renk seçin.');
+        $ikon = self::secenek($girdi['ikon'] ?? 'notlar', array_keys(self::IKONLAR), 'ikon', 'Geçerli bir simge seçin.');
         $id = Veritabani::islem(function () use ($kullaniciId, $ad, $renk, $ikon): int {
             $pdo = Veritabani::baglan();
             self::adBostaMi($kullaniciId, $ad, null);
@@ -154,11 +158,11 @@ class Liste
             }
             if (array_key_exists('renk', $girdi)) {
                 $set[] = 'renk = ?';
-                $deger[] = self::secenek($girdi['renk'], self::RENKLER, 'renk', 'Geçerli bir renk seçin.');
+                $deger[] = self::secenek($girdi['renk'], array_keys(self::RENKLER), 'renk', 'Geçerli bir renk seçin.');
             }
             if (array_key_exists('ikon', $girdi)) {
                 $set[] = 'ikon = ?';
-                $deger[] = self::secenek($girdi['ikon'], self::IKONLAR, 'ikon', 'Geçerli bir simge seçin.');
+                $deger[] = self::secenek($girdi['ikon'], array_keys(self::IKONLAR), 'ikon', 'Geçerli bir simge seçin.');
             }
             if ($set) {
                 $deger[] = $id;

@@ -1,0 +1,188 @@
+/*
+ * Tamamlananlar ve Çöp kutusu: tüm listelerdeki ilgili notlar, listeye göre gruplu tek sütun.
+ * Tamamlananlar: kutuyu kaldırmak notu kendi yerine döndürür (listeden çıkar). Çöp: Geri al ve iki adımlı Kalıcı sil.
+ */
+(function () {
+    'use strict';
+
+    var Ajanda = window.Ajanda;
+    var el = Ajanda.el;
+    var O = Ajanda.notlarOrtak;
+    var kok = document.getElementById('koleksiyon-sayfasi');
+    if (!kok) return;
+
+    var veri = JSON.parse(document.getElementById('sayfa-verisi').textContent);
+    var mod = veri.mod;                                      // 'tamamlananlar' | 'cop'
+    var listeler = Ajanda.uygulamaVerisi().listeler;
+    var notlar = veri.notlar;
+    var bugun = veri.bugun;
+    var govde = document.getElementById('notlar-govde');
+    var bildirimP = document.getElementById('notlar-bildirim');
+    var baslikH = document.getElementById('sayfa-baslik');
+    var onaydaki = null;                                     // kalıcı silme onayı bekleyen not (Çöp)
+    var panel = null;
+
+    function bildir(mesaj, hata) {
+        bildirimP.classList.toggle('nsayfa__bildirim--hata', !!hata);
+        O.bildir(bildirimP, mesaj);
+    }
+
+    function yerMetni(n) { return n.liste_ad + ' › ' + n.bolum_ad; }
+
+    /** Notlar sırasıyla gösterilen sırada (gruplar liste sırasıyla, grup içinde sunucu sırasıyla). */
+    function gorunenSira() {
+        var sonuc = [];
+        listeler.forEach(function (l) {
+            notlar.forEach(function (n) { if (n.liste_id === l.id) sonuc.push(n); });
+        });
+        return sonuc;
+    }
+
+    function ciz() {
+        var odak = document.activeElement && govde.contains(document.activeElement) ? document.activeElement.getAttribute('data-odak') : null;
+        var kap = document.createDocumentFragment();
+        var sira = gorunenSira();
+        if (!sira.length) {
+            kap.appendChild(el('div', { 'class': 'kbos' },
+                el('p', null, mod === 'cop' ? 'Çöp kutusu boş.' : 'Henüz tamamlanmış not yok.'),
+                el('p', { 'class': 'soluk' }, mod === 'cop' ? 'Çöpe attığınız notlar burada görünür.' : 'Bir notun kutusunu işaretlediğinizde burada görünür.'),
+                el('a', { 'class': 'dugme dugme--ikincil', href: '/notlar' }, 'Notlara dön')));
+        }
+        listeler.forEach(function (l) {
+            var grup = notlar.filter(function (n) { return n.liste_id === l.id; });
+            if (!grup.length) return;
+            var bolum = el('section', { 'class': 'kgrup', 'aria-labelledby': 'kgrup-' + l.id });
+            bolum.appendChild(el('h2', { 'class': 'kgrup__ust', id: 'kgrup-' + l.id },
+                el('span', { 'class': 'liste-kutu', 'data-renk': l.renk }, Ajanda.ikon(l.ikon, 16)), el('span', null, l.ad),
+                el('span', { 'class': 'kgrup__sayi' }, String(grup.length), el('span', { 'class': 'gorsel-gizli' }, ' not'))));
+            var ul = el('ul', { 'class': 'ls-notlar' });
+            grup.forEach(function (n) { ul.appendChild(mod === 'cop' ? copSatiri(n) : tamamlananSatiri(n)); });
+            bolum.appendChild(ul);
+            kap.appendChild(bolum);
+        });
+        govde.replaceChildren(kap);
+        if (odak) O.odakGeri(govde, [odak]);
+    }
+
+    function meta(n) {
+        var m = el('span', { 'class': 'ls__meta' });
+        var kisa = O.kisaTarih(n, bugun);
+        if (kisa) m.appendChild(el('span', { 'class': 'ls__tarih', title: O.tamTarih(n) }, kisa));
+        var ek = O.ekler(n);
+        if (ek.sayi) {
+            m.appendChild(el('span', { 'class': 'ls__ek', title: ek.adlar }, Ajanda.ikon('ek', 14),
+                el('span', { 'aria-hidden': 'true' }, String(ek.sayi)), el('span', { 'class': 'gorsel-gizli' }, ek.sayi + ' eklenti: ' + ek.adlar)));
+        }
+        return m;
+    }
+
+    function yildiz(n) {
+        return n.onemli ? el('span', { 'class': 'ls__yildiz', role: 'img', 'aria-label': 'Önemli', title: 'Önemli' }, Ajanda.ikon('yildiz', 16)) : null;
+    }
+
+    // ---------- Tamamlananlar ----------
+    function tamamlananSatiri(n) {
+        var li = el('li', { 'class': 'ls ls--bitti', 'data-not-id': n.id });
+        li.appendChild(O.onayKutusu(n, function (isaret) { if (!isaret) yenidenAc(n); }));
+        var baslik = el('button', { type: 'button', 'class': 'ls__baslik', 'data-odak': 'not-' + n.id + '-baslik' }, n.baslik);
+        baslik.addEventListener('click', function () { panel.ac(n.id, baslik); });
+        li.append(yildiz(n) || '', baslik, meta(n), el('p', { 'class': 'ls__yer' }, yerMetni(n)));
+        return li;
+    }
+
+    function yenidenAc(n) {
+        var siradaki = komsu(n.id, 'baslik');
+        Ajanda.api('/api/notlar/' + n.id, { yontem: 'POST', govde: { tamamlandi: false } }).then(function (y) {
+            if (!y.tamam) { bildir('Kaydedilemedi: ' + y.hata, true); ciz(); return; }
+            cikar(n, y.veri, '“' + y.veri.baslik + '” yeniden açıldı, ' + yerMetni(y.veri) + ' yerine döndü.', siradaki);
+        });
+    }
+
+    // ---------- Çöp kutusu ----------
+    function copSatiri(n) {
+        var li = el('li', { 'class': 'ls ls--cop', 'data-not-id': n.id });
+        li.append(yildiz(n) || '', el('span', { 'class': 'ls__baslik' }, n.baslik), meta(n), el('p', { 'class': 'ls__yer' }, yerMetni(n)));
+        var eylem = el('div', { 'class': 'cop-eylem' });
+        if (onaydaki === n.id) {
+            var vazgec = el('button', { type: 'button', 'class': 'dugme dugme--ikincil', 'data-odak': 'not-' + n.id + '-vazgec' }, 'Vazgeç');
+            var evet = el('button', { type: 'button', 'class': 'dugme dugme--tehlike-dolu', 'data-odak': 'not-' + n.id + '-evet' }, 'Evet, kalıcı sil');
+            vazgec.addEventListener('click', function () { onaydaki = null; ciz(); O.odakGeri(govde, ['not-' + n.id + '-kalici']); });
+            evet.addEventListener('click', function () { kaliciSil(n); });
+            eylem.append(el('p', { role: 'alert' }, '“' + n.baslik + '” kalıcı olarak silinecek. Bu işlem geri alınamaz.'), vazgec, evet);
+        } else {
+            var geri = el('button', { type: 'button', 'class': 'dugme dugme--ikincil', 'data-odak': 'not-' + n.id + '-geri',
+                'aria-label': '“' + n.baslik + '” notunu geri al' }, Ajanda.ikon('geri-al', 18), el('span', null, 'Geri al'));
+            var sil = el('button', { type: 'button', 'class': 'dugme dugme--tehlike', 'data-odak': 'not-' + n.id + '-kalici',
+                'aria-label': '“' + n.baslik + '” notunu kalıcı sil' }, Ajanda.ikon('cop', 18), el('span', null, 'Kalıcı sil'));
+            geri.addEventListener('click', function () { geriAl(n); });
+            sil.addEventListener('click', function () { onaydaki = n.id; ciz(); O.odakGeri(govde, ['not-' + n.id + '-vazgec']); });
+            eylem.append(geri, sil);
+        }
+        li.appendChild(eylem);
+        return li;
+    }
+
+    function geriAl(n) {
+        var siradaki = komsu(n.id, 'geri');
+        Ajanda.api('/api/notlar/' + n.id + '/geri-al', { yontem: 'POST', govde: {} }).then(function (y) {
+            if (!y.tamam) { bildir('Geri alınamadı: ' + y.hata, true); return; }
+            cikar(n, y.veri, '“' + y.veri.baslik + '” geri alındı: ' + yerMetni(y.veri) + '.', siradaki);
+        });
+    }
+
+    function kaliciSil(n) {
+        var siradaki = komsu(n.id, 'geri');
+        Ajanda.api('/api/notlar/' + n.id + '/kalici-sil', { yontem: 'POST', govde: {} }).then(function (y) {
+            if (!y.tamam) { bildir('Silinemedi: ' + y.hata, true); return; }
+            onaydaki = null;
+            cikar(n, null, '“' + n.baslik + '” kalıcı olarak silindi.', siradaki);
+        });
+    }
+
+    // ---------- Ortak ----------
+    /** Silinecek notun komşusu (sonraki, yoksa önceki) için odak anahtarı; hiçbiri yoksa null. */
+    function komsu(notId, ek) {
+        var s = gorunenSira();
+        var i = s.findIndex(function (x) { return x.id === notId; });
+        var k = s[i + 1] || s[i - 1];
+        return k ? 'not-' + k.id + '-' + ek : null;
+    }
+
+    /** Notu listeden çıkarır (yeni hâli menü sayılarına yansır), bildirir, odağı komşuya ya da başlığa verir. */
+    function cikar(eski, yeni, mesaj, odakAnahtari) {
+        var i = notlar.findIndex(function (x) { return x.id === eski.id; });
+        if (i >= 0) {
+            O.menuSayilari(notlar[i], yeni);
+            notlar.splice(i, 1);
+        }
+        bildir(mesaj);
+        ciz();
+        if (!(odakAnahtari && O.odakGeri(govde, [odakAnahtari]))) baslikH.focus();
+    }
+
+    if (mod === 'tamamlananlar') {
+        panel = Ajanda.notPaneli.kur({
+            turler: veri.turler,
+            listeler: listeler,
+            onDegisti: function (yeni) {
+                var i = notlar.findIndex(function (x) { return x.id === yeni.id; });
+                if (i < 0) return;
+                if (!yeni.tamamlandi || yeni.silindi) {
+                    O.menuSayilari(notlar[i], yeni);
+                    notlar.splice(i, 1);
+                    bildir(yeni.silindi ? '“' + yeni.baslik + '” çöp kutusuna taşındı.' : '“' + yeni.baslik + '” yeniden açıldı, ' + yerMetni(yeni) + ' yerine döndü.');
+                } else {
+                    notlar[i] = yeni;
+                }
+                ciz();
+            },
+            onKapandi: function (neden, not) {
+                if (not && !O.odakGeri(govde, ['not-' + not.id + '-baslik'])) baslikH.focus();
+            }
+        });
+    }
+
+    var bekleyen = Ajanda.bekleyenBildirim();
+    if (bekleyen) bildir(bekleyen);
+    ciz();
+})();

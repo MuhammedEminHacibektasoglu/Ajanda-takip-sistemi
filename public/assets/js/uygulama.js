@@ -11,7 +11,7 @@
     Ajanda.el = function (etiket, ozellikler) {
         var eleman = document.createElement(etiket);
         Object.keys(ozellikler || {}).forEach(function (ad) {
-            eleman.setAttribute(ad, ozellikler[ad]);
+            if (ozellikler[ad] != null) eleman.setAttribute(ad, ozellikler[ad]); // null/undefined: öznitelik hiç konmaz
         });
         for (var i = 2; i < arguments.length; i++) {
             var cocuk = arguments[i];
@@ -42,6 +42,107 @@
         return fetch(adres, istek)
             .then(function (yanit) { return yanit.json(); })
             .catch(function () { return { tamam: false, hata: 'Sunucuya ulaşılamadı. Bağlantınızı kontrol edin.' }; });
+    };
+
+    /* ---------- Ortak veri, ikon, pencere, açılır menü ---------- */
+    var uygulamaVerisi = null;
+    /** Yerleşimin gömdüğü ortak veri: {ikonlar, listeler, renkler, simgeler}. Aynı nesne paylaşılır (listeler güncel tutulur). */
+    Ajanda.uygulamaVerisi = function () {
+        if (uygulamaVerisi === null) {
+            var d = document.getElementById('uygulama-verisi');
+            uygulamaVerisi = d ? JSON.parse(d.textContent) : { ikonlar: {}, listeler: [], renkler: {}, simgeler: {} };
+        }
+        return uygulamaVerisi;
+    };
+
+    /** PHP'deki ikon() ile aynı SVG; işaretleme sunucunun sabit haritasından gelir (kullanıcı verisi değil). */
+    Ajanda.ikon = function (ad, boyut) {
+        var isaretleme = Ajanda.uygulamaVerisi().ikonlar[ad];
+        if (!isaretleme) return null;
+        var ns = 'http://www.w3.org/2000/svg';
+        var svg = document.createElementNS(ns, 'svg');
+        var oz = { width: boyut || 20, height: boyut || 20, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor',
+            'stroke-width': 1.75, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true', focusable: 'false', 'class': 'ikon' };
+        Object.keys(oz).forEach(function (k) { svg.setAttribute(k, oz[k]); });
+        var kok = new DOMParser().parseFromString('<svg xmlns="' + ns + '">' + isaretleme + '</svg>', 'image/svg+xml').documentElement;
+        Array.prototype.forEach.call(kok.childNodes, function (c) { svg.appendChild(document.importNode(c, true)); });
+        return svg;
+    };
+
+    /** Sayfa yeniden yüklendikten sonra gösterilecek tek seferlik bildirim (silme gibi sayfa değiştiren işlemler için). */
+    Ajanda.sonrakiBildirim = function (mesaj) {
+        try { sessionStorage.setItem('ajanda-bildirim', mesaj); } catch (h) { /* depolama kapalıysa bildirim atlanır */ }
+    };
+    Ajanda.bekleyenBildirim = function () {
+        try {
+            var m = sessionStorage.getItem('ajanda-bildirim');
+            sessionStorage.removeItem('ajanda-bildirim');
+            return m;
+        } catch (h) { return null; }
+    };
+
+    var pencereSayac = 0;
+    /**
+     * Modal pencere (<dialog>). icerik: eleman ya da eleman dizisi. Esc ya da dialog.close() ile kapanır;
+     * kapanınca DOM'dan kalkar, odak açıldığı yere döner. secenekler.kapandi: kapanınca çağrılır.
+     */
+    Ajanda.pencere = function (baslik, icerik, secenekler) {
+        var n = ++pencereSayac;
+        var pencere = Ajanda.el('dialog', { 'class': 'pencere', 'aria-labelledby': 'pencere-baslik-' + n },
+            Ajanda.el('h2', { id: 'pencere-baslik-' + n }, baslik));
+        [].concat(icerik).forEach(function (c) { pencere.appendChild(c); });
+        pencere.addEventListener('close', function () {
+            pencere.remove();
+            if (secenekler && secenekler.kapandi) secenekler.kapandi();
+        });
+        document.body.appendChild(pencere);
+        pencere.showModal();
+        return pencere;
+    };
+
+    var acikAcilirMenu = null;
+    /**
+     * "…" düğmelerinin açtığı küçük menü. ogeler: [{ad, ikon?, tehlike?, calistir()}]. ↑/↓/Home/End gezer, Enter seçer,
+     * Esc kapatır (odak düğmeye döner), dışarı tıklayınca ya da Tab ile kapanır.
+     */
+    Ajanda.acilirMenu = function (ankraj, ogeler) {
+        if (acikAcilirMenu) acikAcilirMenu(false);
+        var kutu = Ajanda.el('div', { 'class': 'acilir-menu', role: 'menu' });
+        var dugmeler = ogeler.map(function (o) {
+            var d = Ajanda.el('button', { type: 'button', role: 'menuitem', 'class': 'acilir-menu__oge' + (o.tehlike ? ' acilir-menu__oge--tehlike' : ''), tabindex: '-1' },
+                o.ikon ? Ajanda.ikon(o.ikon, 18) : null, Ajanda.el('span', null, o.ad));
+            d.addEventListener('click', function () { kapat(true); o.calistir(); });
+            kutu.appendChild(d);
+            return d;
+        });
+        function kapat(odakDon) {
+            document.removeEventListener('mousedown', disariTikla, true);
+            document.removeEventListener('keydown', tus, true);
+            kutu.remove();
+            ankraj.setAttribute('aria-expanded', 'false');
+            acikAcilirMenu = null;
+            if (odakDon) ankraj.focus();
+        }
+        function disariTikla(o) { if (!kutu.contains(o.target) && !ankraj.contains(o.target)) kapat(false); }
+        function tus(o) {
+            var i = dugmeler.indexOf(document.activeElement);
+            if (o.key === 'Escape') { o.preventDefault(); o.stopPropagation(); kapat(true); }
+            else if (o.key === 'ArrowDown') { o.preventDefault(); dugmeler[(i + 1) % dugmeler.length].focus(); }
+            else if (o.key === 'ArrowUp') { o.preventDefault(); dugmeler[(i - 1 + dugmeler.length) % dugmeler.length].focus(); }
+            else if (o.key === 'Home') { o.preventDefault(); dugmeler[0].focus(); }
+            else if (o.key === 'End') { o.preventDefault(); dugmeler[dugmeler.length - 1].focus(); }
+            else if (o.key === 'Tab') kapat(false);
+        }
+        document.body.appendChild(kutu);
+        var k = ankraj.getBoundingClientRect();
+        var g = kutu.offsetWidth, y = kutu.offsetHeight;
+        kutu.style.left = Math.max(8, Math.min(k.right - g, window.innerWidth - g - 8)) + 'px';
+        kutu.style.top = (k.bottom + 4 + y > window.innerHeight ? Math.max(8, k.top - y - 4) : k.bottom + 4) + 'px';
+        ankraj.setAttribute('aria-expanded', 'true');
+        document.addEventListener('mousedown', disariTikla, true);
+        document.addEventListener('keydown', tus, true);
+        acikAcilirMenu = kapat;
+        dugmeler[0].focus();
     };
 
     /* ---------- Mobil çekmece menü ---------- */

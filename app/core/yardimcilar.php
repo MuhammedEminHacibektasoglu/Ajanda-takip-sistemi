@@ -25,3 +25,9 @@ function istemciIp(): string
 {
     return substr((string) ($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0'), 0, 45);
 }
+
+/** <script type="application/json"> içine güvenle gömülecek JSON (etiket/tırnak kaçışlı; CSP satır içi script'i yasaklar, bu yalnızca veridir). */
+function jsonGom($veri): string
+{
+    return json_encode($veri, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+}

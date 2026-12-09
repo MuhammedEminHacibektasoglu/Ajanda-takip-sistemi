@@ -126,6 +126,7 @@ notEkle($kid, $notlar, 'Genel', 'Diş hekimi randevusu', [-3, '14:30'], ['bitti'
 notEkle($kid, $notlar, 'Fikirler', 'Podcast için konu listesi');
 notEkle($kid, $notlar, 'Fikirler', 'Balkon bahçesi planı', null, ['eklentiler' => [['Konum', 'Balkon']]]);
 notEkle($kid, $notlar, 'Fikirler', 'Eski fotoğrafları düzenle', null, ['cop' => true]);
+notEkle($kid, $notlar, 'Fikirler', 'Okunacak kitaplar listesi', null, ['onemli' => true]);
 
 // --- Okul: Yapılacak / Sürüyor / Bitti
 $okul = listeKur($kid, 'Okul', 'mavi', 'okul', ['Yapılacak', 'Sürüyor', 'Bitti']);
@@ -138,6 +139,7 @@ notEkle($kid, $okul, 'Sürüyor', 'Final haftası çalışma planı', [14, null,
 notEkle($kid, $okul, 'Sürüyor', 'Ders notlarını tara');
 notEkle($kid, $okul, 'Bitti', 'Vize haftası takvimi', [-10], ['bitti' => true]);
 notEkle($kid, $okul, 'Bitti', 'Yurt başvurusu', null, ['bitti' => true]);
+notEkle($kid, $okul, 'Yapılacak', 'Konferans kaydı', [30, null, 32]);
 
 // --- Ev & Para
 $ev = listeKur($kid, 'Ev & Para', 'hardal', 'ev', ['Ödenecek', 'Alınacak']);
@@ -145,6 +147,7 @@ notEkle($kid, $ev, 'Genel', 'Kira', [-1], ['eklentiler' => [['Harcama', 7500]]])
 notEkle($kid, $ev, 'Ödenecek', 'İnternet faturası', [6], ['eklentiler' => [['Harcama', 420.5]], 'onemli' => true]);
 notEkle($kid, $ev, 'Ödenecek', 'Elektrik faturası', [12, '12:00'], ['eklentiler' => [['Harcama', 310]]]);
 notEkle($kid, $ev, 'Alınacak', 'Çamaşır deterjanı');
+notEkle($kid, $ev, 'Ödenecek', 'Spor salonu üyeliğini yenile', [5, '09:00']);
 notEkle($kid, $ev, 'Alınacak', 'Yeni ampuller', null, ['bitti' => true]);
 notEkle($kid, $ev, 'Alınacak', 'Eski koltuğu sat', null, ['cop' => true]);
 

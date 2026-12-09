@@ -15,10 +15,7 @@ abstract class ApiDenetleyici
     /** Kullanıcının saat dilimi (geçersizse varsayılan). */
     protected function saatDilimi(): string
     {
-        if (self::$saatDilimi === null) {
-            $tz = (string) (Kullanici::bul($this->kullaniciId())['saat_dilimi'] ?? '');
-            self::$saatDilimi = in_array($tz, DateTimeZone::listIdentifiers(), true) ? $tz : 'Europe/Istanbul';
-        }
+        self::$saatDilimi ??= Kullanici::saatDilimi($this->kullaniciId());
         return self::$saatDilimi;
     }
 

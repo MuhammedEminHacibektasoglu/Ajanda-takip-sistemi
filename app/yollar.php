@@ -26,7 +26,6 @@ return function (Router $r): void {
     // Uygulama (giriş gerekir)
     $uygulama = [
         '/gelen-kutusu'          => ['Gelen Kutusu', 'gelen-kutusu'],
-        '/takvim'                => ['Takvim', 'takvim'],
         '/ara'                   => ['Ara', 'ara'],
         '/asistan'               => ['Asistan', 'asistan'],
     ];
@@ -40,12 +39,14 @@ return function (Router $r): void {
     $r->get('/notlar/tamamlananlar', [NotlarSayfasiDenetleyici::class, 'tamamlananlar'], $giris);
     $r->get('/notlar/cop', [NotlarSayfasiDenetleyici::class, 'cop'], $giris);
     $r->get('/notlar/{id}', [NotlarSayfasiDenetleyici::class, 'liste'], $giris);
+    $r->get('/takvim', [TakvimSayfasiDenetleyici::class, 'goster'], $giris);
     $r->get('/ayarlar', [AyarlarDenetleyici::class, 'index'], $giris);
     $r->get('/ayarlar/eklentiler', [AyarlarDenetleyici::class, 'eklentiler'], $giris);
     $r->get('/dosya/{id}', [YuklemeDenetleyici::class, 'indir'], $giris);
 
     // JSON API (giriş gerekir; POST'larda CSRF başlığı yönlendiricide kendiliğinden denetlenir).
     // Güncelleme ve silme de POST'tur: bazı hostinglerde PUT/DELETE kapalıdır.
+    $r->get('/api/takvim', [TakvimApiDenetleyici::class, 'listele'], $giris);
     $r->get('/api/notlar', [NotApiDenetleyici::class, 'listele'], $giris);
     $r->post('/api/notlar', [NotApiDenetleyici::class, 'olustur'], $giris);
     $r->get('/api/notlar/{id}', [NotApiDenetleyici::class, 'getir'], $giris);

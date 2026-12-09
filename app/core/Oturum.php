@@ -130,4 +130,22 @@ class Oturum
         unset($_SESSION['flash']);
         return $liste;
     }
+
+    /** Oturum süresi dolunca (419) forma geri dönerken korunacak alanlar. Şifre asla saklanmaz. */
+    public static function eskiGirdiKoy(array $alanlar): void
+    {
+        self::baslat();
+        $_SESSION['eski_girdi'] = $alanlar;
+    }
+
+    /** Korunan alanları verir ve siler. */
+    public static function eskiGirdiAl(): array
+    {
+        if (session_status() !== PHP_SESSION_ACTIVE) {
+            return [];
+        }
+        $girdi = $_SESSION['eski_girdi'] ?? [];
+        unset($_SESSION['eski_girdi']);
+        return is_array($girdi) ? $girdi : [];
+    }
 }

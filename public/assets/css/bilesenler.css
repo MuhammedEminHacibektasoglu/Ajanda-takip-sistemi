@@ -46,6 +46,7 @@
 .alan__sarma > .girdi, .alan__sifre > .girdi { flex: 1; min-width: 0; }
 .sifre-goster { min-width: 76px; }
 .sifre-goster[hidden] { display: none; }
+.sifre-goster[aria-pressed="true"] { background: var(--secili); }
 
 /* Onay kutusu: bağlantıları etiketin içinde, dokunma hedefi yine ≥44px */
 .alan .onay { display: flex; align-items: flex-start; gap: var(--b-3); min-height: var(--dokunma); font-weight: 400; font-size: var(--boyut-md); }

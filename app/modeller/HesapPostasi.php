@@ -43,6 +43,22 @@ class HesapPostasi
         return Posta::sablonlaGonder($eposta, 'Hesabın silindi', 'hesap-silindi', ['ad' => $ad]);
     }
 
+    public const SIFRE_DEGISTI_SAAT = 24;
+
+    /**
+     * Şifre değişince bilgi: "sen yapmadıysan hemen sıfırla" + sıfırlama bağlantısı (24 sa). Çağıran şifreyi değiştirdikten SONRA çağırır
+     * (şifre değişimi bekleyen jetonları geçersiz kıldığı için bağlantı jetonu burada, değişimden sonra üretilir).
+     */
+    public static function sifreDegistiBildir(array $kullanici): bool
+    {
+        $jeton = EpostaJetonu::uret((int) $kullanici['id'], EpostaJetonu::SIFIRLAMA, self::SIFRE_DEGISTI_SAAT * 3600);
+        return Posta::sablonlaGonder($kullanici['eposta'], 'Şifren değiştirildi', 'sifre-degisti', [
+            'ad'       => $kullanici['ad'],
+            'baglanti' => Yapilandirma::url('/sifre-sifirla?jeton=' . $jeton),
+            'saat'     => self::SIFRE_DEGISTI_SAAT,
+        ]);
+    }
+
     public static function sifirlamaGonder(array $kullanici): bool
     {
         $jeton = EpostaJetonu::uret((int) $kullanici['id'], EpostaJetonu::SIFIRLAMA, self::SIFIRLAMA_SAAT * 3600);

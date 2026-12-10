@@ -62,7 +62,7 @@ CREATE TABLE yonetim_kayitlari (
     id                  INT UNSIGNED NOT NULL AUTO_INCREMENT,
     yonetici_id         INT UNSIGNED NULL,
     hedef_kullanici_id  INT UNSIGNED NULL,
-    islem               VARCHAR(32)  NOT NULL,   -- askiya_al | etkinlestir | yonetici_yap | yetkiyi_al | sil | dogrulama_gonder
+    islem               VARCHAR(32)  NOT NULL,   -- askiya_al | etkinlestir | yonetici_yap | yetkiyi_al | sil | kendini_sil | dogrulama_gonder
     ayrinti             JSON         NULL,       -- yonetici_eposta, hedef_id, hedef_eposta, gerekce …
     zaman               DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),

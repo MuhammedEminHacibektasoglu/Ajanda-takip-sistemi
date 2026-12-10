@@ -72,6 +72,8 @@ class Kullanici
 
     /**
      * Şifreyi değiştirir ve oturum sürümünü artırır: diğer tüm oturumlar bir sonraki istekte düşer (şifre değiştirme ve sıfırlama).
+     * Bekleyen tüm e-posta jetonları (e-posta değiştirme, sıfırlama, doğrulama) da geçersiz kalır: şifreyi bilmeyen biri
+     * eski bir jetonla hesabı sonradan ele geçiremesin. Şifre sıfırlamada kullanılan jeton zaten önce tüketilmiştir; çakışma yoktur.
      * Yeni sürümü verir; çağıran kendi oturumunu Oturum::surumuGuncelle() ile yeni sürüme taşır.
      */
     public static function sifreyiDegistir(int $id, string $sifre): int
@@ -79,13 +81,15 @@ class Kullanici
         $pdo = Veritabani::baglan();
         $pdo->prepare('UPDATE kullanicilar SET sifre_hash = ?, oturum_surumu = oturum_surumu + 1 WHERE id = ?')
             ->execute([password_hash($sifre, PASSWORD_DEFAULT), $id]);
+        EpostaJetonu::hepsiniGecersizKil($id);
         return self::oturumSurumu($id);
     }
 
-    /** Yalnızca sürümü artırır ("Diğer tüm oturumlardan çıkış yap"). Yeni sürümü verir. */
+    /** Sürümü artırır ("Diğer tüm oturumlardan çıkış yap") ve bekleyen e-posta jetonlarını geçersiz kılar. Yeni sürümü verir. */
     public static function oturumlariDusur(int $id): int
     {
         Veritabani::baglan()->prepare('UPDATE kullanicilar SET oturum_surumu = oturum_surumu + 1 WHERE id = ?')->execute([$id]);
+        EpostaJetonu::hepsiniGecersizKil($id);
         return self::oturumSurumu($id);
     }
 

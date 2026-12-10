@@ -140,6 +140,27 @@ class Oturum
         return $liste;
     }
 
+    /**
+     * Doğrulama hatasında POST yanıtı çizilmez, forma yönlendirilir (PRG: sayfa yenilenince "formu yeniden gönder" çıkmaz).
+     * Hatalar ve eski değerler (şifre ASLA) bir sonraki GET'e kadar oturumda tutulur.
+     */
+    public static function formDurumuKoy(string $anahtar, array $veri): void
+    {
+        self::baslat();
+        $_SESSION['form_durumu'][$anahtar] = $veri;
+    }
+
+    /** Kaydedilen form durumunu verir ve siler; yoksa boş dizi. */
+    public static function formDurumuAl(string $anahtar): array
+    {
+        if (session_status() !== PHP_SESSION_ACTIVE) {
+            return [];
+        }
+        $veri = $_SESSION['form_durumu'][$anahtar] ?? [];
+        unset($_SESSION['form_durumu'][$anahtar]);
+        return is_array($veri) ? $veri : [];
+    }
+
     /** Oturum süresi dolunca (419) forma geri dönerken korunacak alanlar. Şifre asla saklanmaz. */
     public static function eskiGirdiKoy(array $alanlar): void
     {

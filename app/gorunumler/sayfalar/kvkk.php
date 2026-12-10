@@ -49,6 +49,7 @@
     <ul>
         <li>Hesap ve içerik verileri, hesabınız silinene kadar saklanır; hesabı sildiğinizde bu veriler de silinir.</li>
         <li>Giriş denemesi kayıtları kısa süre (hız sınırı için) saklanır ve düzenli temizlenir.</li>
+        <li>Yönetici işlemlerine ait denetim kayıtları, silinen hesabın e-posta adresiyle birlikte 1 yıl saklanır.</li>
         <li>Güvenlik ve hata günlükleri makul bir süre saklanır, ardından silinir.</li>
         <li>E-posta doğrulama ve şifre sıfırlama jetonları süresi dolunca geçersiz olur ve temizlenir.</li>
     </ul>

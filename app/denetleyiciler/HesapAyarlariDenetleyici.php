@@ -34,7 +34,8 @@ class HesapAyarlariDenetleyici
     // ---------- Güvenlik ----------
     public function guvenlik(): void
     {
-        $this->guvenlikGoster([], []);
+        $d = Oturum::formDurumuAl('guvenlik');
+        $this->guvenlikGoster($d['girdi'] ?? [], $d['hatalar'] ?? []);
     }
 
     public function epostaDegistir(): void
@@ -52,8 +53,8 @@ class HesapAyarlariDenetleyici
             $hatalar['sifre'] = $mesaj;
         }
         if ($hatalar) {
-            $this->guvenlikGoster(['yeni_eposta' => $yeni], ['eposta' => $hatalar], 422);
-            return;
+            Oturum::formDurumuKoy('guvenlik', ['girdi' => ['yeni_eposta' => $yeni], 'hatalar' => ['eposta' => $hatalar]]);
+            Yanit::yonlendir('/ayarlar/guvenlik#eposta-degistir');
         }
 
         // Dakikada en çok 1 e-posta
@@ -83,12 +84,13 @@ class HesapAyarlariDenetleyici
             $hatalar['mevcut'] = $mesaj;
         }
         if ($hatalar) {
-            $this->guvenlikGoster([], ['sifre' => $hatalar], 422);
-            return;
+            Oturum::formDurumuKoy('guvenlik', ['hatalar' => ['sifre' => $hatalar]]); // şifreler saklanmaz
+            Yanit::yonlendir('/ayarlar/guvenlik#sifre-degistir');
         }
         $surum = Kullanici::sifreyiDegistir((int) $k['id'], postMetni('yeni'));
         Oturum::yenile();                // oturum kimliği yenilenir
         Oturum::surumuGuncelle($surum);  // bu oturum sürdü, diğerleri düşer
+        HesapPostasi::sifreDegistiBildir(Kullanici::bul((int) $k['id']) ?? $k); // "sen yapmadıysan sıfırla" (jetonlar değişimden sonra üretilir)
         Oturum::flash('basari', 'Şifren değiştirildi. Diğer cihazlardaki oturumların kapatıldı.');
         Yanit::yonlendir('/ayarlar/guvenlik');
     }
@@ -104,7 +106,8 @@ class HesapAyarlariDenetleyici
     // ---------- Hesap ----------
     public function hesap(): void
     {
-        $this->hesapGoster([], []);
+        $d = Oturum::formDurumuAl('hesap');
+        $this->hesapGoster([], $d['hatalar'] ?? [], $d['form_hatasi'] ?? null);
     }
 
     public function hesapSil(): void
@@ -119,23 +122,17 @@ class HesapAyarlariDenetleyici
         } elseif (($mesaj = $this->sifreHatasi($k, postMetni('sifre'))) !== null) {
             $hatalar['sifre'] = $mesaj;
         }
-        if (!$hatalar && HesapSilme::sonYoneticiMi((int) $k['id'])) {
-            $this->hesapGoster([], [], 'Sistemdeki son yönetici hesabı silinemez. Önce başka bir kullanıcıya yönetici yetkisi ver.', 409);
-            return;
-        }
         if ($hatalar) {
-            $this->hesapGoster([], $hatalar, null, 422);
-            return;
+            Oturum::formDurumuKoy('hesap', ['hatalar' => $hatalar]);
+            Yanit::yonlendir('/ayarlar/hesap');
         }
         try {
-            $silindi = HesapSilme::sil((int) $k['id']);
+            $ozet = HesapSilme::sil((int) $k['id']); // kilit, son aktif yönetici denetimi ve denetim kaydı çekirdekte
         } catch (DogrulamaHatasi $h) {
-            $this->hesapGoster([], [], $h->getMessage(), $h->http);
-            return;
+            Oturum::formDurumuKoy('hesap', ['form_hatasi' => $h->getMessage()]);
+            Yanit::yonlendir('/ayarlar/hesap');
         }
-        if ($silindi) {
-            HesapPostasi::hesapSilindiBildir($k['eposta'], $k['ad']);
-        }
+        HesapPostasi::hesapSilindiBildir($ozet['eposta'], $ozet['ad']);
         Oturum::cikisYap();
         Oturum::flash('bilgi', 'Hesabın ve tüm verilerin silindi.');
         Yanit::yonlendir('/');

@@ -5,7 +5,7 @@
 //   (a) Zamanı gelmiş hatırlatıcılar → site içi bildirim (Hatirlatici::vadesiGelenleriIsle)
 //   (b) E-posta özeti (OzetEpostasi::hepsiniGonder)
 //   (c) Periyodik asistan soruları: zamanı gelen şablon için bekleyen kayıt + bildirim (AsistanBekleyen::vadesiGelenleriIsle)
-//   (d) Temizlik: okunmuş ve 90 günden eski bildirimler silinir (Bildirim::temizle)
+//   (d) Temizlik: okunmuş ve 90 günden eski bildirimler silinir (Bildirim::temizle); 1 yıldan eski yönetim kayıtları silinir (YonetimKaydi::temizle)
 // Zaman bütçesi: config cron.butce_sn (varsayılan 240 sn). Aşılınca e-posta özetinde kalan kullanıcılar bir sonraki çalıştırmaya kalır.
 // Tek örnek (flock). Yalnızca komut satırından çalışır; web'den çağrılırsa 404. Hatalar depo/gunluk/cron.log'a yazılır.
 // --simdi: şimdiki anı UTC olarak verir (örn. "2026-12-10 06:00"); YALNIZCA geliştirme ortamında (config uygulama.ortam = 'gelistirme').
@@ -106,6 +106,13 @@ try {
     } catch (Throwable $h) {
         $durum = 1;
         Gunluk::yaz('hata', 'Bildirim temizliği başarısız: ' . $h->getMessage(), CRON_GUNLUK);
+    }
+    try {
+        $y = YonetimKaydi::temizle($simdi, $bitis);
+        $satirlar[] = "yönetim kaydı temizliği: $y eski kayıt silindi";
+    } catch (Throwable $h) {
+        $durum = 1;
+        Gunluk::yaz('hata', 'Yönetim kaydı temizliği başarısız: ' . $h->getMessage(), CRON_GUNLUK);
     }
     $ozet = $simdi->format('Y-m-d H:i') . ' UTC · ' . implode(' · ', $satirlar);
     Gunluk::yaz('bilgi', $ozet, CRON_GUNLUK);

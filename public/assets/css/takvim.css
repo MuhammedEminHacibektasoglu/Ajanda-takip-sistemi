@@ -20,12 +20,12 @@
 .tk__yan { position: sticky; top: var(--b-5); display: flex; flex-direction: column; gap: var(--b-5); max-height: calc(100vh - 40px); overflow-y: auto; }
 .tk__yan-baslik { font-size: var(--boyut-lg); }
 .mini-ust { display: flex; align-items: center; gap: var(--b-1); margin-bottom: var(--b-1); }
-.mini-ust__baslik { flex: 1; margin: 0; font-weight: 700; padding-left: var(--b-2); }
-.tk-suzgec__baslik { font-size: var(--boyut-xs); font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--metin-soluk); margin-bottom: var(--b-1); padding-left: var(--b-2); }
+.mini-ust__baslik { flex: 1; margin: 0; font-weight: 600; padding-left: var(--b-2); }
+.tk-suzgec__baslik { font-size: var(--boyut-sm); font-weight: 600; color: var(--metin-soluk); margin-bottom: var(--b-1); padding-left: var(--b-2); }
 .tk-suzgec__liste { list-style: none; margin: 0; padding: 0; }
 .tk-suzgec__oge { display: flex; align-items: center; gap: var(--b-2); min-height: var(--dokunma); padding: 0 var(--b-2); border-radius: var(--kose-dugme); cursor: pointer; }
 .tk-suzgec__oge:hover { background: var(--hover); }
-.tk-suzgec__oge input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--renk-murekkep); }
+.tk-suzgec__oge input { flex: none; width: var(--onay-boyut); height: var(--onay-boyut); margin: 0; accent-color: var(--renk-murekkep); }
 .tk-suzgec__ad { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ---------- Küçük ay ızgarası (mini ay ve Yıl) ---------- */
@@ -36,10 +36,11 @@
     border: 0; border-radius: var(--kose-dugme); background: transparent; cursor: pointer; font-size: var(--boyut-sm);
 }
 .mini__gun:hover { background: var(--hover); }
+.tk__yan .mini__gun { min-height: var(--dokunma); }   /* yan paneldeki mini ay: dokunma hedefi 44px (Yıl görünümünde küçük kalır) */
 .mini__gun > span { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: var(--kose-etiket); }
 .mini__gun--dis { color: var(--metin-soluk); }
-.mini__gun--secili { background: var(--secili); font-weight: 700; }
-.mini__gun--bugun > span { background: var(--metin); color: var(--zemin); font-weight: 700; }
+.mini__gun--secili { background: var(--secili); font-weight: 600; }
+.mini__gun--bugun > span { background: var(--metin); color: var(--zemin); font-weight: 600; }
 /* Notlu gün: altta nokta (sayı erişilebilir adda yazar; renk tek başına anlam taşımaz) */
 .mini__gun--not::after { content: ""; position: absolute; bottom: 3px; left: 50%; width: 5px; height: 5px; margin-left: -2px; border-radius: 50%; background: var(--metin-soluk); }
 .mini__gun--bugun.mini__gun--not::after { background: var(--metin); }
@@ -94,7 +95,7 @@ body.tk-suruklemede, body.tk-suruklemede * { user-select: none; cursor: grabbing
 
 /* ---------- Yıl ---------- */
 .yil { display: grid; grid-template-columns: repeat(auto-fill, minmax(224px, 1fr)); gap: var(--b-6) var(--b-6); }
-.yil__ay-ad { display: block; width: 100%; min-height: var(--dokunma); padding: 0 var(--b-2); border: 0; border-radius: var(--kose-dugme); background: transparent; text-align: left; font-weight: 700; font-size: var(--boyut-md); cursor: pointer; }
+.yil__ay-ad { display: block; width: 100%; min-height: var(--dokunma); padding: 0 var(--b-2); border: 0; border-radius: var(--kose-dugme); background: transparent; text-align: left; font-weight: 600; font-size: var(--boyut-md); cursor: pointer; }
 .yil__ay-ad:hover { background: var(--hover); }
 
 /* ---------- Gün / Hafta (saatli ızgara) ---------- */

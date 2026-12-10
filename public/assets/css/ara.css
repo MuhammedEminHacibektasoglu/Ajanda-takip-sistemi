@@ -1,5 +1,5 @@
 /* Ara sayfası. */
-.ara { max-width: 760px; margin: 0 auto; }
+.ara { max-width: 760px; }
 .ara__baslik:focus, #ara-baslik:focus { outline: none; }
 .ara__kutu { margin-bottom: var(--b-3); }
 .ara__girdi { min-height: 56px; font-size: var(--boyut-xl); border-radius: var(--kose-dugme); }
@@ -23,7 +23,7 @@
 .ara-sonuc__alinti { font-size: var(--boyut-sm); color: var(--metin-soluk); overflow-wrap: anywhere; }
 .ara-sonuc__tur { font-weight: 600; }
 /* Eşleşme vurgusu renge değil kalınlığa ve zemine dayanır */
-.ara mark { background: color-mix(in srgb, var(--liste-hardal) 45%, transparent); color: inherit; border-radius: 2px; font-weight: 700; padding: 0 1px; }
+.ara mark { background: color-mix(in srgb, var(--liste-hardal) 45%, transparent); color: inherit; border-radius: 2px; font-weight: 600; padding: 0 1px; }
 .ara__form { display: flex; flex-direction: column; align-items: flex-start; }
 .ara__form > .alan, .ara__suzgec { align-self: stretch; }
 .ara__dugme { margin-top: var(--b-2); }

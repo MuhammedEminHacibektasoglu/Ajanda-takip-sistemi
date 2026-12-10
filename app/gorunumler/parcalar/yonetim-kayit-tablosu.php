@@ -1,7 +1,7 @@
 <?php
 // Denetim kaydı tablosu. Beklenen: $kayitlar, $tz, $hedefSutunu (bool)
 if (!$kayitlar): ?>
-    <p class="kart">Henüz kayıt yok.</p>
+    <p class="bos-durum">Henüz kayıt yok.</p>
 <?php return; endif; ?>
 <div class="tablo-sar" role="region" aria-label="Yönetim kayıtları (yatay kaydırılabilir)" tabindex="0">
     <table class="tablo">

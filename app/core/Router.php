@@ -45,6 +45,12 @@ class Router
                 $izinli[$m] = true;
                 continue;
             }
+            // API (JSON) isteğinde giriş denetimi CSRF'den önce yapılır: oturumsuz istemci 419 yerine 401 alır.
+            // HTML formlarında sıra aynı kalır (jeton geçersizse forma geri yönlendirme davranışı korunur).
+            if (in_array('csrf', $ara, true) && Yanit::jsonIstendiMi()) {
+                $giris = array_values(array_intersect($ara, ['giris_gerekli', 'yonetici']));
+                $ara = array_merge($giris, array_diff($ara, $giris));
+            }
             foreach ($ara as $ad) {
                 if (!$this->araKatman($ad)) {
                     return; // ara katman yanıtı kendisi verdi

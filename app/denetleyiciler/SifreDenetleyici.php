@@ -10,6 +10,9 @@ class SifreDenetleyici
 
     public function unuttumGonder(): void
     {
+        if (!HizSiniri::izin('sifirlama')) { // yalnızca IP'ye bağlı: e-postanın kayıtlı olup olmadığı sezdirilmez
+            return;
+        }
         $eposta = epostaNormallestir(postMetni('eposta'));
         $hatalar = Dogrula::kontrol(['eposta' => $eposta], ['eposta' => 'zorunlu|eposta|en_cok:190']);
         if ($hatalar) {
@@ -17,14 +20,16 @@ class SifreDenetleyici
             return;
         }
 
-        // E-posta kayıtlı olsun olmasın aynı yanıt verilir
-        $kullanici = Kullanici::epostayaGore($eposta);
-        if ($kullanici !== null && $kullanici['durum'] === 'aktif') {
-            $gecen = EpostaJetonu::sonUretimdenBeri((int) $kullanici['id'], EpostaJetonu::SIFIRLAMA);
-            if ($gecen === null || $gecen >= 60) { // dakikada en çok 1 e-posta
-                HesapPostasi::sifirlamaGonder($kullanici);
+        // E-posta kayıtlı olsun olmasın aynı yanıt aynı sürede verilir: arama ve gönderim yanıttan sonra yapılır
+        Sonra::ekle(function () use ($eposta): void {
+            $kullanici = Kullanici::epostayaGore($eposta);
+            if ($kullanici !== null && $kullanici['durum'] === 'aktif') {
+                $gecen = EpostaJetonu::sonUretimdenBeri((int) $kullanici['id'], EpostaJetonu::SIFIRLAMA);
+                if ($gecen === null || $gecen >= 60) { // dakikada en çok 1 e-posta
+                    HesapPostasi::sifirlamaGonder($kullanici);
+                }
             }
-        }
+        });
         Oturum::flash('bilgi', 'Bu e-posta adresi kayıtlıysa şifre sıfırlama bağlantısı gönderildi. Gelen kutunu kontrol et.');
         Yanit::yonlendir('/sifremi-unuttum');
     }

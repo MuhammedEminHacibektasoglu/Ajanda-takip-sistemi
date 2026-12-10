@@ -11,6 +11,9 @@
    (`asistan_bekleyenler`) ve "periyodik_soru" bildirimi ekler; `sonraki_calisma` şimdiden sonraki ilk zamana ilerler. Kaçırılan periyotlar
    birikmez: cevaplanmamış eski kayıt "kaçırıldı" olur, şablon başına en çok bir bekleyen soru vardır.
 4. **Temizlik:** okunmuş ve 90 günden eski bildirimler silinir.
+5. **Eski kayıt temizliği:** kullanılmış ya da süresi dolmuş ve 7 günden eski e-posta jetonları; 30 günden eski başarısız giriş denemeleri
+   ve hız sınırı kayıtları; 24 saatten eski, hiçbir eklentiye bağlanmamış yüklemeler (veritabanı satırı ve dosya); 90 günden eski biten
+   periyodik soru kayıtları; `depo/oturumlar/` içinde 2 saatten eski `sess_*` oturum dosyaları. Silinen sayılar `--ayrinti` çıktısındadır.
 
 Zaman bütçesi: `config.php` içinde `'cron' => ['butce_sn' => 240]` (varsayılan 240 sn). Aşılırsa e-posta özetinde kalan kullanıcılar
 bir sonraki çalıştırmaya kalır (günlüğe yazılır). Kilit dosyası açılamazsa betik günlüğe hata yazıp 1 koduyla çıkar.

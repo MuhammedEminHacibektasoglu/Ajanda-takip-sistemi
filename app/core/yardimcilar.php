@@ -20,12 +20,6 @@ function epostaNormallestir(string $eposta): string
     return mb_strtolower(trim($eposta));
 }
 
-/** İstemci IP'si. Yalnızca REMOTE_ADDR (X-Forwarded-For sahte olabilir). */
-function istemciIp(): string
-{
-    return substr((string) ($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0'), 0, 45);
-}
-
 /** <script type="application/json"> içine güvenle gömülecek JSON (etiket/tırnak kaçışlı; CSP satır içi script'i yasaklar, bu yalnızca veridir). */
 function jsonGom($veri): string
 {

@@ -56,6 +56,18 @@ CREATE TABLE giris_denemeleri (
     KEY ix_deneme_ip (ip, zaman)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- IP başına hız sınırı (Aşama 11a; göç 006): kayıt, şifremi unuttum, doğrulama yeniden gönderme, e-posta değiştirme.
+-- Her deneme bir satırdır; pencere içindeki satır sayısı sınırı geçerse 429. Eski satırlar cron (e) adımıyla silinir.
+CREATE TABLE hiz_kayitlari (
+    id     INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    eylem  VARCHAR(24)  NOT NULL,
+    ip     VARCHAR(45)  NOT NULL,
+    zaman  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    KEY ix_hiz_eylem (eylem, ip, zaman),
+    KEY ix_hiz_zaman (zaman)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- Yönetim paneli denetim kaydı (Aşama 10; göç 003). Başarılı girişler de giris_denemeleri'ne (basarili=1) yazılır, en çok 10/e-posta.
 -- Yönetici ya da hedef kullanıcı silinince kayıt kalır (sütun NULL olur); kim olduğu ayrinti JSON'undadır.
 CREATE TABLE yonetim_kayitlari (

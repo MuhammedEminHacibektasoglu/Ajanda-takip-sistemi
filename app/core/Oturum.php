@@ -6,6 +6,7 @@
 class Oturum
 {
     public const AD = 'ajanda_oturum';
+    public const OMUR_SN = 7200;   // oturum dosyası bu süre dokunulmazsa ölüdür (cron temizliği de bunu kullanır)
 
     public static function baslat(): void
     {
@@ -15,7 +16,7 @@ class Oturum
         session_name(self::AD);
         ini_set('session.use_strict_mode', '1');
         ini_set('session.use_only_cookies', '1');
-        ini_set('session.gc_maxlifetime', '7200');
+        ini_set('session.gc_maxlifetime', (string) self::OMUR_SN);
         // Önbellek başlıklarını Yanit yönetir
         session_cache_limiter('');
         // Oturum dosyaları paylaşımlı hostingte başkalarının temizlik ayarına bağlı kalmasın

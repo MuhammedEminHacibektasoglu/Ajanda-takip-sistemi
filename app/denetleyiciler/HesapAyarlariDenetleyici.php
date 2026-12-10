@@ -40,6 +40,9 @@ class HesapAyarlariDenetleyici
 
     public function epostaDegistir(): void
     {
+        if (!HizSiniri::izin('eposta_degistir')) {
+            return;
+        }
         $k = Kullanici::bul($this->kid());
         $yeni = epostaNormallestir(postMetni('yeni_eposta'));
         $hatalar = Dogrula::kontrol(['yeni_eposta' => $yeni] + $_POST, [
@@ -64,10 +67,13 @@ class HesapAyarlariDenetleyici
             Yanit::yonlendir('/ayarlar/guvenlik');
         }
         // Adres başkasında kayıtlıysa bağlantı gitmez ama yanıt aynıdır (hesap varlığı sezdirilmez)
-        if (Kullanici::epostayaGore($yeni) === null) {
-            HesapPostasi::epostaDegistirGonder($k, $yeni);
-            HesapPostasi::epostaDegisimBildirimi($k['eposta'], $k['ad'], $yeni, 'istek');
-        }
+        // (arama ve gönderim yanıttan sonra yapılır: yanıt süresi de farklı olmaz)
+        Sonra::ekle(function () use ($k, $yeni): void {
+            if (Kullanici::epostayaGore($yeni) === null) {
+                HesapPostasi::epostaDegistirGonder($k, $yeni);
+                HesapPostasi::epostaDegisimBildirimi($k['eposta'], $k['ad'], $yeni, 'istek');
+            }
+        });
         Oturum::flash('bilgi', 'Bu adres kullanılabiliyorsa onay bağlantısı ' . $yeni . ' adresine gönderildi. Onaylayana kadar eski adresin geçerli.');
         Yanit::yonlendir('/ayarlar/guvenlik');
     }
@@ -148,7 +154,7 @@ class HesapAyarlariDenetleyici
     private function sifreHatasi(array $k, string $sifre): ?string
     {
         $eposta = epostaNormallestir($k['eposta']);
-        $ip = istemciIp();
+        $ip = Istek::ip();
         $bekleme = GirisDenemesi::beklemeSaniyesi($eposta, $ip);
         if ($bekleme > 0) {
             return 'Çok fazla hatalı deneme yapıldı. ' . (int) ceil($bekleme / 60) . ' dakika sonra tekrar dene.';

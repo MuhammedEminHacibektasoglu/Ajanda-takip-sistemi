@@ -13,6 +13,8 @@ return function (Router $r): void {
     $r->post('/cikis', [GirisDenetleyici::class, 'cikis']);
     $r->get('/eposta-dogrula', [EpostaDogrulamaDenetleyici::class, 'onay']);
     $r->post('/eposta-dogrula', [EpostaDogrulamaDenetleyici::class, 'dogrula']);
+    $r->get('/eposta-degistir', [EpostaDegistirDenetleyici::class, 'onay']);
+    $r->post('/eposta-degistir', [EpostaDegistirDenetleyici::class, 'degistir']);
     $r->post('/eposta-dogrula/yeniden-gonder', [EpostaDogrulamaDenetleyici::class, 'yenidenGonder'], ['giris_gerekli']);
     $r->get('/sifremi-unuttum', [SifreDenetleyici::class, 'unuttumForm'], ['misafir']);
     $r->post('/sifremi-unuttum', [SifreDenetleyici::class, 'unuttumGonder'], ['misafir']);
@@ -38,7 +40,14 @@ return function (Router $r): void {
     $r->get('/gelen-kutusu', [GelenKutusuDenetleyici::class, 'goster'], $giris);
     $r->get('/takvim', [TakvimSayfasiDenetleyici::class, 'goster'], $giris);
     $r->get('/ara', [AramaSayfasiDenetleyici::class, 'goster'], $giris);
-    $r->get('/ayarlar', [AyarlarDenetleyici::class, 'index'], $giris);
+    $r->get('/ayarlar', [HesapAyarlariDenetleyici::class, 'profil'], $giris);
+    $r->post('/ayarlar', [HesapAyarlariDenetleyici::class, 'profilKaydet'], $giris);
+    $r->get('/ayarlar/guvenlik', [HesapAyarlariDenetleyici::class, 'guvenlik'], $giris);
+    $r->post('/ayarlar/eposta', [HesapAyarlariDenetleyici::class, 'epostaDegistir'], $giris);
+    $r->post('/ayarlar/sifre', [HesapAyarlariDenetleyici::class, 'sifreDegistir'], $giris);
+    $r->post('/ayarlar/oturumlar-kapat', [HesapAyarlariDenetleyici::class, 'digerOturumlariKapat'], $giris);
+    $r->get('/ayarlar/hesap', [HesapAyarlariDenetleyici::class, 'hesap'], $giris);
+    $r->post('/ayarlar/hesap-sil', [HesapAyarlariDenetleyici::class, 'hesapSil'], $giris);
     $r->get('/ayarlar/eklentiler', [AyarlarDenetleyici::class, 'eklentiler'], $giris);
     $r->get('/ayarlar/bildirimler', [AyarlarDenetleyici::class, 'bildirimler'], $giris);
     $r->post('/ayarlar/bildirimler', [AyarlarDenetleyici::class, 'bildirimleriKaydet'], $giris);

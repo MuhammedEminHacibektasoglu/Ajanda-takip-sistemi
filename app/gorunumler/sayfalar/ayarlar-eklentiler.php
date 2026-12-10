@@ -1,5 +1,7 @@
 <?php // Beklenen: $sayfaVerisi (turler). Liste ve düğmeler public/assets/js/ayarlar-eklentiler.js ile çizilir. ?>
-<nav aria-label="Konum" class="ekmek"><a href="/ayarlar">Ayarlar</a> <span aria-hidden="true">/</span> <span aria-current="page">Eklenti türleri</span></nav>
+<div class="ayar-duzen">
+<?= Gorunum::parca('ayarlar-menu', ['aktif' => 'eklentiler']) ?>
+<div class="ayar-icerik">
 <h1 class="sayfa-baslik">Eklenti türleri</h1>
 <p class="soluk">Notun başlığı dışındaki her şey bir eklentidir: tarih, açıklama, konum, harcama… Hazır türler herkese gelir; kendi türlerini burada oluşturabilirsin.</p>
 
@@ -18,5 +20,7 @@
     <ul id="hazir-turler" class="tur-liste"></ul>
 </section>
 
+</div>
+</div>
 <noscript><p class="bildirim bildirim--hata">Bu sayfa JavaScript gerektirir.</p></noscript>
 <script type="application/json" id="sayfa-verisi"><?= json_encode($sayfaVerisi, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?></script>

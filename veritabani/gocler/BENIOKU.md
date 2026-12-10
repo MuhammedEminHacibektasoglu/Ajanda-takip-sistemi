@@ -11,6 +11,7 @@ Göçler `sema.sql` kurulu bir veritabanına sonradan uygulanır; numara sıras�
    Bu adımı cron'u ilk kez çalıştırmadan önce yapın.
 3. `002-asistan-bekleyenler.sql` (mysql ile): periyodik sorular için `asistan_bekleyenler` tablosu.
 4. `003-yonetim-kayitlari.sql` (mysql ile): yönetim paneli denetim kaydı tablosu `yonetim_kayitlari`.
+5. `004-oturum-surumu.sql` (mysql ile): `kullanicilar.oturum_surumu` (şifre değişince diğer oturumları düşürür). Açık oturumlar bir kez düşer.
 
 ## İlk yönetici
 Yönetim paneline girecek ilk hesap panelden atanamaz. Hesabı normal kayıtla açtıktan sonra sunucuda (yalnızca CLI):

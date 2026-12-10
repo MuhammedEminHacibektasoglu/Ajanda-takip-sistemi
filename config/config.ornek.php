@@ -30,6 +30,10 @@ return [
         'smtp_sifre'  => '',
         'smtp_guvenlik' => 'tls',    // 'tls' (STARTTLS, 587) | 'ssl' (465) | '' (şifresiz, yalnızca yerel sınama). Boş bırakılırsa kapı numarasından seçilir.
     ],
+    // Cron (cron/bildirimler.php) zaman bütçesi, saniye: bu süre dolunca kalan işler sonraki çalıştırmaya bırakılır
+    'cron' => [
+        'butce_sn' => 240,
+    ],
     // Dosya yükleme sınırları (kullanıcı başına). Tek dosya sınırı 5 MB'dır (Yukleme::EN_COK_BAYT).
     'yukleme' => [
         'bagsiz_en_cok_dosya' => 20,    // henüz bir nota bağlanmamış (kaydedilmemiş not / vazgeçilmiş) en çok dosya sayısı

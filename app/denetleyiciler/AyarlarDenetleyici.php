@@ -1,17 +1,12 @@
 <?php
-// /ayarlar ve alt bölümleri: eklenti türleri, bildirimler (Aşama 8 profil, şifre vb. ekler).
+// /ayarlar/eklentiler ve /ayarlar/bildirimler. Profil, güvenlik ve hesap: HesapAyarlariDenetleyici.
 
 class AyarlarDenetleyici
 {
-    public function index(): void
-    {
-        Yanit::html(Gorunum::cizdir('ayarlar', ['baslik' => 'Ayarlar', 'kimlik' => 'ayarlar', 'css' => ['ayarlar']]));
-    }
-
     public function eklentiler(): void
     {
         Yanit::html(Gorunum::cizdir('ayarlar-eklentiler', [
-            'baslik' => 'Eklenti türleri',
+            'baslik' => 'Eklentiler',
             'kimlik' => 'ayarlar',
             'css'    => ['eklentiler', 'ayarlar'],
             'js'     => ['eklentiler', 'ayarlar-eklentiler'],
@@ -55,7 +50,7 @@ class AyarlarDenetleyici
             $bolgeler[str_contains($tz, '/') ? explode('/', $tz)[0] : 'Diğer'][] = $tz;
         }
         Yanit::html(Gorunum::cizdir('ayarlar-bildirimler', [
-            'baslik' => 'Bildirim ayarları',
+            'baslik' => 'Bildirimler',
             'kimlik' => 'ayarlar',
             'css' => ['ayarlar'],
             'js' => ['ayarlar-bildirimler'],

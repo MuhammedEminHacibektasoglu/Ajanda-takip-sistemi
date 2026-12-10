@@ -70,6 +70,54 @@ class Kullanici
             ->execute([password_hash($sifre, PASSWORD_DEFAULT), $id]);
     }
 
+    /**
+     * Şifreyi değiştirir ve oturum sürümünü artırır: diğer tüm oturumlar bir sonraki istekte düşer (şifre değiştirme ve sıfırlama).
+     * Yeni sürümü verir; çağıran kendi oturumunu Oturum::surumuGuncelle() ile yeni sürüme taşır.
+     */
+    public static function sifreyiDegistir(int $id, string $sifre): int
+    {
+        $pdo = Veritabani::baglan();
+        $pdo->prepare('UPDATE kullanicilar SET sifre_hash = ?, oturum_surumu = oturum_surumu + 1 WHERE id = ?')
+            ->execute([password_hash($sifre, PASSWORD_DEFAULT), $id]);
+        return self::oturumSurumu($id);
+    }
+
+    /** Yalnızca sürümü artırır ("Diğer tüm oturumlardan çıkış yap"). Yeni sürümü verir. */
+    public static function oturumlariDusur(int $id): int
+    {
+        Veritabani::baglan()->prepare('UPDATE kullanicilar SET oturum_surumu = oturum_surumu + 1 WHERE id = ?')->execute([$id]);
+        return self::oturumSurumu($id);
+    }
+
+    private static function oturumSurumu(int $id): int
+    {
+        $s = Veritabani::baglan()->prepare('SELECT oturum_surumu FROM kullanicilar WHERE id = ?');
+        $s->execute([$id]);
+        return (int) $s->fetchColumn();
+    }
+
+    public static function adiYaz(int $id, string $ad): void
+    {
+        Veritabani::baglan()->prepare('UPDATE kullanicilar SET ad = ? WHERE id = ?')->execute([$ad, $id]);
+    }
+
+    /**
+     * E-posta adresini değiştirir ve doğrulanmış sayar (yeni adrese erişim kanıtlandı).
+     * Adres başkasında kayıtlıysa (benzersiz anahtar, 1062) false.
+     */
+    public static function epostayiDegistir(int $id, string $eposta): bool
+    {
+        try {
+            Veritabani::baglan()->prepare('UPDATE kullanicilar SET eposta = ?, eposta_dogrulandi = 1 WHERE id = ?')->execute([$eposta, $id]);
+            return true;
+        } catch (PDOException $h) {
+            if (($h->errorInfo[1] ?? 0) === 1062) {
+                return false;
+            }
+            throw $h;
+        }
+    }
+
     public static function epostayiDogrulandiYap(int $id): void
     {
         Veritabani::baglan()->prepare('UPDATE kullanicilar SET eposta_dogrulandi = 1 WHERE id = ?')->execute([$id]);

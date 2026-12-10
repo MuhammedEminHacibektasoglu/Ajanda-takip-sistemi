@@ -3,8 +3,10 @@
 $hata = fn(string $ad) => $hatalar[$ad] ?? null;
 $tanim = fn(string $ad, string $yardimId = '') => trim(($hata($ad) ? 'hata-' . $ad : '') . ' ' . $yardimId);
 ?>
-<nav aria-label="Konum" class="ekmek"><a href="/ayarlar">Ayarlar</a> <span aria-hidden="true">/</span> <span aria-current="page">Bildirimler</span></nav>
-<h1 class="sayfa-baslik">Bildirim ayarları</h1>
+<div class="ayar-duzen">
+<?= Gorunum::parca('ayarlar-menu', ['aktif' => 'bildirimler']) ?>
+<div class="ayar-icerik">
+<h1 class="sayfa-baslik">Bildirimler</h1>
 <?= Gorunum::parca('flash') ?>
 <?= Gorunum::parca('form-hatasi', ['formHatasi' => $formHatasi]) ?>
 
@@ -82,3 +84,5 @@ $tanim = fn(string $ad, string $yardimId = '') => trim(($hata($ad) ? 'hata-' . $
 
     <button type="submit" class="dugme dugme--birincil">Kaydet</button>
 </form>
+</div>
+</div>

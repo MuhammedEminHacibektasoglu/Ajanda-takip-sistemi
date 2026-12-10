@@ -19,6 +19,7 @@ CREATE TABLE kullanicilar (
     durum              ENUM('aktif','askida')       NOT NULL DEFAULT 'aktif',
     eposta_dogrulandi  TINYINT(1)   NOT NULL DEFAULT 0,
     saat_dilimi        VARCHAR(64)  NOT NULL DEFAULT 'Europe/Istanbul',
+    oturum_surumu      INT UNSIGNED NOT NULL DEFAULT 1,   -- şifre değişince/"diğer oturumlardan çık"ta artar; oturumdaki sürüm eşit değilse oturum düşer
     son_giris          DATETIME     NULL,
     olusturma          DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
     guncelleme         DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,

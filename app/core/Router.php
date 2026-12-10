@@ -120,6 +120,11 @@ class Router
             Oturum::cikisYap();
             return false;
         }
+        // Şifre değişti ya da "diğer oturumlardan çık" denildi: eski sürümdeki oturum düşer
+        if ((int) ($oturum['surum'] ?? 0) !== (int) $kayit['oturum_surumu']) {
+            Oturum::cikisYap();
+            return false;
+        }
         Oturum::kullaniciyiGuncelle($kayit);
         return true;
     }

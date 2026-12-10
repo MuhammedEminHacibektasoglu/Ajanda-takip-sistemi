@@ -162,7 +162,7 @@ class GelenKutusu
     private static function eklentiOzetleri(array $notIdleri, int $kullaniciId, string $tz): array
     {
         $sonuc = [];
-        foreach (NotEklentisi::notlarIcin(array_values(array_unique($notIdleri)), $kullaniciId, $tz) as $notId => $eklentiler) {
+        foreach (NotEklentisi::notlarIcin(array_values(array_unique($notIdleri)), $kullaniciId, $tz, 300) as $notId => $eklentiler) {
             $parcalar = [];
             foreach ($eklentiler as $e) {
                 if ($e['ana_tarih'] || $e['tip'] === 'uzun_metin' || $e['gosterim'] === '') {

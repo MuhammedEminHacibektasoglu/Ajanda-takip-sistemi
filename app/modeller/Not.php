@@ -23,9 +23,10 @@ class Not
         $hatalar = [];
         $anaSayisi = 0;
         $liste = $girdi['eklentiler'] ?? [];
-        if (!is_array($liste) || count($liste) > 50) {
-            throw new DogrulamaHatasi('Bir notta en çok 50 eklenti olabilir.');
+        if (!is_array($liste)) {
+            throw new DogrulamaHatasi('Geçersiz eklenti listesi.');
         }
+        Kota::notEklentiSayisiDenetle(count($liste)); // hazırlama (dosya, tür sorguları) başlamadan ucuz ön denetim
         foreach (array_values($liste) as $i => $e) {
             try {
                 $hazirlar[$i] = NotEklentisi::hazirla($kullaniciId, $tz, self::eklentiGirdisi($e));
@@ -43,6 +44,10 @@ class Not
 
         $notId = Veritabani::islem(function () use ($kullaniciId, $baslik, $listeId, $bolumId, $girdi, $hazirlar): int {
             $pdo = Veritabani::baglan();
+            // Kota denetimleri kullanıcı satırı kilitliyken: eş zamanlı istekler sınırı aşamaz
+            Kota::kilitle($kullaniciId);
+            Kota::notDenetle($kullaniciId);
+            Kota::metinDenetle($kullaniciId, array_sum(array_map(fn(array $h) => strlen((string) $h['sutunlar']['deger_metin']), $hazirlar)));
             self::listeDoluysaReddet($kullaniciId, $listeId);
             $pdo->prepare('INSERT INTO notlar (kullanici_id, baslik, liste_id, bolum_id, onemli, sira) VALUES (?, ?, ?, ?, ?, ?)')
                 ->execute([$kullaniciId, $baslik, $listeId, $bolumId, self::mantiksal($girdi['onemli'] ?? false) ? 1 : 0, self::sonSira($bolumId)]);

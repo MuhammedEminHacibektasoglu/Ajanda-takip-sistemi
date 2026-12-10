@@ -6,7 +6,10 @@ return [
     'uygulama' => [
         'ad'      => 'Günlük Ajanda',   // tanıtım sayfasında marka adı (boşsa "Ajanda")
         'url'     => 'http://localhost:8000',
-        'ortam'   => 'gelistirme',   // 'gelistirme' | 'uretim' (üretimde hata ayrıntısı gösterilmez)
+        'ortam'   => 'uretim',   // 'uretim' (varsayılan; hata ayrıntısı gösterilmez, e-posta günlüğe yazılmaz) | 'gelistirme'. Yerelde gelistirme yap: config.php'de 'gelistirme' yaz.
+        // true: çerez her zaman Secure olur ve HTTP istekleri HTTPS'e 301 ile yönlendirilir. HTTPS'li hostingte true yapın.
+        // Site TLS'i bir ters vekilde (yük dengeleyici, CDN) sonlandırıyorsa önce aşağıdaki 'guvenilir_vekiller'i doldurun; yoksa yönlendirme döngüsü olur.
+        'zorla_https' => false,
         'anahtar' => 'BURAYA-UZUN-RASTGELE-BIR-DIZE-YAZIN',
         // Herkese açık GitHub deposu, ör. 'https://github.com/sahip/depo'. Boşsa tanıtım sayfasında GitHub kartı ve bağlantıları görünmez.
         // Yıldız sayısı sunucuda API'den çekilir, depo/onbellek/github.json'da 1 saat tutulur.
@@ -21,14 +24,16 @@ return [
         'sifre'   => '',
     ],
     'posta' => [
-        'surucu'  => 'gunluk',       // 'gunluk' (depo/gunluk/eposta.log'a yazar) | 'smtp'
+        'surucu'  => 'smtp',         // 'smtp' (varsayılan) | 'gunluk' (yalnızca geliştirme: depo/gunluk/eposta.log'a yazar; üretimde gönderim reddedilir)
         'gonderen_eposta' => 'ajanda@ornek.com',
         'gonderen_ad'     => 'Günlük Ajanda',
         'smtp_sunucu' => '',
         'smtp_port'   => 587,
         'smtp_kullanici' => '',
         'smtp_sifre'  => '',
-        'smtp_guvenlik' => 'tls',    // 'tls' (STARTTLS, 587) | 'ssl' (465) | '' (şifresiz, yalnızca yerel sınama). Boş bırakılırsa kapı numarasından seçilir.
+        // Bağlantı güvenliği. 'tls' (varsayılan): STARTTLS, 587 · 'ssl': örtük TLS, 465 · '': şifresiz, YALNIZCA yerel sınama için
+        // (şifre ve e-posta içeriği düz metin gider). Anahtar hiç yazılmazsa kapı numarasından seçilir: 465 → ssl, diğerleri → tls.
+        'smtp_guvenlik' => 'tls',
     ],
     // IP başına hız sınırı: eylem => [en çok deneme, pencere (saniye)]. Bu anahtar hiç yazılmazsa aşağıdaki varsayılanlar geçerlidir.
     'hiz_siniri' => [
@@ -40,6 +45,15 @@ return [
     // Site bir ters vekilin (yük dengeleyici, CDN) arkasındaysa vekilin adresi (ya da CIDR: '10.0.0.0/8'). Bu adresten gelen isteklerde
     // istemci IP'si X-Forwarded-For'un en sağdaki güvenilmeyen adresidir. Boş bırakılırsa yalnızca bağlantının IP'si kullanılır (güvenli varsayılan).
     'guvenilir_vekiller' => [],
+    // Kullanıcı başına veri kotaları. Bu anahtar hiç yazılmazsa aşağıdaki varsayılanlar geçerlidir. Aşılınca işlem 422 ile reddedilir.
+    'kota' => [
+        'not'         => 20000,   // hesaptaki toplam not (çöp dahil)
+        'liste'       => 50,
+        'bolum'       => 30,      // liste başına
+        'tur'         => 50,      // kullanıcının kendi eklenti türleri
+        'not_eklenti' => 30,      // not başına eklenti
+        'metin_mb'    => 5,       // tüm eklenti metinlerinin toplamı (MB)
+    ],
     // Cron (cron/bildirimler.php) zaman bütçesi, saniye: bu süre dolunca kalan işler sonraki çalıştırmaya bırakılır
     'cron' => [
         'butce_sn' => 240,

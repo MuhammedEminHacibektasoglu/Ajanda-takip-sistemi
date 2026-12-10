@@ -16,7 +16,9 @@
    periyodik soru kayıtları; `depo/oturumlar/` içinde 2 saatten eski `sess_*` oturum dosyaları. Silinen sayılar `--ayrinti` çıktısındadır.
 
 Zaman bütçesi: `config.php` içinde `'cron' => ['butce_sn' => 240]` (varsayılan 240 sn). Aşılırsa e-posta özetinde kalan kullanıcılar
-bir sonraki çalıştırmaya kalır (günlüğe yazılır). Kilit dosyası açılamazsa betik günlüğe hata yazıp 1 koduyla çıkar.
+bir sonraki çalıştırmaya kalır (günlüğe yazılır). Adım sırası: hatırlatıcılar, periyodik sorular, temizlikler, **en son e-posta özeti**.
+Özette her kullanıcıdan önce kullanılan bellek `memory_limit`'in %70'ini aşmışsa kalanlar sonraki çalıştırmaya bırakılır (`-1` ise kontrol yok).
+Ölümcül hatada (ör. bellek dolması) kapanış işlevi günlüğe yazar ve gönderilmemiş özetin sahiplenmesini geri alır. Kilit dosyası açılamazsa betik günlüğe hata yazıp 1 koduyla çıkar.
 
 Betik yalnızca komut satırından çalışır (web'den çağrılırsa 404 verir), `flock` ile tek örnek çalışır ve her çalıştırma
 tekrar çalıştırılabilir: aynı hatırlatıcı ya da aynı günün özeti ikinci kez gönderilmez.

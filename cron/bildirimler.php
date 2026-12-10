@@ -2,8 +2,9 @@
 // Bildirim cron'u (hostingte her 15 dakikada bir). Ayrıntı: cron/BENIOKU.md
 //   php cron/bildirimler.php [--ayrinti] [--simdi="2026-12-10 06:00"]
 //
+// Adım sırası: (a), (c), (d), (e), en son (b). Özet en son çalışır: ağır kullanıcı bellek/zaman harcasa da öteki işler tamamlanmış olur.
 //   (a) Zamanı gelmiş hatırlatıcılar → site içi bildirim (Hatirlatici::vadesiGelenleriIsle)
-//   (b) E-posta özeti (OzetEpostasi::hepsiniGonder)
+//   (b) E-posta özeti (OzetEpostasi::hepsiniGonder); her kullanıcıdan önce bellek memory_limit'in %70'ini aşmışsa kalanlar sonraki çalıştırmaya
 //   (c) Periyodik asistan soruları: zamanı gelen şablon için bekleyen kayıt + bildirim (AsistanBekleyen::vadesiGelenleriIsle)
 //   (d) Temizlik: okunmuş ve 90 günden eski bildirimler silinir (Bildirim::temizle); 1 yıldan eski yönetim kayıtları silinir (YonetimKaydi::temizle)
 //   (e) Eski kayıt temizliği (Temizlik::hepsi): süresi dolmuş/kullanılmış e-posta jetonları (7 gün), başarısız giriş denemeleri ve hız kayıtları (30 gün),
@@ -43,6 +44,19 @@ ini_set('error_log', $kok . '/depo/gunluk/php.log');
 error_reporting(E_ALL);
 
 const CRON_GUNLUK = 'cron.log';
+
+// Ölümcül hata (bellek dolması, ayrıştırma…) istisna atmaz: günlüğe yaz, sahiplenilmiş ama gönderilmemiş özeti geri al
+register_shutdown_function(function (): void {
+    $son = error_get_last();
+    if ($son !== null && ($son['type'] & (E_ERROR | E_PARSE | E_CORE_ERROR | E_COMPILE_ERROR | E_USER_ERROR))) {
+        Gunluk::yaz('olumcul', 'Cron ölümcül hata: ' . $son['message'] . ' (' . $son['file'] . ':' . $son['line'] . ')', CRON_GUNLUK);
+        try {
+            OzetEpostasi::sahiplenmeyiKurtar();
+        } catch (Throwable $h) {
+            Gunluk::yaz('hata', 'Kapanışta özet sahiplenmesi geri alınamadı: ' . $h->getMessage(), CRON_GUNLUK);
+        }
+    }
+});
 $basla = microtime(true);
 $secenekler = getopt('', ['simdi:', 'ayrinti']);
 $ayrinti = isset($secenekler['ayrinti']);
@@ -89,13 +103,6 @@ try {
         Gunluk::yaz('hata', 'Hatırlatıcılar işlenemedi: ' . $h->getMessage(), CRON_GUNLUK);
     }
     try {
-        $b = OzetEpostasi::hepsiniGonder($simdi, $bitis);
-        $satirlar[] = "özet: {$b['gonderilen']} gönderildi, {$b['bos']} boş, {$b['atlanan']} atlandı, {$b['hata']} hata" . ($b['ertelenen'] ? ", {$b['ertelenen']} bütçe nedeniyle sonraya kaldı" : '');
-    } catch (Throwable $h) {
-        $durum = 1;
-        Gunluk::yaz('hata', 'Özet e-postaları işlenemedi: ' . $h->getMessage(), CRON_GUNLUK);
-    }
-    try {
         $c = AsistanBekleyen::vadesiGelenleriIsle($simdi);
         $satirlar[] = "periyodik soru: {$c['olusan']} bekleyen oluştu, {$c['kacirilan']} eskisi kaçırıldı, {$c['hata']} hata";
     } catch (Throwable $h) {
@@ -126,6 +133,14 @@ try {
     } catch (Throwable $h) {
         $durum = 1;
         Gunluk::yaz('hata', 'Eski kayıt temizliği başarısız: ' . $h->getMessage(), CRON_GUNLUK);
+    }
+    // (b) en son: bellek/zaman sorunu olsa bile öteki işler yapılmış olur
+    try {
+        $b = OzetEpostasi::hepsiniGonder($simdi, $bitis);
+        $satirlar[] = "özet: {$b['gonderilen']} gönderildi, {$b['bos']} boş, {$b['atlanan']} atlandı, {$b['hata']} hata" . ($b['ertelenen'] ? ", {$b['ertelenen']} zaman bütçesi ya da bellek nedeniyle sonraya kaldı" : '');
+    } catch (Throwable $h) {
+        $durum = 1;
+        Gunluk::yaz('hata', 'Özet e-postaları işlenemedi: ' . $h->getMessage(), CRON_GUNLUK);
     }
     $ozet = $simdi->format('Y-m-d H:i') . ' UTC · ' . implode(' · ', $satirlar);
     Gunluk::yaz('bilgi', $ozet, CRON_GUNLUK);

@@ -1,7 +1,8 @@
 <?php
 // E-posta gönderimi. Sürücü config'ten seçilir:
-//   'gunluk' → yerelde gerçek gönderim yok; depo/gunluk/eposta.log'a konu, alıcı ve gövde yazılır
-//   'smtp'   → PHPMailer ile SMTP (lib/PHPMailer)
+//   'smtp'   → PHPMailer ile SMTP (lib/PHPMailer); varsayılan
+//   'gunluk' → yalnızca geliştirme: gerçek gönderim yok; depo/gunluk/eposta.log'a konu, alıcı ve gövde yazılır.
+//              Üretim ortamında REDDEDİLİR (e-postalar doğrulama/sıfırlama jetonu içerir; düz metin günlüğe yazılmamalı).
 // Gönderim hatası uygulamayı çökertmez: günlüğe yazılır, false döner.
 
 use PHPMailer\PHPMailer\PHPMailer;
@@ -10,16 +11,37 @@ class Posta
 {
     public static function gonder(string $alici, string $konu, string $metin, string $html): bool
     {
-        $surucu = Yapilandirma::al('posta.surucu', 'gunluk');
+        $surucu = Yapilandirma::al('posta.surucu', 'smtp');
         try {
             if ($surucu === 'smtp') {
                 return self::smtpIleGonder($alici, $konu, $metin, $html);
             }
-            return self::gunluguYaz($alici, $konu, $metin);
+            if ($surucu === 'gunluk' && !Yapilandirma::uretimMi()) {
+                return self::gunluguYaz($alici, $konu, $metin);
+            }
+            Gunluk::yaz('hata', 'E-posta gönderilmedi: üretim ortamında "gunluk" sürücüsü kullanılamaz (posta.surucu = smtp olmalı).');
+            return false;
         } catch (Throwable $hata) {
             Gunluk::yaz('hata', 'E-posta gönderilemedi (' . $alici . '): ' . $hata->getMessage());
             return false;
         }
+    }
+
+    /**
+     * Üretimde 'gunluk' sürücüsü seçiliyse günlüğe uyarı yazar; uygulama açılışında çağrılır.
+     * İstek başına yazmaması için en çok günde bir kez (depo/onbellek/posta-uyari işaret dosyası).
+     */
+    public static function yapilandirmaUyarisi(): void
+    {
+        if (!Yapilandirma::uretimMi() || Yapilandirma::al('posta.surucu', 'smtp') === 'smtp') {
+            return;
+        }
+        $isaret = __DIR__ . '/../../depo/onbellek/posta-uyari';
+        if (is_file($isaret) && time() - (int) @filemtime($isaret) < 86400) {
+            return;
+        }
+        @touch($isaret);
+        Gunluk::yaz('uyari', 'Üretim ortamında posta.surucu "smtp" değil; e-postalar GÖNDERİLMEZ (kayıt/şifre sıfırlama çalışmaz). config.php\'yi düzeltin.');
     }
 
     /** Konuya göre e-postayı şablondan çizip gönderir. */

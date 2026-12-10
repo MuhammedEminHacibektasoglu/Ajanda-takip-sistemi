@@ -7,10 +7,18 @@
 // sahiplenmeden sonra e-posta gitmeden önce gelen HER hata (istisna dahil) ve gönderim başarısızlığı eski değeri geri yazar,
 // sonraki çalıştırmada yeniden denenir (e-posta gittikten sonraki bir hata geri yazmaz: çift özet gitmesin).
 // Bir kullanıcıdaki hata diğerlerini durdurmaz. Zaman bütçesi: hepsiniGonder($simdi, $bitis) bitişi aşarsa kalan kullanıcılar
-// bir sonraki çalıştırmaya kalır.
+// bir sonraki çalıştırmaya kalır. Bellek koruması: her kullanıcıdan önce kullanılan bellek memory_limit'in %70'ini aşmışsa döngü kesilir
+// (kalanlar sonraki çalıştırmaya). Ölümcül hatada (bellek dahil) cron'un kapanış işlevi sahiplenilmiş ama gönderilmemiş özeti
+// sahiplenmeyiKurtar() ile geri alır.
 
 class OzetEpostasi
 {
+    /** Bellek sınırının bu oranı aşılınca özet döngüsü kesilir. */
+    private const BELLEK_ORANI = 0.7;
+
+    /** Sahiplenilmiş ama e-postası henüz gönderilmemiş özet: [kullanıcı id, yazılan son_ozet, eski son_ozet]. Yoksa null. */
+    private static ?array $bekleyen = null;
+
     private const AYLAR = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
     private const GUNLER = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
 
@@ -35,14 +43,56 @@ class OzetEpostasi
                 Gunluk::yaz('uyari', 'Özet e-postası zaman bütçesi aşıldı: ' . $sonuc['ertelenen'] . ' kullanıcı sonraki çalıştırmaya kaldı.', 'cron.log');
                 break;
             }
+            if (self::bellekDoluMu()) {
+                $sonuc['ertelenen'] = count($kullanicilar) - $sira;
+                Gunluk::yaz('uyari', 'Özet e-postası bellek sınırına yaklaşıldı (' . round(memory_get_usage(true) / 1048576) . ' MB / ' . ini_get('memory_limit')
+                    . '): ' . $sonuc['ertelenen'] . ' kullanıcı sonraki çalıştırmaya kaldı.', 'cron.log');
+                break;
+            }
             try {
                 $sonuc[self::kullaniciIcin($k, $simdi)]++;
             } catch (Throwable $hata) {
                 $sonuc['hata']++;
                 Gunluk::yaz('hata', 'Özet e-postası (kullanıcı ' . $k['id'] . '): ' . $hata->getMessage(), 'cron.log');
+            } finally {
+                self::$bekleyen = null;
             }
+            gc_collect_cycles();
         }
         return $sonuc;
+    }
+
+    /** Kullanılan bellek memory_limit'in %70'ini aştı mı? memory_limit -1 (sınırsız) ise hiç. */
+    private static function bellekDoluMu(): bool
+    {
+        $sinir = self::bayt((string) ini_get('memory_limit'));
+        return $sinir > 0 && memory_get_usage(true) > $sinir * self::BELLEK_ORANI;
+    }
+
+    /** "128M" / "1G" / "-1" → bayt (sınırsız ya da tanınmayan için 0). */
+    private static function bayt(string $deger): int
+    {
+        $deger = trim($deger);
+        if ($deger === '' || $deger === '-1' || !preg_match('/^(\d+)\s*([KMG]?)$/i', $deger, $m)) {
+            return 0;
+        }
+        return (int) $m[1] * ['' => 1, 'K' => 1024, 'M' => 1048576, 'G' => 1073741824][strtoupper($m[2])];
+    }
+
+    /**
+     * Cron'un kapanış işlevi çağırır: ölümcül hata sahiplenmeden sonra e-posta gitmeden olduysa son_ozet eski değerine döner
+     * (yoksa kullanıcının o günkü özeti sessizce kaybolurdu). Bekleyen yoksa hiçbir şey yapmaz.
+     */
+    public static function sahiplenmeyiKurtar(): bool
+    {
+        if (self::$bekleyen === null) {
+            return false;
+        }
+        [$kid, $yazilan, $eski] = self::$bekleyen;
+        self::$bekleyen = null;
+        self::sahiplenmeyiGeriAl($kid, $yazilan, $eski);
+        Gunluk::yaz('uyari', 'Özet sahiplenmesi kapanışta geri alındı (kullanıcı ' . $kid . ').', 'cron.log');
+        return true;
     }
 
     /** @return string 'gonderilen' | 'bos' | 'atlanan' | 'hata' */
@@ -74,6 +124,7 @@ class OzetEpostasi
         if ($sahiplen->rowCount() !== 1) {
             return 'atlanan';   // aynı anda başka bir çalıştırma sahiplendi
         }
+        self::$bekleyen = [$kid, $simdiUtc, $k['son_ozet']];
 
         $gonderildi = false;
         try {
@@ -94,6 +145,7 @@ class OzetEpostasi
                 return 'hata';
             }
             $gonderildi = true;
+            self::$bekleyen = null;   // e-posta gitti: kapanışta geri alınmamalı (çift özet olmasın)
             if ($veri['hatirlatici_idleri']) {
                 $yer = implode(',', array_fill(0, count($veri['hatirlatici_idleri']), '?'));
                 Veritabani::baglan()->prepare("UPDATE bildirimler SET eposta_gonderildi = 1 WHERE kullanici_id = ? AND id IN ($yer)")

@@ -32,6 +32,14 @@ class Istek
         return $uzak;
     }
 
+    /** Bağlantıyı kuran adres (REMOTE_ADDR) config → 'guvenilir_vekiller' listesinde mi? Vekil başlıklarına (X-Forwarded-*) yalnızca o zaman güvenilir. */
+    public static function guvenilirVekilMi(): bool
+    {
+        $uzak = (string) ($_SERVER['REMOTE_ADDR'] ?? '');
+        $vekiller = Yapilandirma::al('guvenilir_vekiller', []);
+        return is_array($vekiller) && $vekiller && filter_var($uzak, FILTER_VALIDATE_IP) !== false && self::guvenilirMi($uzak, $vekiller);
+    }
+
     /** Adres listedeki bir adrese ya da CIDR bloğuna uyuyor mu? */
     private static function guvenilirMi(string $adres, array $vekiller): bool
     {

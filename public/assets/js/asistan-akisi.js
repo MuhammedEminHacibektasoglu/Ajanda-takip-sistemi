@@ -124,14 +124,14 @@
         var geri = adim > 0 ? dugme('Geri', 'dugme--ikincil', function () { git(adim - 1); }) : null;
         var atla = q.zorunlu ? null : dugme('Atla', 'dugme--ikincil', atlaDugmesi);
         var ileri = dugme(adim === n - 1 ? 'Önizleme' : 'İleri', 'dugme--birincil', ileriDugmesi);
-        kart.replaceChildren(
-            ozet(), ilerleme(),
+        var ozetUl = ozet();
+        kart.replaceChildren.apply(kart, [ozetUl, ilerleme(),
             el('div', { 'class': 'ak__soru', role: 'group', 'aria-labelledby': 'ak-soru-metni' },
                 el('h2', { id: 'ak-soru-metni', 'class': 'ak__soru-metin' }, q.metin),
                 el('p', { 'class': 'ak__zorunlu soluk' }, q.zorunlu ? 'Zorunlu' : 'İsteğe bağlı: boş bırakıp geçebilirsin'),
                 el('div', { 'class': 'ak__girdi' }, g.eleman), hataP),
             el('div', { 'class': 'ak__eylemler' }, geri, atla, ileri)
-        );
+        ].filter(Boolean)); // ilk adımda özet yok: null "null" metni olarak basılmasın
         duyur((adim + 1) + ' / ' + n + '. soru: ' + q.metin + (q.zorunlu ? ' Zorunlu.' : ' İsteğe bağlı.'));
         g.odakla();
     }

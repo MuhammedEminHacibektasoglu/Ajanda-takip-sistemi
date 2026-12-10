@@ -12,7 +12,7 @@
         <section class="ayar-bolum" aria-labelledby="ap-eposta">
             <h2 id="ap-eposta">E-posta adresi</h2>
             <p><strong><?= e($eposta) ?></strong> <?= $dogrulandi ? '<span class="soluk">(doğrulandı)</span>' : '<span class="soluk">(henüz doğrulanmadı)</span>' ?></p>
-            <p><a href="/ayarlar/guvenlik#eposta-degistir">E-posta adresini değiştir</a></p>
+            <p><a class="tek-baglanti" href="/ayarlar/guvenlik#eposta-degistir">E-posta adresini değiştir</a></p>
         </section>
     </div>
 </div>

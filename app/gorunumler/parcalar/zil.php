@@ -11,7 +11,7 @@ $sayi = (int) $zil['okunmamis'];
     </button>
     <section class="zil__panel" id="zil-panel" aria-labelledby="zil-baslik" tabindex="-1" hidden>
         <header class="zil__ust">
-            <h2 id="zil-baslik" class="zil__baslik">Bildirimler</h2>
+            <p id="zil-baslik" class="zil__baslik">Bildirimler</p>
             <button type="button" class="dugme dugme--ikincil" id="zil-hepsi">Tümünü okundu say</button>
         </header>
         <ul class="zil__liste" id="zil-liste"></ul>

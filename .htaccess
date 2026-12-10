@@ -1,14 +1,22 @@
-# Hosting belge kökü değiştirilemiyorsa: her şey public/'e gider.
-# Hassas dizinlere doğrudan erişim engellenir.
+# Hosting belge kökü public/ olarak ayarlanamıyorsa (KURULUM.md, senaryo B2): tüm depo belge köküne yüklenir,
+# bu dosya her isteği public/ içine yönlendirir ve uygulama dizinlerini kapatır.
+# Belge kökü public/ ise bu dosya hiç devreye girmez (önerilen: senaryo A).
 <IfModule mod_autoindex.c>
     Options -Indexes
 </IfModule>
 RewriteEngine On
 
-RewriteRule ^(app|config|depo|lib|veritabani|cron)(/|$) - [F,L]
-RewriteRule ^\.git - [F,L]
+# Let's Encrypt / AutoSSL alan doğrulaması belge kökündeki /.well-known/ altına dosya koyar; yönlendirmeden muaf tutulur
+RewriteRule ^\.well-known/ - [L]
 
-# Gerçek dosya (public/ içinde) varsa onu sun, yoksa ön denetleyiciye ver
+# Uygulama kodu, yapılandırma, yüklenen dosyalar, kütüphane, cron ve SQL dosyaları web'den hiçbir koşulda sunulmaz (403).
+# [NC]: büyük/küçük harfe duyarsız dosya sistemlerinde (Windows/macOS) /APP/... ile atlatılamasın.
+RewriteRule ^(app|config|depo|lib|veritabani|cron)(/|$) - [F,NC,L]
+# .git, .gitignore, .htaccess, .htpasswd gibi nokta ile başlayan yapılandırma dosyaları
+RewriteRule ^(.*/)?\.(git|ht) - [F,NC,L]
+
+# Gerçek dosya (public/ içinde) varsa onu sun, yoksa ön denetleyiciye ver.
+# Kökteki diğer dosyalar (CLAUDE.md, KURULUM.md ...) hiçbir zaman sunulmaz: yalnızca public/ altına bakılır, gerisi ön denetleyiciye gider (404).
 RewriteCond %{DOCUMENT_ROOT}/public/$1 -f
 RewriteRule ^(.*)$ public/$1 [L]
 RewriteRule ^(.*)$ public/index.php [L,QSA]

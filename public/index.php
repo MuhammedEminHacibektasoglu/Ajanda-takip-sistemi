@@ -17,6 +17,17 @@ if (PHP_SAPI === 'cli-server') {
 }
 
 $kok = dirname(__DIR__);
+// Kurulum senaryosu B1 (KURULUM.md): public/ içeriği belge kökünde, app/ config/ depo/ ... ise başka bir dizindeyse
+// bu dizinin yolu belge kökündeki kok.php dosyasından okunur (kok.php: <?php return '/home/KULLANICI/ajanda';).
+if (!is_file($kok . '/app/core/yardimcilar.php') && is_file(__DIR__ . '/kok.php')) {
+    $kok = rtrim((string) require __DIR__ . '/kok.php', '/\\');
+}
+if (!is_file($kok . '/app/core/yardimcilar.php')) {
+    http_response_code(500);
+    header('Content-Type: text/plain; charset=utf-8');
+    echo 'Kurulum hatası: uygulama dizini bulunamadı (KURULUM.md, "Dosyaları yükleme").';
+    exit;
+}
 require $kok . '/app/core/yardimcilar.php';
 
 // Sınıf adı = dosya adı; app/ altındaki üç dizinde aranır. PHPMailer ad alanlı olduğu için lib/'den gelir.

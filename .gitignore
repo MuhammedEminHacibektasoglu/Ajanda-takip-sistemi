@@ -15,3 +15,6 @@ depo/oturumlar/*
 depo/onbellek/*
 !depo/onbellek/.gitkeep
 !depo/onbellek/.htaccess
+
+# Hosting kurulumuna özgü: uygulama dizininin yolu (KURULUM.md, senaryo B1)
+public/kok.php

@@ -115,6 +115,8 @@ class Liste
         $ikon = self::secenek($girdi['ikon'] ?? 'notlar', array_keys(self::IKONLAR), 'ikon', 'Geçerli bir simge seçin.');
         $id = Veritabani::islem(function () use ($kullaniciId, $ad, $renk, $ikon): int {
             $pdo = Veritabani::baglan();
+            Kota::kilitle($kullaniciId);
+            Kota::listeDenetle($kullaniciId);
             self::adBostaMi($kullaniciId, $ad, null);
             $sira = $pdo->prepare('SELECT COALESCE(MAX(sira), 0) + 1 FROM listeler WHERE kullanici_id = ?');
             $sira->execute([$kullaniciId]);
@@ -237,6 +239,7 @@ class Liste
             if (self::kilitle($listeId, $kullaniciId) === null) {
                 return null;
             }
+            Kota::bolumDenetle($listeId); // liste satırı kilitli (kilitle): aynı listeye eş zamanlı bölüm eklenemez
             self::bolumAdiBostaMi($listeId, $ad, null);
             $pdo = Veritabani::baglan();
             $sira = $pdo->prepare('SELECT COALESCE(MAX(sira), 0) + 1 FROM bolumler WHERE liste_id = ?');

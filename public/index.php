@@ -91,6 +91,25 @@ register_shutdown_function(function () use ($kok): void {
     }
 });
 
+// Yapılandırma sorunları (posta sürücüsü) için günde en çok bir uyarı; yapılandırma dosyası yoksa sayfa kendi hatasını verir
+try {
+    Posta::yapilandirmaUyarisi();
+} catch (Throwable) {
+}
+
+// zorla_https: HTTP istekleri HTTPS'e 301 ile gider (host config'teki adresten alınır; Host başlığına güvenilmez)
+if (Yapilandirma::al('uygulama.zorla_https', false) === true && !Oturum::istekHttpsMi()) {
+    $adres = parse_url((string) Yapilandirma::al('uygulama.url', ''));
+    $konak = (string) ($adres['host'] ?? '');
+    if ($konak !== '' && preg_match('/^[A-Za-z0-9.\-]+$/', $konak)) {
+        $kapi = isset($adres['port']) && $adres['port'] !== 80 && $adres['port'] !== 443 ? ':' . (int) $adres['port'] : '';
+        // Satır sonu içeremeyen, "/" ile başlayan yol (başka siteye açık yönlendirme olmasın: "//" ile başlamaz)
+        $yol = '/' . ltrim((string) preg_replace('/[\r\n\x00-\x20]/', '', $_SERVER['REQUEST_URI'] ?? '/'), '/');
+        header('Location: https://' . $konak . $kapi . $yol, true, 301);
+        exit;
+    }
+}
+
 header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: DENY');
 header('Referrer-Policy: same-origin');

@@ -58,14 +58,20 @@ class EklentiTuru
         }
         $temiz = EklentiBicim::ayarlariTemizle($tip, $ayarlar);
         $pdo = Veritabani::baglan();
-        try {
-            $pdo->prepare('INSERT INTO eklenti_turleri (kullanici_id, ad, tip, ayarlar) VALUES (?, ?, ?, ?)')
-                ->execute([$kullaniciId, $ad, $tip, $temiz === null ? null : json_encode($temiz, JSON_UNESCAPED_UNICODE)]);
-        } catch (PDOException $h) {
-            self::yinelenenAdMi($h);
-            throw $h;
-        }
-        return self::nesneBul((int) $pdo->lastInsertId(), $kullaniciId);
+        // Kota denetimi ve kayıt aynı transaction'da, kullanıcı satırı kilitliyken
+        $id = Veritabani::islem(function () use ($pdo, $kullaniciId, $ad, $tip, $temiz): int {
+            Kota::kilitle($kullaniciId);
+            Kota::turDenetle($kullaniciId);
+            try {
+                $pdo->prepare('INSERT INTO eklenti_turleri (kullanici_id, ad, tip, ayarlar) VALUES (?, ?, ?, ?)')
+                    ->execute([$kullaniciId, $ad, $tip, $temiz === null ? null : json_encode($temiz, JSON_UNESCAPED_UNICODE)]);
+            } catch (PDOException $h) {
+                self::yinelenenAdMi($h);
+                throw $h;
+            }
+            return (int) $pdo->lastInsertId();
+        });
+        return self::nesneBul($id, $kullaniciId);
     }
 
     /** Yalnızca kullanıcının kendi türü; ad ve ayarlar (seçenekler) değişir, tip değişmez. Yoksa null. */

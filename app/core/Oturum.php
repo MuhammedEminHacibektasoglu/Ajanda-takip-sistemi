@@ -43,10 +43,22 @@ class Oturum
         return isset($_COOKIE[self::AD]);
     }
 
+    /** Çerez Secure olsun mu / HSTS gönderilsin mi? İstek HTTPS ise ya da config → uygulama.zorla_https açıksa. */
     public static function httpsMi(): bool
     {
-        return (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
-            || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
+        return self::istekHttpsMi() || Yapilandirma::al('uygulama.zorla_https', false) === true;
+    }
+
+    /**
+     * Bu istek gerçekten HTTPS ile mi geldi? X-Forwarded-Proto istemci tarafından yazılabilir:
+     * yalnızca bağlantıyı kuran adres güvenilir vekil listesindeyse (Istek) dikkate alınır.
+     */
+    public static function istekHttpsMi(): bool
+    {
+        if (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') {
+            return true;
+        }
+        return strtolower((string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https' && Istek::guvenilirVekilMi();
     }
 
     /** Girişte ve yetki değişince çağrılır (oturum sabitlemeyi önler). */

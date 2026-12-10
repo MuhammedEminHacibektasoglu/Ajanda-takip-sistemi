@@ -74,9 +74,12 @@ class NotEklentisi
     public static function ekle(int $notId, int $kullaniciId, string $tz, array $girdi): int
     {
         return Veritabani::islem(function () use ($notId, $kullaniciId, $tz, $girdi): int {
+            Kota::kilitle($kullaniciId); // önce kullanıcı, sonra not: Not::olustur ile aynı kilit sırası
             self::notuKilitle($notId, $kullaniciId);
             // Doğrulama kilidin içinde: not çöpe atılırken ya da tür silinirken yarış kalmaz
             $hazir = self::hazirla($kullaniciId, $tz, $girdi);
+            Kota::notEklentiDenetle($notId, 1);
+            Kota::metinDenetle($kullaniciId, strlen((string) $hazir['sutunlar']['deger_metin']));
             return self::ekleIci($notId, $kullaniciId, $hazir);
         });
     }
@@ -90,6 +93,7 @@ class NotEklentisi
         $notId = self::notIdsi($id, $kullaniciId);
         $eskiDosyalar = [];
         Veritabani::islem(function () use ($id, $notId, $kullaniciId, $tz, $deger, &$eskiDosyalar): void {
+            Kota::kilitle($kullaniciId);
             self::notuKilitle($notId, $kullaniciId);
             $eklenti = self::ham($id, $kullaniciId); // kilitten sonra yeniden okunur: bu arada silinmiş olabilir
             if ($eklenti === null) {
@@ -106,6 +110,7 @@ class NotEklentisi
                 }
             }
             $s = EklentiBicim::sutunlar($eklenti['tip'], $ayarlar, $deger, $tz);
+            Kota::metinDenetle($kullaniciId, strlen((string) $s['deger_metin']) - strlen((string) $eklenti['deger_metin']));
             $yeniYuklemeId = null;
             if ($eklenti['tip'] === 'dosya') {
                 $yeniYuklemeId = EklentiBicim::yuklemeId($deger);
@@ -286,15 +291,22 @@ class NotEklentisi
     /**
      * Notların eklentilerini API nesneleri olarak verir: notId => [eklenti, …] (sıraya göre).
      * @param int[] $notIdleri
+     * @param int|null $metinSiniri verilirse metin değerleri en çok bu kadar karakterle çekilir (özet/gelen kutusu yolları: uzun metnin
+     *        tamamı belleğe yüklenmesin); null = tam metin (panel, not getir)
      */
-    public static function notlarIcin(array $notIdleri, int $kullaniciId, string $tz): array
+    public static function notlarIcin(array $notIdleri, int $kullaniciId, string $tz, ?int $metinSiniri = null): array
     {
         if (!$notIdleri) {
             return [];
         }
         $yer = implode(',', array_fill(0, count($notIdleri), '?')); // yalnızca '?' sayısı üretilir
+        // $metinSiniri tam sayıya çevrilir (sorguya yalnızca sayı girer); metin sütunu LEFT ile kısaltılır
+        $sutunlar = $metinSiniri === null
+            ? 'e.*'
+            : 'e.id, e.kullanici_id, e.not_id, e.tur_id, LEFT(e.deger_metin, ' . max(1, $metinSiniri) . ') AS deger_metin, e.deger_sayi,
+               e.deger_tarih, e.deger_bitis, e.saat_var, e.ana_tarih, e.sira';
         $s = Veritabani::baglan()->prepare(
-            "SELECT e.*, t.ad AS tur_ad, t.tip, t.ayarlar, y.id AS yukleme_id, y.orijinal_ad, y.boyut, y.mime
+            "SELECT $sutunlar, t.ad AS tur_ad, t.tip, t.ayarlar, y.id AS yukleme_id, y.orijinal_ad, y.boyut, y.mime
              FROM not_eklentileri e
              JOIN eklenti_turleri t ON t.id = e.tur_id
              LEFT JOIN yuklemeler y ON y.not_eklentisi_id = e.id

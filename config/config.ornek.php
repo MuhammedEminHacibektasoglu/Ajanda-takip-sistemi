@@ -30,6 +30,16 @@ return [
         'smtp_sifre'  => '',
         'smtp_guvenlik' => 'tls',    // 'tls' (STARTTLS, 587) | 'ssl' (465) | '' (şifresiz, yalnızca yerel sınama). Boş bırakılırsa kapı numarasından seçilir.
     ],
+    // IP başına hız sınırı: eylem => [en çok deneme, pencere (saniye)]. Bu anahtar hiç yazılmazsa aşağıdaki varsayılanlar geçerlidir.
+    'hiz_siniri' => [
+        'kayit'           => [10, 900],    // 15 dakikada 10 kayıt denemesi
+        'sifirlama'       => [5, 3600],    // saatte 5 şifre sıfırlama isteği
+        'dogrulama'       => [5, 3600],    // saatte 5 doğrulama e-postası isteği
+        'eposta_degistir' => [5, 3600],    // saatte 5 e-posta değiştirme isteği
+    ],
+    // Site bir ters vekilin (yük dengeleyici, CDN) arkasındaysa vekilin adresi (ya da CIDR: '10.0.0.0/8'). Bu adresten gelen isteklerde
+    // istemci IP'si X-Forwarded-For'un en sağdaki güvenilmeyen adresidir. Boş bırakılırsa yalnızca bağlantının IP'si kullanılır (güvenli varsayılan).
+    'guvenilir_vekiller' => [],
     // Cron (cron/bildirimler.php) zaman bütçesi, saniye: bu süre dolunca kalan işler sonraki çalıştırmaya bırakılır
     'cron' => [
         'butce_sn' => 240,

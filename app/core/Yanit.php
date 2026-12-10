@@ -8,6 +8,7 @@ class Yanit
         404 => ['Sayfa bulunamadı', 'Aradığınız sayfa yok ya da taşınmış olabilir.'],
         405 => ['Yöntem desteklenmiyor', 'Bu adres bu istek türünü kabul etmiyor.'],
         419 => ['Oturum süresi doldu', 'Güvenlik doğrulaması başarısız oldu. Sayfayı yenileyip tekrar deneyin.'],
+        429 => ['Çok fazla deneme', 'Çok fazla deneme. Biraz sonra tekrar dene.'],
         500 => ['Bir hata oluştu', 'Beklenmeyen bir sorun oldu. Lütfen daha sonra tekrar deneyin.'],
     ];
 

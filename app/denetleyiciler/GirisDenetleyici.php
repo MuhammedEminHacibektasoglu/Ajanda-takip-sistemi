@@ -35,7 +35,7 @@ class GirisDenetleyici
             return;
         }
 
-        $ip = istemciIp();
+        $ip = Istek::ip();
         $bekleme = GirisDenemesi::beklemeSaniyesi($eposta, $ip);
         if ($bekleme > 0) {
             $dakika = (int) ceil($bekleme / 60);

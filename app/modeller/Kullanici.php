@@ -93,6 +93,16 @@ class Kullanici
         return self::oturumSurumu($id);
     }
 
+    /**
+     * Yalnızca sürümü artırır: o kullanıcının açık oturumları düşer. Jetonlara dokunmaz (e-posta doğrulamada kullanılır).
+     * Yeni sürümü verir; çağıran, düşmemesi gereken oturumu Oturum::surumuGuncelle() ile taşır.
+     */
+    public static function oturumSurumunuArtir(int $id): int
+    {
+        Veritabani::baglan()->prepare('UPDATE kullanicilar SET oturum_surumu = oturum_surumu + 1 WHERE id = ?')->execute([$id]);
+        return self::oturumSurumu($id);
+    }
+
     private static function oturumSurumu(int $id): int
     {
         $s = Veritabani::baglan()->prepare('SELECT oturum_surumu FROM kullanicilar WHERE id = ?');

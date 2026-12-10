@@ -6,6 +6,8 @@
 //   (b) E-posta özeti (OzetEpostasi::hepsiniGonder)
 //   (c) Periyodik asistan soruları: zamanı gelen şablon için bekleyen kayıt + bildirim (AsistanBekleyen::vadesiGelenleriIsle)
 //   (d) Temizlik: okunmuş ve 90 günden eski bildirimler silinir (Bildirim::temizle); 1 yıldan eski yönetim kayıtları silinir (YonetimKaydi::temizle)
+//   (e) Eski kayıt temizliği (Temizlik::hepsi): süresi dolmuş/kullanılmış e-posta jetonları (7 gün), başarısız giriş denemeleri ve hız kayıtları (30 gün),
+//       bağsız yüklemeler (24 sa; DB + disk), biten periyodik soru kayıtları (90 gün), eski oturum dosyaları (depo/oturumlar/sess_*). Sayılar --ayrinti çıktısında.
 // Zaman bütçesi: config cron.butce_sn (varsayılan 240 sn). Aşılınca e-posta özetinde kalan kullanıcılar bir sonraki çalıştırmaya kalır.
 // Tek örnek (flock). Yalnızca komut satırından çalışır; web'den çağrılırsa 404. Hatalar depo/gunluk/cron.log'a yazılır.
 // --simdi: şimdiki anı UTC olarak verir (örn. "2026-12-10 06:00"); YALNIZCA geliştirme ortamında (config uygulama.ortam = 'gelistirme').
@@ -113,6 +115,17 @@ try {
     } catch (Throwable $h) {
         $durum = 1;
         Gunluk::yaz('hata', 'Yönetim kaydı temizliği başarısız: ' . $h->getMessage(), CRON_GUNLUK);
+    }
+    try {
+        // (e) eskiyen kayıt ve dosyalar; hatalı adım -1 verir (ayrıntı cron.log'da)
+        $t = Temizlik::hepsi($simdi, $bitis);
+        if (in_array(-1, $t, true)) {
+            $durum = 1;
+        }
+        $satirlar[] = "eski kayıt temizliği: {$t['jeton']} jeton, {$t['deneme']} giriş denemesi, {$t['hiz']} hız kaydı, {$t['yukleme']} bağsız yükleme, {$t['bekleyen']} periyodik soru kaydı, {$t['oturum']} oturum dosyası silindi";
+    } catch (Throwable $h) {
+        $durum = 1;
+        Gunluk::yaz('hata', 'Eski kayıt temizliği başarısız: ' . $h->getMessage(), CRON_GUNLUK);
     }
     $ozet = $simdi->format('Y-m-d H:i') . ' UTC · ' . implode(' · ', $satirlar);
     Gunluk::yaz('bilgi', $ozet, CRON_GUNLUK);

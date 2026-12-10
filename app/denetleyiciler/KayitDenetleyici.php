@@ -11,6 +11,9 @@ class KayitDenetleyici
 
     public function gonder(): void
     {
+        if (!HizSiniri::izin('kayit')) {
+            return;
+        }
         $girdi = [
             // Ad tek satırdır: denetim karakterleri (satır sonu vb.) boşluğa çevrilir
             'ad'     => trim((string) preg_replace('/\p{C}+/u', ' ', postMetni('ad'))),
@@ -37,15 +40,11 @@ class KayitDenetleyici
         }
 
         $kullanici = Kullanici::bul($id);
-        $gonderildi = HesapPostasi::dogrulamaGonder($kullanici);
+        // E-posta yanıttan sonra gider (yanıt süresi gönderim hızına bağlı kalmasın); gitmezse üstteki şeritten yeniden istenir
+        Sonra::ekle(fn() => HesapPostasi::dogrulamaGonder($kullanici));
         Kullanici::sonGirisiGuncelle($id);
         Oturum::girisYap($kullanici);
-        if ($gonderildi) {
-            Oturum::flash('basari', 'Hesabın oluşturuldu. E-posta adresine bir doğrulama bağlantısı gönderdik.');
-        } else {
-            Oturum::flash('basari', 'Hesabın oluşturuldu.');
-            Oturum::flash('hata', 'Doğrulama e-postasını gönderemedik; üstteki şeritten yeniden göndermeyi dene.');
-        }
+        Oturum::flash('basari', 'Hesabın oluşturuldu. E-posta adresine bir doğrulama bağlantısı gönderiyoruz.');
         Yanit::yonlendir('/gelen-kutusu');
     }
 

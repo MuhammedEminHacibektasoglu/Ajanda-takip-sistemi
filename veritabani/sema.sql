@@ -42,7 +42,8 @@ CREATE TABLE eposta_jetonlari (
     CONSTRAINT fk_jeton_kullanici FOREIGN KEY (kullanici_id) REFERENCES kullanicilar (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Giriş hız sınırı (15 dk'da 5 hatalı deneme). Eski kayıtlar cron ile temizlenir.
+-- Giriş hız sınırı (15 dk'da 5 hatalı deneme; yalnızca basarili=0 sayılır) + yönetim panelinin "son girişler"i
+-- (basarili=1, e-posta başına en çok 10). Eski kayıtlar cron ile temizlenir.
 CREATE TABLE giris_denemeleri (
     id        INT UNSIGNED NOT NULL AUTO_INCREMENT,
     eposta    VARCHAR(190) NOT NULL,
@@ -52,6 +53,22 @@ CREATE TABLE giris_denemeleri (
     PRIMARY KEY (id),
     KEY ix_deneme_eposta (eposta, zaman),
     KEY ix_deneme_ip (ip, zaman)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Yönetim paneli denetim kaydı (Aşama 10; göç 003). Başarılı girişler de giris_denemeleri'ne (basarili=1) yazılır, en çok 10/e-posta.
+-- Yönetici ya da hedef kullanıcı silinince kayıt kalır (sütun NULL olur); kim olduğu ayrinti JSON'undadır.
+CREATE TABLE yonetim_kayitlari (
+    id                  INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    yonetici_id         INT UNSIGNED NULL,
+    hedef_kullanici_id  INT UNSIGNED NULL,
+    islem               VARCHAR(32)  NOT NULL,   -- askiya_al | etkinlestir | yonetici_yap | yetkiyi_al | sil | dogrulama_gonder
+    ayrinti             JSON         NULL,       -- yonetici_eposta, hedef_id, hedef_eposta, gerekce …
+    zaman               DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    KEY ix_yonetim_hedef (hedef_kullanici_id, zaman),
+    KEY ix_yonetim_zaman (zaman),
+    CONSTRAINT fk_yonetim_yonetici FOREIGN KEY (yonetici_id) REFERENCES kullanicilar (id) ON DELETE SET NULL,
+    CONSTRAINT fk_yonetim_hedef FOREIGN KEY (hedef_kullanici_id) REFERENCES kullanicilar (id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ---------------------------------------------------------------------------

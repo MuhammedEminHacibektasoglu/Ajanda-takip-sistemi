@@ -100,5 +100,15 @@ return function (Router $r): void {
     $r->post('/api/yuklemeler', [YuklemeDenetleyici::class, 'yukle'], $giris);
     $r->post('/api/yuklemeler/{id}/sil', [YuklemeDenetleyici::class, 'bagsizSil'], $giris);
 
-    $r->get('/yonetim/kullanicilar', fn() => SayfaDenetleyici::yakinda('Kullanıcılar', 'yonetim'), ['yonetici']);
+    // Yönetim paneli (yalnızca yönetici; kurallar ayrıca modelde denetlenir)
+    $yonetici = ['yonetici'];
+    $r->get('/yonetim/kullanicilar', [YonetimKullanicilarDenetleyici::class, 'liste'], $yonetici);
+    $r->get('/yonetim/kullanicilar/{id}', [YonetimKullanicilarDenetleyici::class, 'ayrinti'], $yonetici);
+    $r->post('/yonetim/kullanicilar/{id}/askiya-al', [YonetimKullanicilarDenetleyici::class, 'askiyaAl'], $yonetici);
+    $r->post('/yonetim/kullanicilar/{id}/etkinlestir', [YonetimKullanicilarDenetleyici::class, 'etkinlestir'], $yonetici);
+    $r->post('/yonetim/kullanicilar/{id}/yonetici-yap', [YonetimKullanicilarDenetleyici::class, 'yoneticiYap'], $yonetici);
+    $r->post('/yonetim/kullanicilar/{id}/yetkiyi-al', [YonetimKullanicilarDenetleyici::class, 'yetkiyiAl'], $yonetici);
+    $r->post('/yonetim/kullanicilar/{id}/sil', [YonetimKullanicilarDenetleyici::class, 'sil'], $yonetici);
+    $r->post('/yonetim/kullanicilar/{id}/dogrulama-gonder', [YonetimKullanicilarDenetleyici::class, 'dogrulamaGonder'], $yonetici);
+    $r->get('/yonetim/kayitlar', [YonetimKayitDenetleyici::class, 'liste'], $yonetici);
 };

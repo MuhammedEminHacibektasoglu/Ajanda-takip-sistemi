@@ -10,3 +10,8 @@ Göçler `sema.sql` kurulu bir veritabanına sonradan uygulanır; numara sıras�
    cron tarafından hiç işlenmez. Geçmişe düşen tetikler bildirim üretmeden kapatılır; ana tarihi olmayan notların hatırlatıcıları silinir.
    Bu adımı cron'u ilk kez çalıştırmadan önce yapın.
 3. `002-asistan-bekleyenler.sql` (mysql ile): periyodik sorular için `asistan_bekleyenler` tablosu.
+4. `003-yonetim-kayitlari.sql` (mysql ile): yönetim paneli denetim kaydı tablosu `yonetim_kayitlari`.
+
+## İlk yönetici
+Yönetim paneline girecek ilk hesap panelden atanamaz. Hesabı normal kayıtla açtıktan sonra sunucuda (yalnızca CLI):
+`php veritabani/yonetici-yap.php eposta@ornek.com` (hesabı yönetici yapar; askıdaysa etkinleştirir).

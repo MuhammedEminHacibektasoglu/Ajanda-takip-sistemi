@@ -4,7 +4,10 @@
 <!doctype html>
 <html lang="tr">
 <head>
-<?= Gorunum::parca('kafa', ['baslik' => $baslik, 'css' => ['tanitim']]) ?>
+<?= Gorunum::parca('kafa', [
+    'baslik' => $baslik, 'css' => ['tanitim'],
+    'aciklama' => 'Notun yalnızca başlığı olur; tarih, ders, para, belge gibi ayrıntılar eklenti olarak eklenir. Asistan soru sorarak not oluşturur, Gelen Kutusu bugünü ve yaklaşanları hatırlatır.',
+]) ?>
 </head>
 <body class="tanitim">
 <a class="atla" id="atla-baglanti" href="#icerik">İçeriğe geç</a>

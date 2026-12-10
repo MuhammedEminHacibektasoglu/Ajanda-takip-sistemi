@@ -178,6 +178,22 @@ foreach ($takvimNotlar as $n) {
     notEkle($kid, $n[0], $n[1], $n[2], $n[3], $n[4] ?? []);
 }
 
+// --- Arama sınaması (Aşama 8): Türkçe harfler (ı/I/i/İ, ş, ö, ü, ç, ğ), joker karakterler, çok kelime, sayfalama
+notEkle($kid, $notlar, 'Genel', 'Işık faturası', [3], ['eklentiler' => [['Açıklama', 'Koridor lambası için şehir şebekesi aboneliği']]]);
+notEkle($kid, $notlar, 'Genel', 'Şube toplantısı', [4, '11:00'], ['eklentiler' => [['Konum', 'Kadıköy şubesi, 2. kat']]]);
+notEkle($kid, $notlar, 'Genel', 'İstanbul gezisi', [40, null, 43], ['eklentiler' => [['Açıklama', 'Çifte Havuzlar ve Büyükada']]]);
+notEkle($kid, $okul, 'Genel', 'ödev', [2, '09:00']);
+notEkle($kid, $okul, 'Genel', 'Fizik ÖDEV teslimi', null, ['eklentiler' => [['Ders', 'Fizik102'], ['Açıklama', 'Ağırlık merkezi sorularını çöz, ışık kırılması dahil']]]);
+notEkle($kid, $ev, 'Genel', 'İndirim %50 kampanyası');
+notEkle($kid, $ev, 'Genel', 'dosya_adi_ornek');
+notEkle($kid, $ev, 'Genel', 'dosyaXadiYok');
+notEkle($kid, $ev, 'Genel', 'Tamamlanmış ışık ölçümü', null, ['bitti' => true]);
+notEkle($kid, $ev, 'Genel', 'Çöpteki ışık lambası', null, ['cop' => true]);
+notEkle($kid, $notlar, 'Fikirler', 'Dağ Yürüyüşü Bağlantısı', null, ['eklentiler' => [['Bağlantı', 'https://ornek.com/yuruyus']]]);
+for ($i = 1; $i <= 60; $i++) {
+    notEkle($kid, $notlar, 'Fikirler', sprintf('Sayfalama notu %02d', $i));
+}
+
 // --- Boş liste (boş durum sınaması)
 listeKur($kid, 'Boş liste', 'gul', 'kalp', []);
 
@@ -185,6 +201,7 @@ listeKur($kid, 'Boş liste', 'gul', 'kalp', []);
 $baska = kullaniciKur('baska@ornek.com', 'Başka Kullanıcı');
 $bl = listeKur($baska, 'Gizli liste', 'zeytin', 'kitap', ['Bölüm']);
 notEkle($baska, $bl, 'Genel', 'Başkasının notu');
+notEkle($baska, $bl, 'Genel', 'Başkasının ışık faturası');
 
 // --- Yönetim paneli (Aşama 10): 2 yönetici + 40 çeşitli kullanıcı
 $yon1 = kullaniciKur('yonetici@ornek.com', 'Yönetici Bir');

@@ -156,6 +156,19 @@
         dugmeler[0].focus();
     };
 
+    /* ---------- "/" kısayolu: arama ---------- */
+    // Her uygulama sayfasında "/" arama sayfasını açar (arama sayfasındaysak kutuya odaklanır). Yazma alanlarında, pencere/panel
+    // içinde ve başka bir betiğin "/" ile kendi menüsünü açtığı yerlerde (defaultPrevented) çalışmaz.
+    document.addEventListener('keydown', function (o) {
+        if (o.key !== '/' || o.defaultPrevented || o.isComposing || o.ctrlKey || o.metaKey || o.altKey) return;
+        if (!document.body.classList.contains('uygulama')) return;
+        var h = o.target;
+        if (h && h.closest && h.closest('input, textarea, select, [contenteditable], [role="dialog"], dialog, [role="menu"], [role="listbox"]')) return;
+        o.preventDefault();
+        var q = document.getElementById('ara-q');
+        if (q) { q.focus(); q.select(); } else { window.location.href = '/ara'; }
+    });
+
     /* ---------- Mobil çekmece menü ---------- */
     function cekmeceKur() {
         var menu = document.getElementById('menu');

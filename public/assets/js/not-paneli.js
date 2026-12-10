@@ -111,8 +111,9 @@
                 return p;
             }
 
-            function istek(adres, govde) {
-                return izle(Ajanda.api(adres, { yontem: 'POST', govde: govde || {}, keepalive: ayriliyor }));
+            /** $canli: sayfa ayrılırken iptal edilmemesi gereken istek (taslak eklentinin oluşturulması; bkz. eklentiDene). */
+            function istek(adres, govde, canli) {
+                return izle(Ajanda.api(adres, { yontem: 'POST', govde: govde || {}, keepalive: ayriliyor || !!canli }));
             }
 
             /** Yanıttaki not, açık not değilse (geç gelen yanıt) panele dokunmaz; yalnızca dışarıya haber verilir. */
@@ -310,7 +311,9 @@
                 if (satir.id === null) {
                     // Taslak: değer girilince ilk kez kaydedilir
                     if (d === null) return Promise.resolve({ tamam: true });
-                    return istek('/api/notlar/' + notId + '/eklentiler', { tur_id: satir.tur.id, deger: d, ana_tarih: satir.tur.tip === 'tarih' && satir.ana })
+                    // keepalive: oluşturma isteği uçuştayken sayfa kapanırsa iptal edilmez. İptal edilirse istemci "ulaşılamadı" sanıp
+                    // aynı eklentiyi yeniden oluştururdu, oysa sunucu ilkini çoktan kaydetmiş olabilir (kopya eklenti).
+                    return istek('/api/notlar/' + notId + '/eklentiler', { tur_id: satir.tur.id, deger: d, ana_tarih: satir.tur.tip === 'tarih' && satir.ana }, true)
                         .then(function (y) {
                             if (!y.tamam) {
                                 if (!satir.beklemede) satir.hataGoster(y.hata);
@@ -539,6 +542,23 @@
                         if (d !== null) istek('/api/eklentiler/' + satir.id, { deger: d });
                     }
                 });
+            });
+
+            /**
+             * pagehide'ın (keepalive) kurtaramadığı durumlar: henüz id'si olmayan taslak eklentinin oluşturma isteği uçuştayken
+             * (sunucu id'yi vermeden ikinci kez oluşturmak kopya yaratır) ve dosya yüklenirken. Bu durumlarda tarayıcı
+             * sayfadan ayrılmadan önce uyarır.
+             */
+            function kurtarilamayanVarMi() {
+                return acik && not && eklentiler.satirlar().some(function (satir) {
+                    return satir.mesgul() || (satir.id === null && satir.ucusta);
+                });
+            }
+            window.addEventListener('beforeunload', function (o) {
+                if (!kurtarilamayanVarMi()) return;
+                o.preventDefault();
+                o.returnValue = 'Kaydedilmemiş değişiklik var.'; // eski tarayıcılar için; yeni olanlar kendi metnini gösterir
+                return o.returnValue;
             });
 
             document.getElementById('np-kapat').addEventListener('click', kapat);

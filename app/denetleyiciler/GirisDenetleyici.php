@@ -53,6 +53,7 @@ class GirisDenetleyici
         }
 
         GirisDenemesi::temizle($eposta, $ip);
+        GirisDenemesi::basariKaydet($eposta, $ip);
         if (password_needs_rehash($kullanici['sifre_hash'], PASSWORD_DEFAULT)) {
             Kullanici::sifreyiGuncelle((int) $kullanici['id'], $sifre);
         }

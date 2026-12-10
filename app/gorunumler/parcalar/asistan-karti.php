@@ -22,7 +22,7 @@ $kartId = 'as-kart-' . (int) $s['id'];
     <div class="as-kart__eylemler">
         <?php if ($periyodik): ?>
             <button type="button" role="switch" class="as-anahtar" data-eylem="anahtar" aria-checked="<?= $s['aktif'] ? 'true' : 'false' ?>"
-                    aria-label="<?= e($s['ad']) ?> takip sorusu">
+                    aria-label="<?= e($s['ad']) ?> takibi">
                 <span class="as-anahtar__dugme" aria-hidden="true"></span>
                 <span data-anahtar-yazi><?= $s['aktif'] ? 'Açık' : 'Kapalı' ?></span>
             </button>

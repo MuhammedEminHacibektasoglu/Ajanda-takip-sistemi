@@ -83,24 +83,50 @@ class AsistanNotu
             return null;
         }
         $eklentiler = array_slice($not['eklentiler'], 0, AsistanSablonu::SORU_EN_COK);
-        // Kalıpta kullanılan aday değerler: uzunu önce (kısa değer uzun değerin içinde yanlış eşleşmesin)
+        // Kalıpta kullanılan aday değerler: uzunu önce (kısa değer uzun değerin içinde yanlış eşleşmesin).
+        // Adında { ya da } olan türler kalıpta yazılamaz; aday dışıdır.
         $adaylar = [];
         foreach ($eklentiler as $e) {
             $g = trim((string) ($e['gosterim'] ?? ''));
-            if (!in_array($e['tip'], ['tarih', 'dosya', 'uzun_metin', 'evet_hayir'], true) && mb_strlen($g) >= 2) {
+            if (!in_array($e['tip'], ['tarih', 'dosya', 'uzun_metin', 'evet_hayir'], true) && mb_strlen($g) >= 2
+                && !preg_match('/[{}]/u', $e['tur_ad'])) {
                 $adaylar[] = [$e['tur_ad'], $g];
             }
         }
         usort($adaylar, fn($a, $b) => mb_strlen($b[1]) <=> mb_strlen($a[1]));
-        $kalip = str_replace(['{', '}'], '', $not['baslik']);
+        // Eşleşmeler ÖZGÜN başlıkta aranır (önceki yer tutucunun yazısı sonraki aramayı bozmasın); çakışanlar atılır, sonra tek geçişte kurulur
+        $ozgun = $not['baslik'];
+        $secilen = [];   // [başlangıç, uzunluk, tür adı]
         $kullanilan = [];
         foreach ($adaylar as [$turAd, $deger]) {
-            $yer = isset($kullanilan[$turAd]) ? false : mb_stripos($kalip, $deger);
-            if ($yer !== false) {
-                $kalip = mb_substr($kalip, 0, $yer) . '{' . $turAd . '}' . mb_substr($kalip, $yer + mb_strlen($deger));
+            if (isset($kullanilan[$turAd])) {
+                continue;
+            }
+            $yer = mb_stripos($ozgun, $deger);
+            if ($yer === false) {
+                continue;
+            }
+            $uzun = mb_strlen($deger);
+            $cakisir = false;
+            foreach ($secilen as [$y0, $u0]) {
+                if ($yer < $y0 + $u0 && $y0 < $yer + $uzun) {
+                    $cakisir = true;
+                    break;
+                }
+            }
+            if (!$cakisir) {
+                $secilen[] = [$yer, $uzun, $turAd];
                 $kullanilan[$turAd] = true;
             }
         }
+        usort($secilen, fn($a, $b) => $a[0] <=> $b[0]);
+        $kalip = '';
+        $imlec = 0;
+        foreach ($secilen as [$y0, $u0, $turAd]) {
+            $kalip .= str_replace(['{', '}'], '', mb_substr($ozgun, $imlec, $y0 - $imlec)) . '{' . $turAd . '}';
+            $imlec = $y0 + $u0;
+        }
+        $kalip .= str_replace(['{', '}'], '', mb_substr($ozgun, $imlec));
         $sorular = [];
         foreach ($eklentiler as $e) {
             $sorular[] = [

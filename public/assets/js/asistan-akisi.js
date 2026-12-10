@@ -29,8 +29,10 @@
     var gonderiyor = false;
     var hataP = null;           // geçerli adımdaki hata paragrafı
     var girdiler = sorular.map(function (q, i) {
-        return E.girdi({ ad: q.tur_ad, tip: q.tip, ayarlar: q.ayarlar }, null, {
-            degisti: function () { hataGoster(''); },
+        // Girdinin erişilebilir adı sorunun metnidir; evet/hayır üç durumlu (dokunulmadan geçilirse cevap yok)
+        return E.girdi({ ad: q.metin, tip: q.tip, ayarlar: q.ayarlar }, null, {
+            ucDurumlu: true,
+            degisti: function () { atlandi[i] = false; hataGoster(''); },   // atlanmış soruya dönüp yazılan değer korunur
             hata: function (m) { hataGoster(m); }
         });
     });

@@ -17,20 +17,35 @@
         p.classList.toggle('gk__bildirim--hata', !!hata);
     }
 
+    /** Ajanda.api HTTP durumunu vermez; 404/409'u ayırt etmek için yanıta `durum` eklenir. */
+    function atlaIstegi(id) {
+        var meta = document.querySelector('meta[name="csrf-token"]');
+        return fetch('/api/asistan/bekleyenler/' + encodeURIComponent(id) + '/atla', {
+            method: 'POST', credentials: 'same-origin',
+            headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-Token': meta ? meta.content : '' },
+            body: '{}'
+        }).then(function (r) {
+            return r.json().then(function (j) { j.durum = r.status; return j; });
+        }).catch(function () { return { tamam: false, hata: 'Sunucuya ulaşılamadı. Bağlantınızı kontrol edin.' }; });
+    }
+
     kap.addEventListener('click', function (o) {
         var dugme = o.target.closest('[data-atla]');
         if (!dugme) return;
         var kart = dugme.closest('[data-bekleyen]');
         dugme.disabled = true;
-        Ajanda.api('/api/asistan/bekleyenler/' + kart.getAttribute('data-bekleyen') + '/atla', { yontem: 'POST', govde: {} }).then(function (y) {
-            if (!y.tamam) {
+        atlaIstegi(kart.getAttribute('data-bekleyen')).then(function (y) {
+            // 404/409: soru artık beklemiyor (başka sekmede cevaplandı/atlandı ya da kaçırıldı) → kart da kalkar
+            var artikYok = !y.tamam && (y.durum === 404 || y.durum === 409);
+            if (!y.tamam && !artikYok) {
                 dugme.disabled = false;
                 duyur('Soru atlanamadı: ' + y.hata, true);
                 return;
             }
             var sonraki = kart.nextElementSibling || kart.previousElementSibling;
             kart.remove();
-            duyur('“' + kart.getAttribute('data-ad') + '” bugün için atlandı.');
+            if (artikYok) duyur('Bu soru artık beklemiyor.');
+            else duyur('“' + kart.getAttribute('data-ad') + '” bugün için atlandı.');
             if (!kap.querySelector('[data-bekleyen]')) kap.hidden = true;
             var odak = sonraki && sonraki.querySelector('a, button');
             (odak || document.getElementById('gk-baslik')).focus();

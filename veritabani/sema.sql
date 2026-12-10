@@ -223,6 +223,7 @@ CREATE TABLE asistan_sablonlari (
     KEY ix_sablon_kullanici (kullanici_id),
     KEY ix_sablon_cron (aktif, sonraki_calisma),
     KEY ix_sablon_kaynak (kaynak_sablon_id),
+    UNIQUE KEY uq_sablon_kopya (kullanici_id, kaynak_sablon_id),   -- kullanıcının aynı hazır şablondan en çok bir kopyası (göç 005)
     KEY ix_sablon_liste (hedef_liste_id),
     KEY ix_sablon_bolum (hedef_bolum_id),
     CONSTRAINT fk_sablon_kullanici FOREIGN KEY (kullanici_id) REFERENCES kullanicilar (id) ON DELETE CASCADE,

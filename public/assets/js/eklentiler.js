@@ -53,6 +53,23 @@
 
     function bos() { return function () {}; }
 
+    /**
+     * Üç durumlu Evet/Hayır (seçilmedi / Evet / Hayır): isteğe bağlı sorularda dokunulmadan geçilirse oku() null verir.
+     * `olaylar.ucDurumlu` verilirse kullanılır (asistan akışı); panel ve Yeni Not'taki onay kutusu değişmez.
+     */
+    function evetHayirUcDurumlu(tur, olaylar) {
+        var sec = el('select', { 'class': 'girdi', 'aria-label': tur.ad },
+            el('option', { value: '' }, 'Seçin…'), el('option', { value: 'evet' }, 'Evet'), el('option', { value: 'hayir' }, 'Hayır'));
+        sec.addEventListener('change', olaylar.degisti);
+        return {
+            eleman: sec,
+            oku: function () { return sec.value === '' ? null : sec.value === 'evet'; },
+            yaz: function (d) { sec.value = d === true ? 'evet' : (d === false ? 'hayir' : ''); },
+            odakla: function () { sec.focus(); },
+            mesgul: function () { return false; }
+        };
+    }
+
     /** Tek alanlı girdiler: metin, konum, bağlantı, uzun metin, sayı. */
     function tekAlan(etiket, oz, tur, baslangic, olaylar) {
         var girdi = el(etiket, Object.assign({ 'class': 'girdi', 'aria-label': tur.ad }, oz));
@@ -128,6 +145,7 @@
         },
 
         evet_hayir: function (tur, baslangic, olaylar) {
+            if (olaylar.ucDurumlu) return evetHayirUcDurumlu(tur, olaylar);
             var kutu = el('input', { type: 'checkbox', 'aria-label': tur.ad });
             var yazi = el('span', null, 'Hayır');
             kutu.addEventListener('change', function () { yazi.textContent = kutu.checked ? 'Evet' : 'Hayır'; olaylar.degisti(); });
@@ -267,7 +285,7 @@
      */
     E.girdi = function (tur, deger, olaylar) {
         olaylar = olaylar || {};
-        var kendi = { degisti: olaylar.degisti || bos(), hata: olaylar.hata };
+        var kendi = { degisti: olaylar.degisti || bos(), hata: olaylar.hata, ucDurumlu: !!olaylar.ucDurumlu };
         var g = YAPICILAR[tur.tip](tur, deger, kendi);
         if (deger != null) g.yaz(deger);
         return g;

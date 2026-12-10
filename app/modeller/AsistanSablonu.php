@@ -35,13 +35,13 @@ class AsistanSablonu
         $kopyalar = [];   // hazır id => kopya satırı
         foreach ($satirlar as $s) {
             if ($s['kullanici_id'] !== null && $s['kaynak_sablon_id'] !== null) {
-                $kopyalar[(int) $s['kaynak_sablon_id']] = $s;
+                $kopyalar[(int) $s['kaynak_sablon_id']] ??= $s;   // satırlar id sırasında: en eski kopya geçerli
             }
         }
         $liste = [];
         foreach ($satirlar as $s) {
             $hazir = $s['kullanici_id'] === null;
-            if (!$hazir && $s['kaynak_sablon_id'] !== null && isset($kopyalar[(int) $s['kaynak_sablon_id']])) {
+            if (!$hazir && $s['kaynak_sablon_id'] !== null && isset($kopyalar[(int) $s['kaynak_sablon_id']])) {   // (göç 005 sonrası kopya tektir)
                 continue;   // etkinleştirme kopyası: hazır şablonun kartında görünür
             }
             $kart = self::nesne($s, $sorular[(int) $s['id']] ?? []);
@@ -73,7 +73,7 @@ class AsistanSablonu
     /** Kullanıcının kendi etkinleştirme kopyası (hazır şablon id'siyle); yoksa null. */
     public static function kopyasi(int $hazirId, int $kullaniciId): ?array
     {
-        $s = Veritabani::baglan()->prepare('SELECT id FROM asistan_sablonlari WHERE kaynak_sablon_id = ? AND kullanici_id = ?');
+        $s = Veritabani::baglan()->prepare('SELECT id FROM asistan_sablonlari WHERE kaynak_sablon_id = ? AND kullanici_id = ? ORDER BY id LIMIT 1');
         $s->execute([$hazirId, $kullaniciId]);
         $id = $s->fetchColumn();
         return $id === false ? null : self::bul((int) $id, $kullaniciId);
@@ -212,6 +212,9 @@ class AsistanSablonu
             throw new DogrulamaHatasi('Şablonun türü sonradan değiştirilemez.', ['tur' => 'Tür sonradan değiştirilemez.']);
         }
         $girdi['tur'] = $mevcut['tur'];
+        if (!array_key_exists('aktif', $girdi)) {
+            $girdi['aktif'] = $mevcut['aktif'];   // gelmezse mevcut durum korunur
+        }
         $t = self::dogrula($kullaniciId, $girdi, $mevcut['tur']);
         Veritabani::islem(function () use ($id, $kullaniciId, $tz, $t): void {
             $pdo = Veritabani::baglan();
@@ -245,7 +248,10 @@ class AsistanSablonu
         if ($s['hazir']) {
             throw new DogrulamaHatasi('Hazır şablonlar silinemez.', [], 403);
         }
-        Veritabani::baglan()->prepare('DELETE FROM asistan_sablonlari WHERE id = ? AND kullanici_id = ?')->execute([$id, $kullaniciId]);
+        Veritabani::islem(function () use ($id, $kullaniciId): void {
+            Bildirim::sablonunSorulariniOkunduYap($kullaniciId, $id);
+            Veritabani::baglan()->prepare('DELETE FROM asistan_sablonlari WHERE id = ? AND kullanici_id = ?')->execute([$id, $kullaniciId]);
+        });
         return true;
     }
 
@@ -279,25 +285,37 @@ class AsistanSablonu
         if ($s['tur'] !== 'periyodik') {
             throw new DogrulamaHatasi('Yalnızca periyodik şablonlar etkinleştirilir.', [], 422);
         }
-        $hedefId = Veritabani::islem(function () use ($s, $kullaniciId, $tz): int {
-            $pdo = Veritabani::baglan();
-            $calisan = $s;
-            if ($s['hazir']) {
-                $k = self::kopyasi($s['id'], $kullaniciId);
-                if ($k === null) {
-                    self::sinirDoluysaReddet($kullaniciId);
-                    $t = self::temizSatir($s);
-                    $t['aktif'] = 1;
-                    $yeni = self::ekle($kullaniciId, $tz, $t, $s['id']);
-                    return $yeni;
+        $hedefId = null;
+        for ($deneme = 0; $deneme < 2 && $hedefId === null; $deneme++) {
+            try {
+                $hedefId = Veritabani::islem(function () use ($s, $kullaniciId, $tz): int {
+                    $pdo = Veritabani::baglan();
+                    $calisan = $s;
+                    if ($s['hazir']) {
+                        // Kullanıcı satırı kilitlenir: aynı hazır şablonu eşzamanlı etkinleştirenler sıraya girer, ikincisi kopyayı görür
+                        $kilit = $pdo->prepare('SELECT id FROM kullanicilar WHERE id = ? FOR UPDATE');
+                        $kilit->execute([$kullaniciId]);
+                        $k = self::kopyasi($s['id'], $kullaniciId);
+                        if ($k === null) {
+                            self::sinirDoluysaReddet($kullaniciId);
+                            $t = self::temizSatir($s);
+                            $t['aktif'] = 1;
+                            return self::ekle($kullaniciId, $tz, $t, $s['id']);
+                        }
+                        $calisan = $k;
+                    }
+                    $sonraki = self::sonrakiCalisma($calisan['siklik'], $calisan['gun'], $calisan['saat'], $tz, new DateTimeImmutable('now', new DateTimeZone('UTC')));
+                    $pdo->prepare('UPDATE asistan_sablonlari SET aktif = 1, sonraki_calisma = ? WHERE id = ? AND kullanici_id = ?')
+                        ->execute([$sonraki, $calisan['id'], $kullaniciId]);
+                    return $calisan['id'];
+                });
+            } catch (PDOException $h) {
+                // UNIQUE(kullanici_id, kaynak_sablon_id): başka istek kopyayı az önce oluşturdu; ikinci turda var olan kopya açılır
+                if (($h->errorInfo[1] ?? 0) !== 1062 || $deneme === 1) {
+                    throw $h;
                 }
-                $calisan = $k;
             }
-            $sonraki = self::sonrakiCalisma($calisan['siklik'], $calisan['gun'], $calisan['saat'], $tz, new DateTimeImmutable('now', new DateTimeZone('UTC')));
-            $pdo->prepare('UPDATE asistan_sablonlari SET aktif = 1, sonraki_calisma = ? WHERE id = ? AND kullanici_id = ?')
-                ->execute([$sonraki, $calisan['id'], $kullaniciId]);
-            return $calisan['id'];
-        });
+        }
         return self::bul($hedefId, $kullaniciId);
     }
 
@@ -415,6 +433,9 @@ class AsistanSablonu
 
     private static function sinirDoluysaReddet(int $kullaniciId): void
     {
+        // Eşzamanlı istekler sınırı aşmasın / aynı kopya iki kez oluşmasın: kullanıcı satırı kilitlenir (transaction içinde çağrılır)
+        $kilit = Veritabani::baglan()->prepare('SELECT id FROM kullanicilar WHERE id = ? FOR UPDATE');
+        $kilit->execute([$kullaniciId]);
         $s = Veritabani::baglan()->prepare('SELECT COUNT(*) FROM asistan_sablonlari WHERE kullanici_id = ?');
         $s->execute([$kullaniciId]);
         if ((int) $s->fetchColumn() >= self::SABLON_EN_COK) {

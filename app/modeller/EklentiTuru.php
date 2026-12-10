@@ -153,6 +153,10 @@ class EklentiTuru
             $m = 'Ad en çok ' . self::AD_EN_COK . ' karakter olabilir.';
             throw new DogrulamaHatasi($m, ['ad' => $m]);
         }
+        if (preg_match('/[{}]/u', $ad)) {
+            $m = 'Tür adında süslü parantez kullanılamaz.';   // asistan başlık kalıbında {Tür adı} yer tutucusu olarak kullanılır
+            throw new DogrulamaHatasi($m, ['ad' => $m]);
+        }
         // Hazır türlerle ya da kendi türleriyle aynı ad olmaz (büyük/küçük harf duyarsız)
         $s = Veritabani::baglan()->prepare(
             'SELECT 1 FROM eklenti_turleri WHERE ad = ? AND (kullanici_id IS NULL OR kullanici_id = ?) AND id <> ? LIMIT 1'

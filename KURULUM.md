@@ -1,0 +1,293 @@
+# Kurulum Kılavuzu (Hosting)
+
+Bu belge, Günlük Ajanda Takip Sistemi'nin ücretli paylaşımlı bir hostinge (cPanel / Plesk benzeri) FTP ile yüklenmesini adım adım anlatır.
+Uygulama saf PHP'dir; derleme adımı, Composer ya da Node gerekmez. Komut satırı (SSH) erişimi **gerekmez**, ama varsa işi kolaylaştırır.
+
+İçindekiler: 1 Gereksinimler · 2 Dosyaları yükleme · 3 Veritabanı · 4 `config/config.php` · 5 İlk yönetici · 6 Cron · 7 HTTPS · 8 Yayın sonrası kontrol listesi · 9 Sorun giderme · 10 Yedekleme
+
+---
+
+## 1. Gereksinimler
+
+| Gereksinim | Değer |
+|---|---|
+| PHP | **8.1 ya da üstü** (panelde "PHP sürümü seç" / MultiPHP Manager). |
+| PHP eklentileri | `pdo_mysql`, `mbstring`, `fileinfo` (dosya türü doğrulama), `openssl` (SMTP için TLS), `json`, `ctype`. `curl` isteğe bağlıdır (yoksa GitHub yıldız sayısı için `allow_url_fopen` kullanılır). `intl` **gerekmez**. |
+| Veritabanı | **MariaDB 10.4+** ya da **MySQL 5.7+** (en rahatı MariaDB 10.4+ / MySQL 8). Karakter kümesi `utf8mb4`. |
+| Web sunucusu | **Apache 2.4** + `mod_rewrite`; klasör içi `.htaccess`'lerin çalışması için `AllowOverride All` (paylaşımlı hostinglerde genellikle zaten açıktır). nginx ise bu belgedeki `.htaccess` korumaları yerine eşdeğer kurallar yazılmalıdır (kapsam dışı). |
+| `upload_max_filesize` | **en az 5M** (tek dosya sınırı 5 MB) |
+| `post_max_size` | **en az 6M** |
+| `memory_limit` | web için 128M, **cron (komut satırı PHP) için en az 128M**; cron satırında `-d memory_limit=256M` verilebilir (bkz. 6). |
+| Cron | 15 dakikada bir çalışan bir görev (daha seyrek olursa hatırlatıcılar o kadar gecikir). |
+| HTTPS | Geçerli sertifika (Let's Encrypt / AutoSSL yeterli). |
+| SMTP | Giden e-posta için bir SMTP hesabı (hostingin kendi posta sunucusu ya da Gmail "uygulama şifresi"). |
+
+PHP ayarlarını nereden değiştireceğiniz hostinge göre değişir: cPanel'de **MultiPHP INI Editor** ya da **Select PHP Version → Options**; Plesk'te **PHP Ayarları**. Bulamazsanız belge köküne (`public_html` ya da `public/`) şu içerikle bir `.user.ini` dosyası koyun (PHP-FPM/CGI'da çalışır, değişiklik birkaç dakikada yansır):
+
+```
+upload_max_filesize = 8M
+post_max_size = 10M
+memory_limit = 128M
+```
+
+> `.htaccess` içine `php_value ...` **yazmayın**: PHP-FPM/CGI kullanan hostinglerde 500 hatası verir.
+
+---
+
+## 2. Dosyaları yükleme
+
+Önce depoyu bilgisayarınızda hazırlayın (`git clone` ya da ZIP). Hostinge FTP/SFTP ile (FileZilla vb.) yüklenir.
+
+### Yüklenmeyecekler
+
+| Yükleme | Neden |
+|---|---|
+| `.git/` | Depo geçmişi; hostingte işe yaramaz, sızması ciddi bir açıktır. |
+| `config/config.php` (yerel kopyanız) | Yerel veritabanı/SMTP sırları içerir. Hostingte **yeni** bir tane oluşturulur (bölüm 4). |
+| `depo/` içindeki **dosyalar** (günlükler, oturumlar, yüklemeler, önbellek) | Yerel veri; hostinge taşınmaz. Yalnızca dizinler ve `.htaccess` / `.gitkeep` dosyaları gider (aşağıya bakın). |
+| `veritabani/gelistirme-tohum.php` | Yalnızca geliştirme içindir (yine de komut satırı + geliştirme ortamı dışında çalışmaz). |
+| `CLAUDE.md`, `KURULUM.md` | Geliştirme belgeleri; yüklenirse de sunulmaz ama gerekmez. |
+| Varsa sınama / yedek / `*.log` dosyaları | |
+
+Yüklenecek her şey: `app/`, `config/` (yalnızca `config.ornek.php`), `cron/`, `depo/` (boş alt dizinler ve `.htaccess`'ler), `lib/`, `public/`, `veritabani/`, kökteki `.htaccess`.
+
+`depo/` altında şu dizinlerin **var olması** gerekir (depoda `.gitkeep` ile gelir): `depo/gunluk`, `depo/oturumlar`, `depo/yuklemeler`, `depo/onbellek`. FTP istemciniz boş dizinleri atlarsa elle oluşturun.
+
+### Senaryo A (önerilen): belge kökü `public/` olarak ayarlanabiliyor
+
+cPanel'de **Domains** (ya da "Addon Domains") bölümünde alan adının **Document Root** alanını `.../ajanda/public` yapabilirsiniz; Plesk'te **Hosting Ayarları → Belge kökü**.
+
+```
+/home/KULLANICI/ajanda/          ← bütün depo buraya (web'den ERİŞİLEMEZ)
+    app/  config/  cron/  depo/  lib/  veritabani/  public/
+/home/KULLANICI/ajanda/public/   ← alan adının belge kökü
+```
+
+Bu en güvenli düzendir: uygulama kodu, `config.php`, yüklenen dosyalar ve SQL dosyaları belge kökünün **dışında** kalır; yalnızca `public/` yayınlanır. Kök `.htaccess` kullanılmaz (hiç devreye girmez).
+
+### Senaryo B1: belge kökü `public_html` sabit; kodu belge kökünün dışına koyabiliyorsunuz
+
+FTP girişiniz `public_html`'in bir üst dizinine (ev dizini) erişiyorsa:
+
+```
+/home/KULLANICI/ajanda/          ← app/ config/ cron/ depo/ lib/ veritabani/ (public/ HARİÇ)
+/home/KULLANICI/public_html/     ← public/ dizininin İÇERİĞİ (index.php, .htaccess, assets/)
+/home/KULLANICI/public_html/kok.php   ← elle oluşturulur (aşağıda)
+```
+
+1. `public/` dizininin **içindekileri** (dizinin kendisini değil; **gizli `.htaccess` dosyası dahil**) `public_html/`'e yükleyin.
+2. Geri kalanını `/home/KULLANICI/ajanda/` altına yükleyin.
+3. `public_html/kok.php` adlı, uygulamanın bulunduğu dizini söyleyen bir dosya oluşturun:
+
+```php
+<?php return '/home/KULLANICI/ajanda';
+```
+
+`public/index.php` önce `public/` dizininin bir üstünde `app/` arar; bulamazsa `kok.php`'ye bakar (bu dosya depoya girmez, `.gitignore`'dadır). Tam yolu bilmiyorsanız cPanel Dosya Yöneticisi'nde `ajanda` dizininin yolu görünür.
+
+### Senaryo B2: yalnızca `public_html` kullanılabiliyor (üstüne çıkılamıyor)
+
+Bütün depoyu (yüklenmeyecekler hariç) `public_html/` içine yükleyin. Kökteki `.htaccess` her isteği `public/` içine yönlendirir ve uygulama dizinlerini kapatır:
+
+```
+/home/KULLANICI/public_html/
+    .htaccess  app/  config/  cron/  depo/  lib/  veritabani/  public/
+```
+
+Bu `.htaccess`'in yaptıkları ve nedenleri:
+
+| Kural | Neden |
+|---|---|
+| `Options -Indexes` | Dizin listesi gösterilmez. |
+| `RewriteRule ^\.well-known/ - [L]` | AutoSSL / Let's Encrypt alan doğrulaması belge kökündeki `/.well-known/` altına dosya koyar; yönlendirilirse sertifika alınamaz. |
+| `^(app\|config\|depo\|lib\|veritabani\|cron)(/\|$)` → 403 | Kaynak kodu, **şifrelerin olduğu `config/config.php`**, yüklenen dosyalar, PHPMailer, SQL şeması ve cron betiği doğrudan açılamaz. `[NC]` ile büyük/küçük harf değiştirerek de atlatılamaz. |
+| `^(.*/)?\.(git\|ht)` → 403 | `.git/` (tüm kaynak geçmişi), `.gitignore`, `.htaccess`, `.htpasswd`. |
+| `RewriteCond %{DOCUMENT_ROOT}/public/$1 -f` + `public/$1` | İstenen dosya `public/` içinde gerçekten varsa (CSS, JS) o sunulur. |
+| Son kural → `public/index.php` | Geri kalan her şey (kökteki `CLAUDE.md`, `KURULUM.md` dahil) ön denetleyiciye gider; dosya olarak **hiçbir zaman** sunulmaz, bilinmeyen yol 404 olur. |
+
+> **Uyarı:** B2'de güvenlik tamamen `.htaccess`'in çalışmasına bağlıdır. Hosting `AllowOverride None` ise ya da nginx ise `.htaccess` yok sayılır ve `config/config.php` indirilebilir hale gelir. Yayından sonra bölüm 8'deki kontrolleri **mutlaka** yapın; `/config/config.php` 403/404 vermiyorsa B2'yi kullanmayın, destek isteyin ya da A / B1'e geçin.
+
+### Dizin izinleri
+
+- Dizinler `755`, dosyalar `644` (varsayılan).
+- `depo/gunluk`, `depo/oturumlar`, `depo/yuklemeler`, `depo/onbellek` **PHP'nin yazabileceği** dizinler olmalıdır. Çoğu hostingte `755` yeterlidir (PHP sizin kullanıcınızla çalışır); yazma hatası görürseniz `775` deneyin. **`777` vermeyin.**
+- `config/config.php`: `640` ya da `600`.
+
+---
+
+## 3. Veritabanı
+
+1. cPanel → **MySQL® Databases** (Plesk → Veritabanları): bir **veritabanı** oluşturun (ör. `kullanici_ajanda`), bir **veritabanı kullanıcısı** oluşturun (güçlü şifre), kullanıcıyı veritabanına **tüm yetkilerle** ekleyin. Hostingler adlara kullanıcı önekini kendiliğinden ekler; **tam adı** not alın.
+2. **phpMyAdmin**'i açın, soldan oluşturduğunuz **boş** veritabanını seçin, **İçe Aktar** (Import) sekmesinde sırayla:
+   1. `veritabani/sema.sql` (tablolar) – karakter kümesi **utf-8** kalsın,
+   2. `veritabani/ornek-veri.sql` (hazır eklenti türleri ve asistan şablonları).
+   Her ikisinde de "Tamam" mesajı görmelisiniz. Dosya büyük gelirse sıkıştırıp (`.zip`) yükleyebilirsiniz.
+3. **Yeni kurulumda göçler (`veritabani/gocler/`) GEREKMEZ.** Şema doğrulaması: `sema.sql`, `veritabani/gocler/001…006` göçlerinin uygulandığı eski bir şemayla (Aşama 6 öncesi) karşılaştırıldı; tablolar, sütunlar, dizinler ve kısıtlar aynıdır. `ornek-veri.sql` tekrar çalıştırılabilir (var olanı yeniden eklemez).
+4. İçe aktarma "Cannot add foreign key" / "generated column" benzeri bir hata verirse bölüm 9'daki "Veritabanı sürümü" başlığına bakın.
+
+### Mevcut (eski) bir kurulumu güncelleme
+
+Yalnızca **önceden kurulu** bir veritabanı için. Önce yedek alın (bölüm 10). Sonra `veritabani/gocler/BENIOKU.md`'deki sırayla, phpMyAdmin'de **SQL** sekmesine ilgili dosyanın içeriğini yapıştırarak:
+
+`001-hatirlatici-tetik.sql` → `001b-tetik-doldur.php` (PHP; SSH ile `php veritabani/gocler/001b-tetik-doldur.php`, bir kez; cron'u ilk çalıştırmadan önce) → `002` → `003` → `004` → `005` (bir kez) → `006` → `ornek-veri.sql`.
+
+SSH yoksa ve kurulum Aşama 6'dan eskiyse en temiz yol: veriyi dışa aktarıp yeni şemayla yeniden kurmaktır; 001b'yi çalıştıracak başka yol yoktur.
+
+---
+
+## 4. `config/config.php` oluşturma
+
+`config/config.ornek.php` dosyasını **hostingte** `config/config.php` adıyla kopyalayıp (Dosya Yöneticisi → Copy) düzenleyin (Dosya Yöneticisi'nde **Edit**). Bu dosya git'e girmez, sırlar içerir.
+
+| Anahtar | Ne işe yarar | Üretimde değer |
+|---|---|---|
+| `uygulama.ad` | Tanıtım sayfasında marka adı. | İstediğiniz ad. |
+| `uygulama.url` | Sitenin mutlak adresi; e-postalardaki bağlantılar ve HTTPS yönlendirmesi bundan üretilir. | `https://alanadiniz.com` (sonunda `/` yok) |
+| `uygulama.ortam` | `uretim`: hata ayrıntısı gösterilmez, "günlük" posta sürücüsü reddedilir. `gelistirme`: yalnızca yerel. | **`uretim`** |
+| `uygulama.zorla_https` | `true`: HTTP istekleri HTTPS'e 301 ile gider, çerez her zaman `Secure` olur. | HTTPS çalışınca **`true`** (bölüm 7). Önce `false`. |
+| `uygulama.anahtar` | Uygulama anahtarı yer tutucusu; şu an kodda **kullanılmıyor**, yine de rastgele uzun bir dize yazın. | Rastgele 40+ karakter. |
+| `uygulama.github` | Tanıtım sayfasındaki GitHub bağlantısı ve yıldız sayısı (depo **herkese açık** olmalı). | `https://github.com/KULLANICI/DEPO`; boşsa GitHub öğeleri hiç çıkmaz. |
+| `uygulama.github_api` | Yalnızca sınama için API adresi. | **Yazmayın.** |
+| `veritabani.sunucu` | Veritabanı sunucusu. | Çoğu hostingte `localhost` (ya da `127.0.0.1`); panel farklı bir sunucu adı veriyorsa o. |
+| `veritabani.port` | | `3306` |
+| `veritabani.ad` / `kullanici` / `sifre` | Bölüm 3'te oluşturduğunuz **tam** ad, kullanıcı, şifre. | |
+| `posta.surucu` | `smtp`: gerçek gönderim. `gunluk`: yalnızca geliştirme (üretimde gönderim **reddedilir**, kayıt/şifre sıfırlama çalışmaz). | **`smtp`** |
+| `posta.gonderen_eposta` | "Kimden" adresi. SMTP hesabınızın kendi adresi olmalı (yoksa spam/reddedilme). | `ajanda@alanadiniz.com` |
+| `posta.gonderen_ad` | "Kimden" adı. | `Günlük Ajanda` |
+| `posta.smtp_sunucu` | Giden posta sunucusu. | Hosting: genellikle `mail.alanadiniz.com`; Gmail: `smtp.gmail.com` |
+| `posta.smtp_port` | | `587` (STARTTLS) ya da `465` (SSL) |
+| `posta.smtp_kullanici` / `smtp_sifre` | SMTP hesabı. Hosting: e-posta hesabının tam adresi ve şifresi. **Gmail:** ana şifre değil, 2 adımlı doğrulama açıkken oluşturulan **uygulama şifresi** (Google Hesabı → Güvenlik → Uygulama şifreleri). | |
+| `posta.smtp_guvenlik` | `tls` (STARTTLS, 587), `ssl` (örtük TLS, 465), `''` (şifresiz; **yalnızca yerel sınama**). Yazılmazsa kapı numarasından seçilir. | `tls` ya da `ssl` |
+| `yasal.sorumlu_ad` | `/kullanim-sartlari` ve `/kvkk` sayfalarındaki veri sorumlusu adı. | Gerçek adınız. |
+| `yasal.iletisim_eposta` | Aynı sayfalardaki iletişim adresi. | Gerçek, okunan bir adres. |
+| `yasal.guncelleme` | Metinlerin güncelleme tarihi. | Yayın tarihi. |
+| `guvenilir_vekiller` | Site bir ters vekil/CDN (ör. Cloudflare) arkasındaysa onun IP/CIDR listesi; istemci IP'si (hız sınırı) için gerekir. | Doğrudan yayında **`[]`** (boş). Yanlış doldurmak hız sınırını aşılabilir kılar. |
+| `hiz_siniri.*` | IP başına hız sınırları (`eylem => [en çok deneme, pencere sn]`): `kayit`, `sifirlama`, `dogrulama`, `eposta_degistir`. | Varsayılanlar yeterli; anahtar hiç yazılmazsa varsayılanlar geçerli. |
+| `kota.*` | Kullanıcı başına sınırlar: `not` 20000, `liste` 50, `bolum` 30, `tur` 50, `not_eklenti` 30, `metin_mb` 5. | Varsayılanlar; hosting disk alanına göre kısılabilir. |
+| `yukleme.*` | `bagsiz_en_cok_dosya` 20, `bagsiz_en_cok_mb` 50 (nota bağlanmamış dosyalar), `kota_mb` 200 (kullanıcının tüm dosyaları). Tek dosya sınırı 5 MB koda gömülüdür. | Hosting diskine göre `kota_mb` düşürün. |
+| `cron.butce_sn` | Cron çalışması en çok kaç saniye sürsün; dolunca kalan işler sonraki çalıştırmaya kalır. | `240` (hostingin komut süresi sınırı daha kısaysa onun altında). |
+| `bildirim.saatsiz_saat` | Saatsiz (tüm gün) notlarda "tam zamanında" hatırlatıcının yerel saati. Örnekte yoktur; istenirse `'bildirim' => ['saatsiz_saat' => '09:00']` eklenir. | `09:00` (varsayılan) |
+
+Üretim için asgari örnek:
+
+```php
+'uygulama'   => ['ad' => 'Günlük Ajanda', 'url' => 'https://alanadiniz.com', 'ortam' => 'uretim',
+                 'zorla_https' => false /* HTTPS sonrası true */, 'anahtar' => '…rastgele…', 'github' => 'https://github.com/KULLANICI/DEPO'],
+'veritabani' => ['sunucu' => 'localhost', 'port' => 3306, 'ad' => 'kullanici_ajanda', 'kullanici' => 'kullanici_ajanda', 'sifre' => '…'],
+'posta'      => ['surucu' => 'smtp', 'gonderen_eposta' => 'ajanda@alanadiniz.com', 'gonderen_ad' => 'Günlük Ajanda',
+                 'smtp_sunucu' => 'mail.alanadiniz.com', 'smtp_port' => 587, 'smtp_kullanici' => 'ajanda@alanadiniz.com',
+                 'smtp_sifre' => '…', 'smtp_guvenlik' => 'tls'],
+'yasal'      => ['sorumlu_ad' => 'Ad Soyad', 'iletisim_eposta' => 'iletisim@alanadiniz.com', 'guncelleme' => '10 Aralık 2026'],
+```
+
+(Örnek dosyadaki diğer bölümleri silmeyin; yukarıdaki yalnızca değiştirilmesi zorunlu olanları gösterir. Dosya `return [ ... ];` ile biten geçerli bir PHP dizisi olmalıdır; tırnak/virgül hatası beyaz sayfa/500 verir.)
+
+---
+
+## 5. İlk yönetici
+
+Yönetim paneline giren ilk hesap panelden atanamaz (bilinçli güvenlik kararı):
+
+1. Sitede **Hesap aç** ile normal kayıt olun, e-postanıza gelen bağlantıyla doğrulayın.
+2. Hesabı yönetici yapın:
+   - **SSH varsa:** `php veritabani/yonetici-yap.php eposta@ornek.com` (uygulamanın kök dizininde; hesap askıdaysa etkinleştirir).
+   - **SSH yoksa:** phpMyAdmin → veritabanı → **SQL** sekmesi:
+     ```sql
+     UPDATE kullanicilar SET rol = 'yonetici', durum = 'aktif' WHERE eposta = 'eposta@ornek.com';
+     ```
+     "1 satır etkilendi" demeli (0 ise e-posta yazımı yanlıştır; adres küçük harfle saklanır).
+3. Çıkış yapıp yeniden girin; sol menüde **Yönetim** görünür (`/yonetim/kullanicilar`).
+
+---
+
+## 6. Cron (hatırlatıcılar, e-posta özeti, periyodik sorular, temizlik)
+
+cPanel → **Cron Jobs** (Plesk → Zamanlanmış Görevler). Sıklık: **her 15 dakika** (`*/15 * * * *`). Komut:
+
+```
+/usr/local/bin/php -d memory_limit=256M /home/KULLANICI/ajanda/cron/bildirimler.php >/dev/null 2>&1
+```
+
+- **PHP yolu hostinge göre değişir.** Cron sayfası genellikle örnek verir. Yaygın olanlar: `/usr/local/bin/php`, `/usr/bin/php`, cPanel EasyApache için `/opt/cpanel/ea-php81/root/usr/bin/php` (`ea-php82`, `ea-php83` …). SSH varsa `which php` ve `php -v` ile bulunur. Sürüm **8.1+** olmalıdır; komut satırı PHP'si web'dekinden farklı olabilir.
+- Betik yolu: senaryo A/B1'de `/home/KULLANICI/ajanda/cron/bildirimler.php`, B2'de `/home/KULLANICI/public_html/cron/bildirimler.php`.
+- `>/dev/null 2>&1` cron'un her çalıştırmada e-posta atmasını engeller; sonuç ve hatalar zaten `depo/gunluk/cron.log`'a yazılır.
+- Cron web'den çağrılırsa 404 verir; tek örnek çalışır (`flock`), tekrar çalıştırmak zararsızdır.
+- **Doğrulama:** ilk çalışma saatinden sonra `depo/gunluk/cron.log` (Dosya Yöneticisi ile) açılır ve düzenli çalıştırma satırları görülür. SSH ile elle: `php cron/bildirimler.php --ayrinti`.
+- Cron'u sürekli hata veriyorsa bölüm 9'a bakın.
+
+---
+
+## 7. HTTPS
+
+1. cPanel → **SSL/TLS Status** → alan adınız için **Run AutoSSL** (Plesk → Let's Encrypt). Birkaç dakika içinde sertifika gelir.
+2. `https://alanadiniz.com` açılıyor ve tarayıcı kilidi geçerliyse `config/config.php`'de `uygulama.url`'nin `https://…` olduğunu doğrulayın ve **`'zorla_https' => true`** yapın. (Sertifika yokken `true` yapmayın: siteye girilemez.)
+3. `http://alanadiniz.com`'un otomatik `https`'e yönlendiğini doğrulayın. Yönlendirme döngüsü olursa site CDN/vekil arkasındadır: önce `guvenilir_vekiller`'i doldurun (bölüm 9).
+
+---
+
+## 8. Yayın sonrası kontrol listesi
+
+**Sızıntı kontrolü (tarayıcıdan, `https://alanadiniz.com` + yol; hepsi 403 ya da 404 vermeli, içerik görünmemeli):**
+
+- [ ] `/config/config.php`
+- [ ] `/config/config.ornek.php`
+- [ ] `/depo/gunluk/uygulama.log`
+- [ ] `/depo/yuklemeler/`
+- [ ] `/veritabani/sema.sql`
+- [ ] `/app/yollar.php`
+- [ ] `/.git/HEAD`
+- [ ] `/cron/bildirimler.php`
+- [ ] `/lib/PHPMailer/src/PHPMailer.php`
+- [ ] `/CLAUDE.md` ve `/KURULUM.md` (404)
+- [ ] `/.htaccess` (403/404; içeriği görünmemeli)
+
+**İşlev kontrolü:**
+
+- [ ] Ana sayfa ve Giriş açılıyor; CSS/JS yükleniyor (görünüm bozuk değil).
+- [ ] **Kayıt** → doğrulama e-postası gelir (spam klasörüne de bakın) → bağlantı → hesap doğrulanır → giriş yapılır.
+- [ ] **Şifremi unuttum** → e-posta gelir → yeni şifre belirlenir → girişte yeni şifre geçerli.
+- [ ] Bir not oluştur, eklenti ekle, ana tarih seç; sayfayı yenileyince kalıcı.
+- [ ] **Dosya yükle** (eklenti türü "Döküman") ve indir; 5 MB'a yakın bir dosya geçer, 6 MB'lık red edilir.
+- [ ] `depo/gunluk/cron.log` düzenli satırlar içeriyor (bölüm 6).
+- [ ] **E-posta özeti:** Ayarlar → Bildirimler'den özeti aç, gönderim saatini şimdiye yakın yap, yarın/bugün tarihli not ekle → bir sonraki cron'dan sonra özet e-postası gelir.
+- [ ] **Hatırlatıcı:** yakın saatli bir nota hatırlatıcı ekle → zilde bildirim belirir.
+- [ ] **Yönetim paneli** (`/yonetim/kullanicilar`) yalnızca yöneticiye açık; yönetici olmayan hesapta 403/404.
+- [ ] **Tarayıcı bildirimi** izni isteniyor ve veriliyor; site açıkken bildirim görünüyor.
+- [ ] **Kanban'da gerçek fare sürüklemesi** (kartı başka sütuna bırak) ve kartın ok düğmeleri çalışıyor.
+- [ ] **Telefonda** Takvim (Gün/Hafta/Ay) ve menü çekmecesi kullanılabilir; dokunma hedefleri rahat.
+- [ ] **GitHub yıldız sayısı** tanıtım sayfasında görünüyor (depo herkese açıksa; görünmüyorsa sunucunun dış bağlantıya izin verip vermediğine bakın; sayı hata olunca gizlenir, sayfa bozulmaz).
+- [ ] HTTPS: adres çubuğunda kilit; HTTP → HTTPS yönlendirmesi; çerez `Secure` (tarayıcı geliştirici araçları → Application → Cookies).
+
+---
+
+## 9. Sorun giderme
+
+**Her sorunda ilk bakılacak yer:** `depo/gunluk/` altındaki `uygulama.log` ve `php.log` (Dosya Yöneticisi ile). Üretimde ekrana hata ayrıntısı **basılmaz**.
+
+| Belirti | Olası neden / çözüm |
+|---|---|
+| **500 Internal Server Error** (her sayfada) | Önce `depo/gunluk/uygulama.log`. Dosya hiç yoksa: `.htaccess` hatası (aşağıya bakın), `depo/gunluk` yazılamıyor, PHP < 8.1 ya da eksik eklenti. |
+| **500, günlükte "Yapılandırma dosyası bulunamadı"** | `config/config.php` yok ya da yanlış yerde (B1'de `kok.php` yolunu kontrol edin). |
+| **Beyaz sayfa** | `config.php`'de PHP söz dizimi hatası (tırnak/virgül/`];`). Hosting panelinde PHP hata günlüğüne (`error_log`) bakın; ya da yerelde `php -l config/config.php`. |
+| **"Kurulum hatası: uygulama dizini bulunamadı"** | B1'de `public_html/kok.php` yok ya da yolu yanlış (`return '/home/KULLANICI/ajanda';`). |
+| **`.htaccess` yüzünden 500** | Hostingte `Options` yönergesi izinli değil (`AllowOverride Options` kapalı). `public/.htaccess` (ve B2'de kök `.htaccess`) içindeki **`Options -Indexes` satırlarını** (`<IfModule mod_autoindex.c>` bloklarını) silin; geri kalanı çalışır. Dizin listesi zaten bu uygulamada kapalıdır (her istek `index.php`'ye gider). |
+| Sayfalar 404 (ana sayfa dışında) | `mod_rewrite` ya da `.htaccess` çalışmıyor; hosting desteğine `AllowOverride All`'u sorun. Senaryo B'de `.htaccess` dosyasının (gizli dosya) gerçekten yüklendiğini kontrol edin. |
+| **E-posta gelmiyor** | `posta.surucu` `smtp` olmalı; `smtp_sunucu/port/guvenlik/kullanici/sifre`'yi doğrulayın; `uygulama.log`'da "E-posta gönderilemedi (…)" satırı nedeni yazar (kimlik doğrulama, bağlantı zaman aşımı, sertifika). Gönderen adresi SMTP hesabınızla aynı alan adından olmalı; spam klasörüne bakın. Bazı hostingler 25/465/587 kapılarını dış sunucular için kapatır: hostingin kendi SMTP'sini kullanın. Gmail: uygulama şifresi gerekir. Üretimde `gunluk` sürücüsü **göndermez**. |
+| **Cron çalışmıyor** | `depo/gunluk/cron.log` hiç yazılmıyorsa komut yolu yanlıştır: PHP yolunu ve betik yolunu mutlak yazın; cron sayfasında "çıktıyı e-postaya gönder" açıkken `>/dev/null`'u geçici kaldırıp gelen e-postadaki hataya bakın. `memory_limit` hatası → `-d memory_limit=256M`. Günlükte "Başka bir örnek çalışıyor, çıkıldı" yazıyorsa önceki çalışma sürüyordur, bekleyin (`depo/gunluk/bildirimler.kilit` dosyasını silmeyin); "Kilit dosyası açılamadı" yazıyorsa `depo/gunluk` yazılabilir değildir. |
+| **Saatler yanlış** | Veritabanında her şey UTC tutulur, ekranda kullanıcının saat diliminde görünür. Kullanıcı Ayarlar → Bildirimler'den **saat dilimini** (varsayılan Europe/Istanbul) doğru seçmeli. Sunucunun saatine bağlı değildir. |
+| Dosya yüklenmiyor | `upload_max_filesize ≥ 5M`, `post_max_size ≥ 6M` (bölüm 1); `depo/yuklemeler` yazılabilir mi; `fileinfo` eklentisi açık mı. Yalnızca pdf, png, jpg, webp, docx, txt kabul edilir. |
+| Oturum hemen düşüyor / giriş yapılamıyor | `depo/oturumlar` yazılabilir olmalı. `zorla_https` açıkken site HTTP'den açılıyorsa çerez gitmez; HTTPS kullanın. |
+| **HTTPS yönlendirme döngüsü** | TLS bir CDN/ters vekilde sonlanıyor: PHP isteği HTTP görür. `config.php`'de `guvenilir_vekiller`'e vekilin IP/CIDR'sini yazın (böylece `X-Forwarded-Proto` kabul edilir) ya da geçici `zorla_https => false`. |
+| **Veritabanı sürümü** (içe aktarmada FK / "generated column" hatası) | `eklenti_turleri` tablosu bir üretilmiş (VIRTUAL) sütun ve üzerinde benzersiz dizin kullanır. MariaDB 10.4+ ve MySQL 8'de sorunsuzdur; **MySQL 5.7'de** (ana sütun üzerinde `ON DELETE CASCADE` yabancı anahtar + dizinli sanal sütun birlikteliği) hata verebilir ve bu makinede 5.7'de **denenmemiştir**. Hosting MySQL 5.7 veriyorsa panelden MariaDB 10.4+ ya da MySQL 8 sürümünü seçin; seçenek yoksa hata mesajını kaydedip geliştiriciye bildirin. |
+| Girişte "çok fazla deneme" | 15 dakikada 5 hatalı giriş sonrası beklemek gerekir. Hata sürüyorsa `giris_denemeleri`/`hiz_kayitlari` tablolarında ilgili satırlar silinebilir. |
+| GitHub yıldız sayısı görünmüyor | Depo herkese açık değil/adres yanlış ya da hosting dış HTTPS bağlantısını engelliyor; sayı hata olunca gizlenir (5 dakika yeniden denenmez). `depo/onbellek/github.json` silinerek zorlanabilir. |
+
+---
+
+## 10. Yedekleme
+
+- **Veritabanı:** phpMyAdmin → veritabanını seçin → **Dışa Aktar** (Export) → "Hızlı", biçim SQL → indirin. Düzenli (haftalık) alın; cPanel **Backup** sayfası da tam yedek verir.
+- **Yüklenen dosyalar:** `depo/yuklemeler/` dizinini FTP ile indirin. Dosya adları rastgeledir, eşleşme veritabanındaki `yuklemeler` tablosundadır: **ikisi birlikte** yedeklenmelidir.
+- **Yapılandırma:** `config/config.php` dosyasını güvenli bir yerde (parola yöneticisi, şifreli arşiv) saklayın; depoda yoktur.
+- **Geri yükleme:** boş veritabanına dışa aktarılan `.sql` içe aktarılır, `depo/yuklemeler/` aynı yere geri konur. Aynı sürümün kodu yüklenir.
+- `depo/gunluk/`, `depo/oturumlar/`, `depo/onbellek/` yedeklenmez (geçici/yeniden üretilebilir).

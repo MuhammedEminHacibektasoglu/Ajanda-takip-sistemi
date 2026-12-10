@@ -19,6 +19,10 @@ Göçler `sema.sql` kurulu bir veritabanına sonradan uygulanır; numara sıras�
 Hazır tür "Uyku kalitesi" ve "Uyku düzeni" şablonunun 2. sorusu Aşama 7 sırasında eklendi. `veritabani/ornek-veri.sql` **tekrar çalıştırılabilir**
 (var olan hazır tür/şablon/soru yeniden eklenmez), bu yüzden mevcut kurulumda göçlerden sonra şunu çalıştırmak yeter:
 `mysql -u … ajanda < veritabani/ornek-veri.sql`. Yeni kurulumda `sema.sql` + `ornek-veri.sql` zaten yeterlidir.
+İsteğe bağlı: eski kurulumlarda hazır şablonlar `aktif = 1` kayıtlıdır (yeni kurulumda `0`); zararsızdır (`sonraki_calisma` boş olduğundan cron onları işlemez),
+istenirse `UPDATE asistan_sablonlari SET aktif = 0 WHERE kullanici_id IS NULL;` ile eşitlenir.
+
+Şema doğrulaması (Aşama 12): `a4438f7` şeması + göçler 001–006 uygulanınca elde edilen şema, `sema.sql` temiz kurulumuyla (`mysqldump --no-data`) aynıdır (yalnızca dizinlerin dökümdeki sırası farklı). `dd0719d` (Aşama 1 ilk şeması) için göç yoktur; o şemadan gelen kurulum yeniden kurulmalıdır.
 
 ## İlk yönetici
 Yönetim paneline girecek ilk hesap panelden atanamaz. Hesabı normal kayıtla açtıktan sonra sunucuda (yalnızca CLI):

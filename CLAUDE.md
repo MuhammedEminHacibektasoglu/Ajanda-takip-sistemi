@@ -129,8 +129,8 @@ Dokunma hedefi ≥44px · odak çerçevesi her zaman görünür · sürüklemeni
 
 ## 9. Görsel kimlik (önceki karar korunur)
 Minimalizm (Obsidian/Linear yaklaşımı), kendi açık paletimiz, kâğıt dokusu yok. Tüm değerler `public/assets/css/tokens.css`; bileşende ham renk yok.
-Palet: `#ccd5ae` adaçayı (seçili), `#e9edc9` açık adaçayı (yan menü), `#fefae0` kâğıt (zemin), `#faedcd` krem, `#d4a373` kraft (birincil düğme); metin: mürekkep `#3a2e22`, soluk mürekkep `#6b5a45` (kraft metin rengi olmaz).
-Yazı: sistem yazı tipi; başlıklarda hafif negatif harf aralığı. Boşluk 4px tabanı. Köşe: etiket 9999px, girdi/düğme 8px, kart 12px, ana alan 16px. Gölge yok, 1px iç çizgi.
+Palet: `#ccd5ae` adaçayı (seçili), `#e9edc9` açık adaçayı (yan menü), `#fefae0` kâğıt (zemin), `#faedcd` krem, `#d4a373` kraft (birincil düğme); metin: mürekkep `#3a2e22`, soluk mürekkep `#605039` (Aşama 11c'de `#6b5a45`'ten koyulaştırıldı: adaçayı üstünde AA 5,07:1; kraft metin rengi olmaz).
+Yazı: sistem yazı tipi; başlıklarda hafif negatif harf aralığı; başlık/vurgu ağırlığı `--agirlik-baslik` 600 (700 yok); büyük harfli izli etiket yok. Onay kutuları `--onay-boyut` 24px. Sayfa başlığı satırı `.sayfa-baslik` 44px, başlık ve eylemler aynı çizgide; içerik sola yaslı (Yeni Not hariç, ortada). Boş durumlar tek kalıp (açık yüzey + 1px iç çizgi + soluk metin). Boşluk 4px tabanı. Köşe: etiket 9999px, girdi/düğme 8px, kart 12px, ana alan 16px. Gölge yok, 1px iç çizgi.
 Masaüstü: sol menü 208px; 720px altında üst çubuk + soldan çekmece menü.
 
 ## 10. Yol haritası (sırayla; biten adım `[x]` yapılır)
@@ -147,7 +147,7 @@ Masaüstü: sol menü 208px; 720px altında üst çubuk + soldan çekmece menü.
 | 8 | [x] Ara + Ayarlar (`7b2ec06`, `bc00187`) | Arama sayfası; Ayarlar'ın kalanı (profil, e-posta/şifre değiştir, hesabı sil) | — |
 | 9 | [x] Tanıtım (`fa18db9`) | Tanıtım sayfası, GitHub yıldız sayısı | — |
 | 10 | [x] Yönetim paneli (`beb8ed1`, `7955b37`) | Kullanıcı yönetimi | — |
-| 11 | [ ] Denetim | `security-audit` ile güvenlik denetimi, `unslop` ile arayüz cilası, erişilebilirlik taraması, düzeltmeler | Doğrulanmış bulgu kalmaz |
+| 11 | [x] Denetim (11a `e2c4f06` `3849571`, 11b denetim, 11d `f2fcf79`, 11c `7db6a13` `75d61d6`) | `security-audit` ile güvenlik denetimi, `unslop` ile arayüz cilası, erişilebilirlik taraması, düzeltmeler | Doğrulanmış bulgu kalmaz |
 | 12 | [ ] Yayın | Hosting kurulumu (FTP, DB içe aktarma, cron, SMTP, HTTPS), kurulum belgesi `KURULUM.md` | Canlı adreste uçtan uca çalışır |
 
 ## 11. Ajan düzeni (yönetici bu sohbettir)
@@ -174,6 +174,7 @@ Kalanlar:
 - Yükleme sınırları (20 dosya / 50 MB bağsız, 200 MB toplam) hostinge göre onaylanmalı.
 - Seçim türünden kaldırılan seçenek eski notlarda kalır. Asistan şablonu düzenlenince soru id'leri değişir. Arama ilgi sıralaması yok.
 - Yasal metinlerdeki ad/iletişim `config.php` → `yasal` bölümünden doldurulmalı.
+- Erişilebilirlik istisnaları (kabul): takvim Ay gün numarası 28px / "+N daha" 24px (dokunmatikte 44px), Gün/Hafta blokları, Yıl mini günleri 38px, takvim yan paneli `h2`'leri DOM'da `h1`'den önce; ikincil düğme çizgisi görsel olarak sönük (1,35:1, metin AA geçiyor).
 - Hostingte elle denenecek: `/config/config.php`, `/depo/gunluk/…`, `/veritabani/sema.sql`, `/app/…`, `/.git/` → 403/404; gerçek SMTP; cron; `memory_limit` ≥ 128M (CLI).
 - Hostingte sırasıyla göçler 001, 001b (PHP), 002, 003, 004, 005 (bir kez), 006 (`veritabani/gocler/BENIOKU.md`).
 

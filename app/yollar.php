@@ -24,12 +24,6 @@ return function (Router $r): void {
     $r->get('/kvkk', [YasalDenetleyici::class, 'kvkk']);
 
     // Uygulama (giriş gerekir)
-    $uygulama = [
-        '/ara'                   => ['Ara', 'ara'],
-    ];
-    foreach ($uygulama as $yol => [$baslik, $kimlik]) {
-        $r->get($yol, fn() => SayfaDenetleyici::yakinda($baslik, $kimlik), ['giris_gerekli']);
-    }
     // Yeni Not, not ayrıntısı, ayarlar
     $giris = ['giris_gerekli'];
     $r->get('/yeni-not', [YeniNotDenetleyici::class, 'goster'], $giris);
@@ -43,6 +37,7 @@ return function (Router $r): void {
     $r->get('/asistan/kullan/{id}', [AsistanSayfasiDenetleyici::class, 'kullan'], $giris);
     $r->get('/gelen-kutusu', [GelenKutusuDenetleyici::class, 'goster'], $giris);
     $r->get('/takvim', [TakvimSayfasiDenetleyici::class, 'goster'], $giris);
+    $r->get('/ara', [AramaSayfasiDenetleyici::class, 'goster'], $giris);
     $r->get('/ayarlar', [AyarlarDenetleyici::class, 'index'], $giris);
     $r->get('/ayarlar/eklentiler', [AyarlarDenetleyici::class, 'eklentiler'], $giris);
     $r->get('/ayarlar/bildirimler', [AyarlarDenetleyici::class, 'bildirimler'], $giris);
@@ -51,6 +46,7 @@ return function (Router $r): void {
 
     // JSON API (giriş gerekir; POST'larda CSRF başlığı yönlendiricide kendiliğinden denetlenir).
     // Güncelleme ve silme de POST'tur: bazı hostinglerde PUT/DELETE kapalıdır.
+    $r->get('/api/ara', [AramaApiDenetleyici::class, 'ara'], $giris);
     $r->get('/api/takvim', [TakvimApiDenetleyici::class, 'listele'], $giris);
     $r->get('/api/takvim/sayim', [TakvimApiDenetleyici::class, 'sayim'], $giris);
     $r->get('/api/gelen-kutusu', [GelenKutusuApiDenetleyici::class, 'getir'], $giris);

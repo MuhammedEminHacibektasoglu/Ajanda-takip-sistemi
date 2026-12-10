@@ -4,7 +4,8 @@
 //
 //   php veritabani/gelistirme-tohum.php            → kullanıcıyı ve verisini yeniden kurar (var olanı siler)
 //
-// Kullanıcılar (şifre hepsinde "tohum-sifre-1"): ornek@ornek.com (asıl veri), baska@ornek.com (yetki sınaması için).
+// Kullanıcılar (şifre hepsinde "tohum-sifre-1"): ornek@ornek.com (asıl veri), baska@ornek.com (yetki sınaması için),
+// yonetici@ornek.com + yonetici2@ornek.com (yönetim paneli), kullanici01..40@ornek.com, dosyali@ornek.com.
 // Tarihler bugüne göre hesaplanır; sonraki aşamalar da bu betiği kullanır (yeni örnek veri buraya eklenir).
 
 if (PHP_SAPI !== 'cli') {
@@ -184,6 +185,41 @@ listeKur($kid, 'Boş liste', 'gul', 'kalp', []);
 $baska = kullaniciKur('baska@ornek.com', 'Başka Kullanıcı');
 $bl = listeKur($baska, 'Gizli liste', 'zeytin', 'kitap', ['Bölüm']);
 notEkle($baska, $bl, 'Genel', 'Başkasının notu');
+
+// --- Yönetim paneli (Aşama 10): 2 yönetici + 40 çeşitli kullanıcı
+$yon1 = kullaniciKur('yonetici@ornek.com', 'Yönetici Bir');
+$yon2 = kullaniciKur('yonetici2@ornek.com', 'Yönetici İki');
+$pdo->prepare("UPDATE kullanicilar SET rol = 'yonetici' WHERE id IN (?, ?)")->execute([$yon1, $yon2]);
+$adlar = ['Ayşe Kaya', 'Mehmet Demir', 'Elif Çelik', 'Can Yıldız', 'Zeynep Şahin', 'Burak Öztürk', 'Selin Arslan', 'Emre Doğan', 'Deniz Koç', 'İpek Aydın'];
+$ornekler = [];
+for ($i = 1; $i <= 40; $i++) {
+    $eposta = sprintf('kullanici%02d@ornek.com', $i);
+    $uid = kullaniciKur($eposta, $adlar[$i % 10] . ($i > 10 ? " $i" : ''));
+    $kayitGun = 2 + ($i * 7) % 120;                     // kayıt: 2–121 gün önce (bazıları son 7 günde)
+    if ($i % 9 === 0) { $kayitGun = $i % 4; }           // birkaçı çok yeni
+    $girisGun = $i % 5 === 0 ? null : (($i * 11) % 90);
+    $pdo->prepare("UPDATE kullanicilar SET olusturma = DATE_SUB(UTC_TIMESTAMP(), INTERVAL ? DAY), son_giris = " . ($girisGun === null ? 'NULL' : 'DATE_SUB(UTC_TIMESTAMP(), INTERVAL ? DAY)')
+        . ", durum = ?, eposta_dogrulandi = ? WHERE id = ?")
+        ->execute(array_merge([$kayitGun], $girisGun === null ? [] : [$girisGun], [$i % 8 === 0 ? 'askida' : 'aktif', $i % 6 === 0 ? 0 : 1, $uid]));
+    if ($i % 3 === 0) {
+        $l = listeKur($uid, null, 'adacayi', 'notlar', []);
+        for ($n = 1; $n <= $i % 7 + 1; $n++) { notEkle($uid, $l, 'Genel', "Not $n ($i)"); }
+    }
+    GirisDenemesi::hataKaydet($eposta, '10.20.30.' . $i);
+    if ($i % 2 === 0) { GirisDenemesi::basariKaydet($eposta, '192.168.1.' . $i); }
+    $ornekler[$i] = $uid;
+}
+// "Dosyalı" kullanıcı: silme sınaması için gerçek bir yükleme dosyası
+$dosyali = kullaniciKur('dosyali@ornek.com', 'Dosyalı Kullanıcı');
+$dl = listeKur($dosyali, null, 'adacayi', 'notlar', []);
+notEkle($dosyali, $dl, 'Genel', 'Dosyalı kullanıcının notu');
+$depoAdi = bin2hex(random_bytes(16));
+file_put_contents(Yukleme::dizin() . '/' . $depoAdi, "tohum dosyası\n");
+$pdo->prepare('INSERT INTO yuklemeler (kullanici_id, orijinal_ad, depo_adi, mime, boyut) VALUES (?, ?, ?, ?, ?)')->execute([$dosyali, 'tohum.txt', $depoAdi, 'text/plain', 14]);
+$pdo->prepare("INSERT INTO asistan_sablonlari (kullanici_id, ad, tur) VALUES (?, 'Dosyalının şablonu', 'not')")->execute([$dosyali]);
+// Doğrulama e-postası sınaması: doğrulanmamış hesap
+$pdo->prepare('UPDATE kullanicilar SET eposta_dogrulandi = 0 WHERE id = ?')->execute([$ornekler[6]]);
+echo "Yönetim tohumu: yonetici@ornek.com (id $yon1), yonetici2@ornek.com (id $yon2), 40 kullanıcı, dosyali@ornek.com (id $dosyali).\n";
 
 $sayi = (int) $pdo->query('SELECT COUNT(*) FROM notlar WHERE kullanici_id = ' . (int) $kid)->fetchColumn();
 echo "Tohum tamam. ornek@ornek.com / " . SIFRE . " ($sayi not, kullanıcı id $kid); baska@ornek.com (id $baska).\n";

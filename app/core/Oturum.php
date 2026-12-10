@@ -65,7 +65,16 @@ class Oturum
             'ad'         => $kullanici['ad'] ?? '',
             'rol'        => $kullanici['rol'] ?? 'kullanici',
             'dogrulandi' => !empty($kullanici['eposta_dogrulandi']),
+            'surum'      => (int) ($kullanici['oturum_surumu'] ?? 1),
         ];
+    }
+
+    /** Şifre değişince geçerli oturum yeni sürümle güncellenir (diğer oturumlar eski sürümde kalıp düşer). */
+    public static function surumuGuncelle(int $surum): void
+    {
+        if (isset($_SESSION['kullanici'])) {
+            $_SESSION['kullanici']['surum'] = $surum;
+        }
     }
 
     /** Her istekte veritabanındaki güncel hesap bilgisi oturuma işlenir. */

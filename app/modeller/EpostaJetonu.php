@@ -6,6 +6,7 @@ class EpostaJetonu
 {
     public const DOGRULAMA = 'dogrulama';
     public const SIFIRLAMA = 'sifirlama';
+    public const DEGISTIR  = 'eposta_degistir';
 
     /** Yeni jeton üretir, özetini saklar, ham jetonu verir. */
     public static function uret(int $kullaniciId, string $tur, int $gecerlilikSaniye, ?string $yeniEposta = null): string
@@ -48,6 +49,14 @@ class EpostaJetonu
         Veritabani::baglan()
             ->prepare('UPDATE eposta_jetonlari SET kullanildi = 1 WHERE kullanici_id = ? AND kullanildi = 0')
             ->execute([$kullaniciId]);
+    }
+
+    /** Bir türdeki bekleyen jetonları geçersiz kılar (yeni e-posta değiştirme isteği eskisini iptal eder). */
+    public static function turuGecersizKil(int $kullaniciId, string $tur): void
+    {
+        Veritabani::baglan()
+            ->prepare('UPDATE eposta_jetonlari SET kullanildi = 1 WHERE kullanici_id = ? AND tur = ? AND kullanildi = 0')
+            ->execute([$kullaniciId, $tur]);
     }
 
     /** Bu türden en son jeton kaç saniye önce üretildi? Hiç yoksa null (yeniden gönderme sınırı için). */

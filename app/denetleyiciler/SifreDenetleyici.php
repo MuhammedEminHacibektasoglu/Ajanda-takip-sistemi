@@ -62,7 +62,7 @@ class SifreDenetleyici
                 return;
             }
             $kullaniciId = (int) $kayit['kullanici_id'];
-            Kullanici::sifreyiGuncelle($kullaniciId, postMetni('sifre'));
+            Kullanici::sifreyiDegistir($kullaniciId, postMetni('sifre')); // diğer cihazlardaki oturumlar da düşer
             Kullanici::epostayiDogrulandiYap($kullaniciId); // e-postaya erişim kanıtlandı
             EpostaJetonu::hepsiniGecersizKil($kullaniciId);
             $pdo->commit();

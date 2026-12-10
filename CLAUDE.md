@@ -148,7 +148,7 @@ Masaüstü: sol menü 208px; 720px altında üst çubuk + soldan çekmece menü.
 | 9 | [x] Tanıtım (`fa18db9`) | Tanıtım sayfası, GitHub yıldız sayısı | — |
 | 10 | [x] Yönetim paneli (`beb8ed1`, `7955b37`) | Kullanıcı yönetimi | — |
 | 11 | [x] Denetim (11a `e2c4f06` `3849571`, 11b denetim, 11d `f2fcf79`, 11c `7db6a13` `75d61d6`) | `security-audit` ile güvenlik denetimi, `unslop` ile arayüz cilası, erişilebilirlik taraması, düzeltmeler | Doğrulanmış bulgu kalmaz |
-| 12 | [ ] Yayın | Hosting kurulumu (FTP, DB içe aktarma, cron, SMTP, HTTPS), kurulum belgesi `KURULUM.md` | Canlı adreste uçtan uca çalışır |
+| 12 | [~] Yayın (belge hazır: `KURULUM.md` `668c447`; hosting bilgisi bekleniyor) | Hosting kurulumu (FTP, DB içe aktarma, cron, SMTP, HTTPS), kurulum belgesi `KURULUM.md` | Canlı adreste uçtan uca çalışır |
 
 ## 11. Ajan düzeni (yönetici bu sohbettir)
 - **Yönetici** (ana sohbet): planlar, iş böler, alt ajanların çıktısını inceler, kararları buraya yazar, kullanıcıya sorar.
@@ -176,6 +176,7 @@ Kalanlar:
 - Yasal metinlerdeki ad/iletişim `config.php` → `yasal` bölümünden doldurulmalı.
 - Erişilebilirlik istisnaları (kabul): takvim Ay gün numarası 28px / "+N daha" 24px (dokunmatikte 44px), Gün/Hafta blokları, Yıl mini günleri 38px, takvim yan paneli `h2`'leri DOM'da `h1`'den önce; ikincil düğme çizgisi görsel olarak sönük (1,35:1, metin AA geçiyor).
 - Hostingte elle denenecek: `/config/config.php`, `/depo/gunluk/…`, `/veritabani/sema.sql`, `/app/…`, `/.git/` → 403/404; gerçek SMTP; cron; `memory_limit` ≥ 128M (CLI).
+- Kurulum: `KURULUM.md` (senaryo A belge kökü `public/`; B1 `public_html` + üst dizinde kod, `public/kok.php`; B2 her şey `public_html`'de, kök `.htaccess`). **MySQL 5.7 riski:** `eklenti_turleri.sahip_anahtar` (dizinli VIRTUAL üretilmiş sütun) + `kullanici_id` CASCADE FK 5.7'de hata verebilir → hosting MariaDB 10.4+ ya da MySQL 8 seçilmeli; yoksa uygulama düzeyinde benzersizlik denetimine geçilir. `dd0719d` dönemi şemadan göç yolu yok (canlı kurulum olmadığı için gerek yok).
 - Hostingte sırasıyla göçler 001, 001b (PHP), 002, 003, 004, 005 (bir kez), 006 (`veritabani/gocler/BENIOKU.md`).
 
 ## 13. Açık konular (kullanıcıya sorulacak)

@@ -161,7 +161,7 @@ class YonetimKullanici
             if ($h['durum'] === 'askida') {
                 throw new DogrulamaHatasi('Hesap zaten askıda.', [], 409);
             }
-            Veritabani::baglan()->prepare("UPDATE kullanicilar SET durum = 'askida' WHERE id = ?")->execute([$hedefId]);
+            Veritabani::baglan()->prepare("UPDATE kullanicilar SET durum = 'askida', oturum_surumu = oturum_surumu + 1 WHERE id = ?")->execute([$hedefId]);
             YonetimKaydi::yaz($y, $h, 'askiya_al', $gerekce !== '' ? ['gerekce' => $gerekce] : []);
             return $h;
         });
@@ -214,42 +214,15 @@ class YonetimKullanici
     }
 
     /**
-     * Hesabı ve tüm verisini siler. $onayEposta, hesabın e-postasıyla birebir (büyük/küçük harf duyarsız) aynı olmalı.
-     * Sıra: şablonlar (MySQL 5.7 FK sırası) → kullanıcı (CASCADE) → commit → yükleme dosyaları.
-     * NOT: Aşama 8'in hesap silme yöntemiyle birleştirilmeli.
+     * Hesabı ve tüm verisini siler (çekirdek: HesapSilme::sil; kilit, son yönetici kuralı, denetim kaydı ve dosyalar orada).
+     * $onayEposta, hesabın e-postasıyla birebir (büyük/küçük harf duyarsız) aynı olmalı. Yönetici kendini buradan silemez (409).
      */
     public static function sil(int $yoneticiId, int $hedefId, string $onayEposta): void
     {
-        $dosyalar = Veritabani::islem(function () use ($yoneticiId, $hedefId, $onayEposta): array {
-            [$y, $h] = self::kilitle($yoneticiId, $hedefId);
-            if ($yoneticiId === $hedefId) {
-                throw new DogrulamaHatasi('Kendi hesabınızı buradan silemezsiniz.', [], 409);
-            }
-            if ($h['son_aktif_yonetici']) {
-                throw new DogrulamaHatasi('Son aktif yönetici silinemez.', [], 409);
-            }
-            if (epostaNormallestir($onayEposta) !== epostaNormallestir($h['eposta'])) {
-                throw new DogrulamaHatasi('Yazdığınız e-posta adresi hesapla uyuşmuyor; hesap silinmedi.', ['onay_eposta' => 'E-posta adresi uyuşmuyor.'], 422);
-            }
-            $pdo = Veritabani::baglan();
-            $s = $pdo->prepare('SELECT depo_adi FROM yuklemeler WHERE kullanici_id = ?');
-            $s->execute([$hedefId]);
-            $dosyalar = $s->fetchAll(PDO::FETCH_COLUMN);
-            YonetimKaydi::yaz($y, $h, 'sil', ['not_sayisi' => self::notSayisi($hedefId), 'yukleme_sayisi' => count($dosyalar)]);
-            $pdo->prepare('DELETE FROM asistan_sablonlari WHERE kullanici_id = ?')->execute([$hedefId]);
-            $pdo->prepare('DELETE FROM giris_denemeleri WHERE eposta = ?')->execute([$h['eposta']]);
-            $pdo->prepare('DELETE FROM kullanicilar WHERE id = ?')->execute([$hedefId]);
-            return $dosyalar;
-        });
-        // Dosyalar transaction BİTİNCE silinir: geri alınırsa satır ile dosya birbirini tutmaya devam eder
-        Yukleme::dosyalariSil($dosyalar);
-    }
-
-    private static function notSayisi(int $id): int
-    {
-        $s = Veritabani::baglan()->prepare('SELECT COUNT(*) FROM notlar WHERE kullanici_id = ?');
-        $s->execute([$id]);
-        return (int) $s->fetchColumn();
+        if ($yoneticiId === $hedefId) {
+            throw new DogrulamaHatasi('Kendi hesabınızı buradan silemezsiniz.', [], 409);
+        }
+        HesapSilme::sil($hedefId, $yoneticiId, $onayEposta);
     }
 
     /** Doğrulama e-postasını yeniden gönderir; dakikada en çok 1. Gönderildiyse true. */

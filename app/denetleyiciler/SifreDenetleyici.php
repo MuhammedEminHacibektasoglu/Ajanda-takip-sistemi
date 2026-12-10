@@ -62,9 +62,8 @@ class SifreDenetleyici
                 return;
             }
             $kullaniciId = (int) $kayit['kullanici_id'];
-            Kullanici::sifreyiDegistir($kullaniciId, postMetni('sifre')); // diğer cihazlardaki oturumlar da düşer
+            Kullanici::sifreyiDegistir($kullaniciId, postMetni('sifre')); // diğer oturumlar düşer, bekleyen jetonlar geçersiz olur
             Kullanici::epostayiDogrulandiYap($kullaniciId); // e-postaya erişim kanıtlandı
-            EpostaJetonu::hepsiniGecersizKil($kullaniciId);
             $pdo->commit();
         } catch (Throwable $hata) {
             if ($pdo->inTransaction()) {
@@ -76,6 +75,7 @@ class SifreDenetleyici
         $kullanici = Kullanici::bul($kullaniciId);
         if ($kullanici !== null) {
             GirisDenemesi::temizle(epostaNormallestir($kullanici['eposta'])); // kilitliyse açılır
+            HesapPostasi::sifreDegistiBildir($kullanici); // sıfırlamayı sen yapmadıysan uyarı + yeni sıfırlama bağlantısı
         }
         // Açık bir oturum varsa kapatılır; yeni şifreyle yeniden girilir
         Oturum::cikisYap();

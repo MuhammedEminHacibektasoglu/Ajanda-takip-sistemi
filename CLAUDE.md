@@ -164,19 +164,17 @@ php -d opcache.revalidate_freq=0 -S localhost:8000 -t public public/index.php
 Bu bilgisayarda opcache dosyaları 180 sn önbellekte tutar; `-d opcache.revalidate_freq=0` olmadan değişiklik 3 dk'ya kadar görünmez.
 Veritabanı: yerelde MariaDB; `mariadb -u … ajanda < veritabani/sema.sql && … < veritabani/ornek-veri.sql`. Yerelde e-posta gönderilmez, `depo/gunluk/eposta.log`'a yazılır (`config.php` → `posta.surucu = 'gunluk'`).
 
-## 12b. Teknik borç (Aşama 11'de ele alınır)
-- Kayıt ve "şifremi unuttum" için IP başına hız sınırı yok (giriş kilidi yalnızca e-posta+IP).
-- Süresi dolmuş jetonlar ve eski `giris_denemeleri` için temizlik cron'u yok.
-- IP yalnızca `REMOTE_ADDR`; hosting ters vekil arkasındaysa ayarlanmalı.
-- SMTP ile "şifremi unuttum" yanıt süresi hesabın varlığını sezdirebilir.
-- `sema.sql` (üretilmiş sütun + unique) yalnızca MariaDB 13.1'de sınandı; hostingte kurulum doğrulanmalı. Hesap silmede kullanıcının şablonları önce açıkça silinir (MySQL 5.7 FK sırası).
-- Yükleme sınırları (varsayım, hostinge göre onaylanacak): bağsız en çok 20 dosya / 50 MB, kullanıcı toplamı 200 MB (`config` → `yukleme`).
-- Panelde id'si henüz olmayan taslak eklentinin değeri sayfa kapanırken (`pagehide`) kaybolabilir.
-- Bağlanmadan bırakılan yüklemeler yetim kalır (temizlik cron'u). Girişsiz API POST'u 401 yerine 419 alır (csrf girişten önce). Seçim türünden kaldırılan seçenek eski notlarda kalır.
-- Asistan: şablon düzenlenince soru id'leri değişir (açık akış "Şablon değişmiş olabilir" hatası alır); `asistan_bekleyenler` temizliği yok.
-- Arama ilgi sıralaması yok (başlık eşleşmesi önce, sonra en yeni).
-- Aşama 11'de bakılacak: doğrulanmamış hesabın önceden ele geçirilmesi (doğrulamada oturum/şifre sıfırlama), oturum dosyası temizliği (cron), doğrulamada jeton tüketme + işaretleme aynı transaction'da.
+## 12b. Teknik borç
+Aşama 11a'da kapandı (`e2c4f06`, `3849571`): IP hız sınırı (`hiz_kayitlari`, göç 006, `config` → `hiz_siniri`; 429 + `Retry-After`), güvenilir vekil (`Istek::ip()`, `config` → `guvenilir_vekiller`), cron (e) temizlik (`Temizlik`: jetonlar, eski giriş/hız kayıtları, 24 sa'ten eski bağsız yüklemeler, biten bekleyenler, `sess_*`), doğrulama tek transaction + `oturum_surumu` artışı, yanıt sonrası e-posta (`Sonra`: `fastcgi_finish_request` ya da `Content-Length`+`flush`), girişsiz API 401, sekme başlığı + meta/OG, panel taslak oluşturma `keepalive` + dar `beforeunload` yedeği.
+Kalanlar:
+- **Kabul edilen risk:** doğrulanmamış hesabın önceden ele geçirilmesinde saldırganın şifresi doğrulamadan sonra da geçerli (oturumu düşer). Gerçek sahip "şifremi unuttum" ile şifreyi değiştirince tamamen kapanır; ders projesi için yeterli sayıldı.
+- `Oturum::httpsMi()` `X-Forwarded-Proto`'ya koşulsuz güveniyor → güvenilir vekil listesine bağlanmalı.
+- Kayıt/unuttum 429'u genel hata sayfası (form içi mesaj değil); kayıtta e-posta hatası artık yalnızca günlüğe (yanıt sonrası gönderim).
+- `sema.sql` ve göçler yalnızca MariaDB 13.1'de sınandı; hostingte doğrulanmalı (MySQL 5.7 FK sırası, üretilmiş sütun, harmanlama ı/i).
+- Yükleme sınırları (20 dosya / 50 MB bağsız, 200 MB toplam) hostinge göre onaylanmalı.
+- Seçim türünden kaldırılan seçenek eski notlarda kalır. Asistan şablonu düzenlenince soru id'leri değişir. Arama ilgi sıralaması yok.
 - Yasal metinlerdeki ad/iletişim `config.php` → `yasal` bölümünden doldurulmalı.
+- Hostingte sırasıyla göçler 001, 001b (PHP), 002, 003, 004, 005 (bir kez), 006 (`veritabani/gocler/BENIOKU.md`).
 
 ## 13. Açık konular (kullanıcıya sorulacak)
 - GitHub deposunun adı ve açık/gizli olması (yıldız sayısı için açık olmalı); bu bilgisayarda `gh` kurulu değil.

@@ -50,10 +50,10 @@
 
 /* Onay kutusu: bağlantıları etiketin içinde, dokunma hedefi yine ≥44px */
 .alan .onay { display: flex; align-items: flex-start; gap: var(--b-3); min-height: var(--dokunma); font-weight: 400; font-size: var(--boyut-md); }
-.onay input { flex: none; width: 24px; height: 24px; margin: var(--b-2) 0 0; accent-color: var(--renk-murekkep); }
+.onay input { flex: none; width: var(--onay-boyut); height: var(--onay-boyut); margin: var(--b-2) 0 0; accent-color: var(--renk-murekkep); }
 .onay span a { display: inline-block; padding: var(--b-2) 0; }
 
-.form-baglantilar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--b-2) var(--b-4); margin: var(--b-4) 0 0; }
+.form-baglantilar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--b-2) var(--b-4); margin: var(--b-4) 0 0; }
 .form-baglantilar a { display: inline-flex; align-items: center; min-height: var(--dokunma); }
 
 .bildirim:focus { outline-offset: 2px; }
@@ -150,7 +150,7 @@ fieldset.alan > legend { padding: 0; margin-bottom: var(--b-1); font-weight: 600
 /* ---------- Segment (görünüm seçici): aria-pressed düğmeleri ---------- */
 .segment { display: inline-flex; gap: 2px; padding: 2px; border-radius: var(--kose-dugme); box-shadow: var(--ic-cizgi-guclu); }
 .segment__dugme {
-    display: inline-flex; align-items: center; gap: var(--b-2); min-height: var(--dokunma); padding: 0 var(--b-3);
+    display: inline-flex; align-items: center; gap: var(--b-2); min-width: var(--dokunma); min-height: var(--dokunma); padding: 0 var(--b-3); justify-content: center;
     border: 0; border-radius: 6px; background: transparent; cursor: pointer;
 }
 .segment__dugme:hover { background: var(--hover); }
@@ -174,7 +174,7 @@ fieldset.alan > legend { padding: 0; margin-bottom: var(--b-1); font-weight: 600
 .zil__rozet {
     position: absolute; top: -6px; right: -6px; display: inline-flex; align-items: center; justify-content: center;
     min-width: 20px; height: 20px; padding: 0 5px; border-radius: var(--kose-etiket);
-    background: var(--metin); color: var(--zemin); font-size: var(--boyut-xs); font-weight: 700; font-variant-numeric: tabular-nums;
+    background: var(--metin); color: var(--zemin); font-size: var(--boyut-xs); font-weight: 600; font-variant-numeric: tabular-nums;
 }
 .zil__rozet[hidden] { display: none; }
 .zil__panel {
@@ -185,7 +185,7 @@ fieldset.alan > legend { padding: 0; margin-bottom: var(--b-1); font-weight: 600
 .zil__panel[hidden] { display: none; }
 .zil__panel:focus { outline: none; }
 .zil__ust { display: flex; align-items: center; justify-content: space-between; gap: var(--b-2); padding: var(--b-2) var(--b-2) var(--b-2) var(--b-4); border-bottom: 1px solid var(--cizgi); }
-.zil__baslik { font-size: var(--boyut-md); }
+.zil__baslik { margin: 0; font-size: var(--boyut-md); font-weight: var(--agirlik-baslik); }
 .zil__liste { list-style: none; margin: 0; padding: var(--b-1); overflow-y: auto; }
 .zil__oge { display: flex; flex-direction: column; gap: 2px; min-height: var(--dokunma); padding: var(--b-2) var(--b-3); border-radius: var(--kose-dugme); text-decoration: none; overflow-wrap: anywhere; }
 button.zil__oge { width: 100%; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
@@ -205,3 +205,14 @@ a.zil__oge:hover, button.zil__oge:hover { background: var(--hover); }
     .zil { top: 6px; right: var(--b-2); }
     .zil__panel { top: var(--ust-cubuk-yukseklik); right: var(--b-2); max-height: calc(100vh - var(--ust-cubuk-yukseklik) - 16px); }
 }
+
+/* ---------- Ekmek kırıntısı ve tek başına duran bağlantılar ---------- */
+.ekmek { margin-bottom: var(--b-3); font-size: var(--boyut-sm); }
+.ekmek a, .tek-baglanti { display: inline-flex; align-items: center; min-height: var(--dokunma); }
+
+/* ---------- Boş durum: her sayfada aynı kalıp (açık yüzey, 1px iç çizgi, soluk metin) ---------- */
+.bos-durum, .zc-bos, .kbos, .gk-bos { padding: var(--b-6); border-radius: var(--kose-kart); background: var(--yuzey); box-shadow: var(--ic-cizgi); color: var(--metin-soluk); }
+.bos-durum > :last-child, .zc-bos > :last-child, .kbos > :last-child, .gk-bos > :last-child { margin-bottom: 0; }
+
+strong, b { font-weight: var(--agirlik-baslik); }
+.kbos { margin-bottom: var(--b-4); }

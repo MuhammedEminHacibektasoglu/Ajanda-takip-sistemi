@@ -7,7 +7,7 @@
 .yeni-not__baslik-sarma { position: relative; }
 .yeni-not__baslik {
     width: 100%; min-height: 64px; padding: var(--b-2) 0; border: 0; background: transparent;
-    font-size: var(--boyut-3xl); font-weight: 700; letter-spacing: -0.02em; line-height: 1.2;
+    font-size: var(--boyut-3xl); font-weight: 600; letter-spacing: -0.02em; line-height: 1.2;
 }
 .yeni-not__baslik::placeholder { color: var(--metin-soluk); opacity: 1; }
 .yeni-not__baslik[aria-invalid="true"] { box-shadow: 0 2px 0 var(--hata); }

@@ -6,9 +6,8 @@
 }
 .ayar-liste__baglanti:hover { background: var(--hover); }
 
-.ekmek { margin-bottom: var(--b-3); font-size: var(--boyut-sm); }
-.ekmek a { display: inline-flex; align-items: center; min-height: var(--dokunma); }
 .tur-bildirim:empty { display: none; }
+.tur-bos { padding: var(--b-4); }
 .tur-bildirim { margin-bottom: var(--b-4); padding: var(--b-3) var(--b-4); border-radius: var(--kose-kart); background: var(--yuzey); box-shadow: var(--ic-cizgi-guclu); border-left: 4px solid var(--tamam); }
 
 .tur-bolum { max-width: 720px; margin-top: var(--b-8); }
@@ -27,7 +26,6 @@
 .tur-satir__eylemler[hidden] { display: none; }
 .tur-onay { flex-basis: 100%; display: flex; flex-direction: column; gap: var(--b-3); padding-top: var(--b-2); }
 .tur-onay__metin { margin: 0; }
-.tur-bos { padding: var(--b-4); }
 
 /* Bildirim ayarları formu */
 .ayar-form { max-width: 640px; }
@@ -35,7 +33,7 @@
 .ayar-bolum h2 { font-size: var(--boyut-lg); margin-bottom: var(--b-1); }
 .ayar-form__kisa { width: 160px; }
 .onay-satir { display: flex; align-items: center; gap: var(--b-3); min-height: var(--dokunma); font-weight: 400; font-size: var(--boyut-md); cursor: pointer; }
-.onay-satir input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--renk-murekkep); }
+.onay-satir input { flex: none; width: var(--onay-boyut); height: var(--onay-boyut); margin: 0; accent-color: var(--renk-murekkep); }
 .secenek-satir { display: flex; flex-wrap: wrap; gap: var(--b-1) var(--b-6); }
 .ayar-izin { display: flex; flex-direction: column; align-items: flex-start; gap: var(--b-2); }
 .ayar-izin .alan__yardim { max-width: 56ch; }
@@ -49,7 +47,7 @@
 .ayar-icerik { min-width: 0; }
 .ayar-icerik .ayar-bolum { margin-top: var(--b-8); max-width: 640px; }
 .ayar-icerik .ayar-bolum > h2 { font-size: var(--boyut-lg); margin-bottom: var(--b-1); }
-.ayar-icerik .tur-bolum h2 { font-size: var(--boyut-lg); }
+.ayar-icerik .tur-bolum h2 { font-size: var(--boyut-lg); margin-bottom: var(--b-3); }
 @media (max-width: 720px) {
     .ayar-duzen { grid-template-columns: minmax(0, 1fr); gap: var(--b-4); }
     .ayar-menu { position: static; flex-direction: row; flex-wrap: wrap; }

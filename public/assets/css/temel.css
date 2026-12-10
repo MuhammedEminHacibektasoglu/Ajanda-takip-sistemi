@@ -12,14 +12,15 @@ body {
     line-height: 1.5;
 }
 
-h1, h2, h3 { margin: 0; letter-spacing: -0.01em; line-height: 1.25; }
+h1, h2, h3, h4 { margin: 0; font-weight: var(--agirlik-baslik); line-height: 1.25; }
+h1 { letter-spacing: -0.01em; }
 p { margin: 0 0 var(--b-3); }
 a { color: inherit; }
 button, input, select, textarea { font: inherit; color: inherit; }
 
 /* Odak çerçevesi her zaman görünür */
 :focus-visible { outline: 2px solid var(--odak); outline-offset: 2px; }
-#icerik:focus { outline: none; } /* yalnızca programla odaklanır */
+#icerik:focus, h1[tabindex="-1"]:focus, h2[tabindex="-1"]:focus { outline: none; } /* yalnızca programla odaklanır */
 
 .ikon { flex: none; }
 .soluk { color: var(--metin-soluk); }
@@ -34,10 +35,11 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 .marka {
     display: inline-flex; align-items: center; min-height: var(--dokunma);
-    font-weight: 700; letter-spacing: -0.02em; text-decoration: none; font-size: var(--boyut-lg);
+    font-weight: 600; text-decoration: none; font-size: var(--boyut-lg);
 }
 
-.sayfa-baslik { font-size: var(--boyut-2xl); margin-bottom: var(--b-6); }
+/* Her sayfanın başlık satırı: aynı yükseklik, aynı boşluk (eylemler aynı satırda sağa dayanır) */
+.sayfa-baslik { display: flex; align-items: center; flex-wrap: wrap; gap: var(--b-2); min-height: var(--dokunma); font-size: var(--boyut-2xl); margin-bottom: var(--b-6); }
 
 /* ---------- Uygulama iskeleti: sol menü + içerik ---------- */
 .duzen { display: grid; grid-template-columns: var(--menu-genislik) 1fr; min-height: 100vh; }
@@ -54,7 +56,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .menu__alt { padding: var(--b-2); border-top: 1px solid var(--cizgi); display: flex; flex-direction: column; gap: var(--b-1); }
 /* Notlar bölümü: başlık + listeler (renkli simge kutusu, ad, açık not sayısı, "…") */
 .menu__bolum { display: flex; flex-direction: column; gap: var(--b-1); }
-.menu__baslik { margin: var(--b-3) var(--b-3) var(--b-1); font-size: var(--boyut-xs); font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--metin-soluk); }
+.menu__baslik { margin: var(--b-3) var(--b-3) var(--b-1); font-size: var(--boyut-sm); font-weight: 600; color: var(--metin-soluk); }
 .menu__liste { position: relative; }
 .menu__liste .menu__oge { padding-right: 36px; }
 .menu__ad { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

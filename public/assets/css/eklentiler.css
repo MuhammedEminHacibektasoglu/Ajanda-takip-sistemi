@@ -9,7 +9,7 @@
 .eklenti-satir__girdi > .girdi, .eklenti-satir__girdi > .dosya-girdi, .eklenti-satir__girdi > .tarih-girdi { width: 100%; }
 .eklenti-satir__ana { display: flex; align-items: center; gap: var(--b-2); min-height: var(--dokunma); margin-left: calc(var(--eklenti-ad-genislik) + var(--b-2)); font-size: var(--boyut-sm); }
 .eklenti-satir__ana[hidden] { display: none; }
-.eklenti-satir__ana input { width: 20px; height: 20px; accent-color: var(--renk-murekkep); }
+.eklenti-satir__ana input { width: var(--onay-boyut); height: var(--onay-boyut); accent-color: var(--renk-murekkep); }
 .eklenti-satir__ana input[hidden] + span { font-weight: 600; } /* tek tarih: yalnızca "Ana tarih" rozeti */
 .eklenti-satir__hata { margin: 0 0 var(--b-1) calc(var(--eklenti-ad-genislik) + var(--b-2)); color: var(--hata); font-size: var(--boyut-sm); }
 .eklenti-satir__hata[hidden] { display: none; }
@@ -42,7 +42,7 @@ select.girdi { padding-right: var(--b-2); }
 .tarih-girdi__satir[hidden] { display: none; }
 .tarih-girdi .girdi { width: auto; }
 .evet-hayir, .onay-satir { display: inline-flex; align-items: center; gap: var(--b-3); min-height: var(--dokunma); font-weight: 400; }
-.evet-hayir input, .onay-satir input { width: 24px; height: 24px; accent-color: var(--renk-murekkep); }
+.evet-hayir input, .onay-satir input { width: var(--onay-boyut); height: var(--onay-boyut); accent-color: var(--renk-murekkep); }
 .dosya-girdi { display: flex; flex-wrap: wrap; align-items: center; gap: var(--b-2) var(--b-3); }
 .dosya-girdi__dugme { position: relative; }
 .dosya-girdi__dugme:focus-within { outline: 2px solid var(--odak); outline-offset: 2px; }

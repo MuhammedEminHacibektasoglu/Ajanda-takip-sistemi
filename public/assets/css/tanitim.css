@@ -30,8 +30,8 @@ html { scroll-padding-top: var(--b-4); }
 .t-taslak { background: var(--menu-zemin); border-radius: var(--kose-sahne); padding: var(--b-8); box-shadow: var(--ic-cizgi); }
 .t-taslak__kart { background: var(--yuzey); border-radius: var(--kose-kart); box-shadow: var(--ic-cizgi-guclu); padding: var(--b-6); }
 .t-taslak p { margin: 0; }
-.t-taslak__liste { font-size: var(--boyut-xs); font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--metin-soluk); margin-bottom: var(--b-2) !important; }
-.t-taslak__baslik { font-size: var(--boyut-2xl); font-weight: 700; letter-spacing: -0.02em; margin-bottom: var(--b-5) !important; padding-bottom: var(--b-4); border-bottom: 1px solid var(--cizgi); }
+.t-taslak__liste { font-size: var(--boyut-sm); font-weight: 600; color: var(--metin-soluk); margin-bottom: var(--b-2) !important; }
+.t-taslak__baslik { font-size: var(--boyut-2xl); font-weight: 600; letter-spacing: -0.02em; margin-bottom: var(--b-5) !important; padding-bottom: var(--b-4); border-bottom: 1px solid var(--cizgi); }
 .t-taslak__eklentiler { list-style: none; margin: 0; padding: 0; }
 .t-taslak__eklentiler li { display: grid; grid-template-columns: 112px 1fr; gap: var(--b-3); align-items: center; min-height: var(--dokunma); }
 .t-taslak__ad { color: var(--metin-soluk); font-size: var(--boyut-sm); }
@@ -57,7 +57,7 @@ html { scroll-padding-top: var(--b-4); }
 .t-adim::before {
     content: counter(adim); display: flex; align-items: center; justify-content: center;
     width: 40px; height: 40px; margin-bottom: var(--b-4); border-radius: var(--kose-etiket);
-    background: var(--secili); font-weight: 700;
+    background: var(--secili); font-weight: 600;
 }
 .t-adim h3 { font-size: var(--boyut-lg); margin-bottom: var(--b-2); }
 .t-adim p { margin: 0; color: var(--metin-soluk); }
@@ -67,7 +67,7 @@ html { scroll-padding-top: var(--b-4); }
 .t-github h2 { font-size: var(--boyut-lg); margin-bottom: var(--b-1); }
 .t-github p { margin: 0; }
 .t-github a:not(.dugme) { font-weight: 600; }
-.t-github__yildiz { display: inline-flex; align-items: center; gap: var(--b-2); font-weight: 700; font-variant-numeric: tabular-nums; }
+.t-github__yildiz { display: inline-flex; align-items: center; gap: var(--b-2); font-weight: 600; font-variant-numeric: tabular-nums; }
 
 .t-son { padding-top: var(--b-8); }
 .t-son__ic { text-align: center; display: flex; flex-direction: column; align-items: center; }

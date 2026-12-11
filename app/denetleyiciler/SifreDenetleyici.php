@@ -20,11 +20,11 @@ class SifreDenetleyici
             $this->unuttumGoster($eposta, [], 422, BotKorumasi::SURE_MESAJI);
             return;
         }
-        if (!HizSiniri::izin('sifirlama')) { // yalnızca IP'ye bağlı: e-postanın kayıtlı olup olmadığı sezdirilmez
+        if (!Recaptcha::dogrula()) { // IP kotasından önce: başarısız kutular kullanıcının hakkını yakmasın
+            $this->unuttumGoster($eposta, [], 422, Recaptcha::MESAJ);
             return;
         }
-        if (!Recaptcha::dogrula()) {
-            $this->unuttumGoster($eposta, [], 422, Recaptcha::MESAJ);
+        if (!HizSiniri::izin('sifirlama')) { // yalnızca IP'ye bağlı: e-postanın kayıtlı olup olmadığı sezdirilmez
             return;
         }
         $hatalar = Dogrula::kontrol(['eposta' => $eposta], ['eposta' => 'zorunlu|eposta|en_cok:190']);

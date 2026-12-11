@@ -19,7 +19,7 @@ if (!$kayitlar): ?>
         <?php foreach ($kayitlar as $k): $a = $k['ayrinti']; ?>
             <tr>
                 <th scope="row"><?= e(EklentiBicim::zamanMetni($k['zaman'], $tz)) ?></th>
-                <td><?= e($a['yonetici_eposta'] ?? '—') ?></td>
+                <td><?= e($k['islem'] === 'otomatik_sil' ? 'Sistem' : ($a['yonetici_eposta'] ?? '—')) ?></td>
                 <td><?= e(YonetimKaydi::ISLEMLER[$k['islem']] ?? $k['islem']) ?></td>
                 <?php if ($hedefSutunu): ?>
                     <td>

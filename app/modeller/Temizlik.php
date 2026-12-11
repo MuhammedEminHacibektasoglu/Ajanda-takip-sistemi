@@ -135,15 +135,18 @@ class Temizlik
         $s = Veritabani::baglan()->prepare(
             "SELECT id FROM kullanicilar WHERE eposta_dogrulandi = 0 AND rol = 'kullanici' AND olusturma < ? ORDER BY id LIMIT " . self::DOGRULANMAMIS_PARCA
         );
-        $s->execute([self::sinir($simdi, self::DOGRULANMAMIS_GUN . ' days')]);
+        $sinir = self::sinir($simdi, self::DOGRULANMAMIS_GUN . ' days');
+        $s->execute([$sinir]);
         $silinen = 0;
         foreach ($s->fetchAll(PDO::FETCH_COLUMN) as $id) {
             if (microtime(true) >= $bitis) {
                 break;
             }
             try {
-                HesapSilme::sil((int) $id, null, null, true);
-                $silinen++;
+                $sonuc = HesapSilme::sil((int) $id, null, null, $sinir); // kilit altında koşulları yeniden denetler
+                if (empty($sonuc['atlandi'])) {
+                    $silinen++;
+                }
             } catch (Throwable $h) {
                 Gunluk::yaz('hata', "Doğrulanmamış hesap silinemedi (id $id): " . $h->getMessage(), 'cron.log');
             }

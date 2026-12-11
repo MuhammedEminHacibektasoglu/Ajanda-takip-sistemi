@@ -16,7 +16,7 @@ class KayitDenetleyici
             'ad'     => trim((string) preg_replace('/\p{C}+/u', ' ', postMetni('ad'))),
             'eposta' => epostaNormallestir(postMetni('eposta')),
         ];
-        // 1) ucuz bot denetimleri: bal küpü / form zamanı
+        // 1) ucuz bot denetimleri: bal küpü (sahte başarı) / form zamanı (hata)
         $bot = BotKorumasi::kontrol('kayit');
         if ($bot === BotKorumasi::SAHTE) {
             $this->basariYaniti(); // bota başarılı görünür; hesap açılmaz, e-posta gitmez
@@ -26,43 +26,13 @@ class KayitDenetleyici
             $this->goster($girdi, [], BotKorumasi::SURE_MESAJI, 422);
             return;
         }
-        // 2) IP hız sınırı, 3) site geneli saatlik kayıt sınırı
-        if (!HizSiniri::izin('kayit')) {
-            return;
-        }
-        $yer = SiteSiniri::kayitAyir();
-        if ($yer === null) {
-            header('Retry-After: 600');
-            $this->goster($girdi, [], 'Şu anda çok fazla kayıt isteği var, lütfen daha sonra tekrar deneyin.', 429);
-            return;
-        }
-        // Hesap açılamazsa ayrılan kontenjan geri verilir (başarısız denemeler siteyi kilitlemesin)
-        $kullaniciId = null;
-        try {
-            $kullaniciId = $this->kaydet($girdi);
-        } finally {
-            if ($kullaniciId === null) {
-                SiteSiniri::kayitBirak($yer);
-            }
-        }
-        if ($kullaniciId === null) {
-            return;
-        }
-
-        $kullanici = Kullanici::bul($kullaniciId);
-        // E-posta yanıttan sonra gider (yanıt süresi gönderim hızına bağlı kalmasın); gitmezse üstteki şeritten yeniden istenir
-        Sonra::ekle(fn() => HesapPostasi::dogrulamaGonder($kullanici));
-        Kullanici::sonGirisiGuncelle($kullaniciId);
-        Oturum::girisYap($kullanici);
-        $this->basariYaniti();
-    }
-
-    /** reCAPTCHA, doğrulama ve hesap oluşturma. Başarılıysa kullanıcı id'si; hata yanıtı yazılmışsa null. */
-    private function kaydet(array $girdi): ?int
-    {
+        // 2) reCAPTCHA (IP kotasından önce: başarısız kutular kullanıcının IP hakkını yakmasın), 3) IP hız sınırı
         if (!Recaptcha::dogrula()) {
             $this->goster($girdi, [], Recaptcha::MESAJ, 422);
-            return null;
+            return;
+        }
+        if (!HizSiniri::izin('kayit')) {
+            return;
         }
         // Kırpılmış ad/e-posta ($girdi) ham POST'un önüne geçer; şifre alanları ham kalır
         $hatalar = Dogrula::kontrol($girdi + $_POST, [
@@ -74,14 +44,36 @@ class KayitDenetleyici
         ]);
         if ($hatalar) {
             $this->goster($girdi, $hatalar, null, 422);
-            return null;
+            return;
         }
-        $id = Kullanici::kayitOlustur($girdi['eposta'], postMetni('sifre'), $girdi['ad']);
+        // 4) site geneli saatlik kayıt sınırı: kontenjan hesap açılmadan hemen önce ayrılır
+        $yer = SiteSiniri::kayitAyir();
+        if ($yer === null) {
+            header('Retry-After: 600');
+            $this->goster($girdi, [], 'Şu anda çok fazla kayıt isteği var, lütfen daha sonra tekrar deneyin.', 429);
+            return;
+        }
+        // Hesap açılamazsa ayrılan kontenjan geri verilir (başarısız denemeler siteyi kilitlemesin)
+        $id = null;
+        try {
+            $id = Kullanici::kayitOlustur($girdi['eposta'], postMetni('sifre'), $girdi['ad']);
+        } finally {
+            if ($id === null) {
+                SiteSiniri::kayitBirak($yer);
+            }
+        }
         if ($id === null) {
             // Genel mesaj: e-postanın kayıtlı olduğunu açıkça söylemez
             $this->goster($girdi, [], 'Bu bilgilerle hesap oluşturulamadı. Başka bir e-posta adresi deneyin ya da giriş yapmayı deneyin.', 422);
+            return;
         }
-        return $id;
+
+        $kullanici = Kullanici::bul($id);
+        // E-posta yanıttan sonra gider (yanıt süresi gönderim hızına bağlı kalmasın); gitmezse üstteki şeritten yeniden istenir
+        Sonra::ekle(fn() => HesapPostasi::dogrulamaGonder($kullanici));
+        Kullanici::sonGirisiGuncelle($id);
+        Oturum::girisYap($kullanici);
+        $this->basariYaniti();
     }
 
     private function basariYaniti(): void

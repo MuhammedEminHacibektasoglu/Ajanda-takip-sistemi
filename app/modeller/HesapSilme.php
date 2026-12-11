@@ -25,15 +25,17 @@ class HesapSilme
     /**
      * @param int|null    $yoneticiId   yönetim panelinden silen yönetici (null: kullanıcı kendini Ayarlar'dan siliyor)
      * @param string|null $onayEposta   verilirse hedefin e-postasıyla (büyük/küçük harf duyarsız) uyuşmalı (yönetim paneli onayı)
-     * @param bool        $otomatik     cron "doğrulanmamış hesap temizliği": denetim kaydı 'otomatik_sil' olur (yönetici yok)
+     * @param string|null $otomatikSinir cron "doğrulanmamış hesap temizliği" (UTC 'Y-m-d H:i:s' sınır tarihi): denetim kaydı 'otomatik_sil' olur (yönetici yok).
+     *                                  Kilit alındıktan sonra satır yeniden denetlenir (rol kullanici, doğrulanmamış, sınırdan eski); koşul bozulmuşsa
+     *                                  (seçimle silme arasında doğrulandı vb.) hiçbir şey silinmez, denetim kaydı yazılmaz ve ['atlandi' => true] döner.
      * @return array{not_sayisi:int, yukleme_sayisi:int, eposta:string, ad:string} silinen hesabın özeti (e-posta bildirimi için)
      * @throws DogrulamaHatasi 403 yönetici yetkisi kalmamış · 404 kullanıcı yok · 409 son aktif yönetici · 422 onay e-postası uyuşmuyor
      */
-    public static function sil(int $hedefId, ?int $yoneticiId = null, ?string $onayEposta = null, bool $otomatik = false): array
+    public static function sil(int $hedefId, ?int $yoneticiId = null, ?string $onayEposta = null, ?string $otomatikSinir = null): array
     {
-        $sonuc = Veritabani::islem(function () use ($hedefId, $yoneticiId, $onayEposta, $otomatik): array {
+        $sonuc = Veritabani::islem(function () use ($hedefId, $yoneticiId, $onayEposta, $otomatikSinir): array {
             $pdo = Veritabani::baglan();
-            $s = $pdo->prepare("SELECT id, eposta, ad, rol, durum, eposta_dogrulandi FROM kullanicilar WHERE rol = 'yonetici' OR id IN (?, ?) ORDER BY id FOR UPDATE");
+            $s = $pdo->prepare("SELECT id, eposta, ad, rol, durum, eposta_dogrulandi, olusturma FROM kullanicilar WHERE rol = 'yonetici' OR id IN (?, ?) ORDER BY id FOR UPDATE");
             $s->execute([$hedefId, $yoneticiId ?? $hedefId]);
             $satirlar = [];
             foreach ($s->fetchAll() as $r) {
@@ -50,6 +52,10 @@ class HesapSilme
             if ($hedef === null) {
                 throw new DogrulamaHatasi('Kullanıcı bulunamadı.', [], 404);
             }
+            if ($otomatikSinir !== null
+                && ($hedef['rol'] !== 'kullanici' || (int) $hedef['eposta_dogrulandi'] !== 0 || (string) $hedef['olusturma'] >= $otomatikSinir)) {
+                return ['atlandi' => true];
+            }
             if ($hedef['rol'] === 'yonetici' && $hedef['durum'] === 'aktif'
                 && count(array_filter($satirlar, fn($r) => $r['rol'] === 'yonetici' && $r['durum'] === 'aktif')) <= 1) {
                 throw new DogrulamaHatasi('Sistemdeki son aktif yönetici hesabı silinemez. Önce başka bir kullanıcıya yönetici yetkisi ver.', [], 409);
@@ -65,8 +71,8 @@ class HesapSilme
 
             // Denetim kaydı: yönetici silerse 'sil'; kullanıcı kendini silerse 'kendini_sil' (yonetici_id = kendisi; silinince FK onu NULL yapar,
             // kim olduğu ayrıntıdaki e-postada kalır). Kayıt kullanıcı satırından ÖNCE yazılır.
-            YonetimKaydi::yaz($yonetici ?? $hedef, $hedef, $otomatik ? 'otomatik_sil' : ($yonetici !== null ? 'sil' : 'kendini_sil'),
-                ['not_sayisi' => $notSayisi, 'yukleme_sayisi' => count($adlar)] + ($otomatik ? ['neden' => 'dogrulanmamis_hesap'] : []));
+            YonetimKaydi::yaz($yonetici ?? $hedef, $hedef, $otomatikSinir !== null ? 'otomatik_sil' : ($yonetici !== null ? 'sil' : 'kendini_sil'),
+                ['not_sayisi' => $notSayisi, 'yukleme_sayisi' => count($adlar)] + ($otomatikSinir !== null ? ['neden' => 'dogrulanmamis_hesap'] : []));
 
             $pdo->prepare('DELETE FROM asistan_sablonlari WHERE kullanici_id = ? AND kaynak_sablon_id IS NOT NULL')->execute([$hedefId]);
             $pdo->prepare('DELETE FROM asistan_sablonlari WHERE kullanici_id = ?')->execute([$hedefId]);
@@ -77,6 +83,9 @@ class HesapSilme
                 'depo_adlari' => $adlar,
             ];
         });
+        if (!empty($sonuc['atlandi'])) {
+            return $sonuc;
+        }
         Yukleme::dosyalariSil($sonuc['depo_adlari']);
         unset($sonuc['depo_adlari']);
         return $sonuc;

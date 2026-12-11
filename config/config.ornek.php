@@ -46,7 +46,7 @@ return [
     ],
     // Bot koruması (kayıt ve şifremi unuttum formları).
     'bot' => [
-        // Bütün site için saatte en çok başarılı kayıt (IP'den bağımsız). Aşılırsa kayıt formu 429 ile "daha sonra tekrar deneyin" der.
+        // Bütün site için saatte en çok başarılı kayıt (IP'den bağımsız). Aşılırsa kayıt formu 429 ile "daha sonra tekrar deneyin" der. 0 = sınırsız.
         'kayit_saatlik' => 30,
     ],
     // Google reCAPTCHA v2 ("Ben robot değilim" kutusu) yalnızca kayıt ve şifremi unuttum formlarında.

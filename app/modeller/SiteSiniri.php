@@ -17,10 +17,11 @@ class SiteSiniri
         'gun'  => 'zaman >= UTC_DATE()',
     ];
 
-    /** Bir kayıt kontenjanı ayırır; yer yoksa null. Kayıt başarısız olursa kayitBirak() ile geri verilir. */
+    /** Bir kayıt kontenjanı ayırır (id; sınırsızsa 0); yer yoksa null. Kayıt başarısız olursa kayitBirak() ile geri verilir. */
     public static function kayitAyir(): ?int
     {
-        return self::ayir('site_kayit', self::sinir('bot.kayit_saatlik', self::VARSAYILAN_KAYIT_SAATLIK), 'saat');
+        $sinir = self::sinir('bot.kayit_saatlik', self::VARSAYILAN_KAYIT_SAATLIK);
+        return $sinir <= 0 ? 0 : self::ayir('site_kayit', $sinir, 'saat'); // 0 ya da altı: sınırsız (satır eklenmez; kayitBirak(0) etkisiz)
     }
 
     public static function kayitBirak(int $id): void
@@ -28,11 +29,11 @@ class SiteSiniri
         Veritabani::baglan()->prepare('DELETE FROM hiz_kayitlari WHERE id = ?')->execute([$id]);
     }
 
-    /** Bugün (UTC) için bir giden e-posta hakkı ayırır; günlük sınır dolmuşsa false. Sınır 0 ise denetim kapalıdır. */
-    public static function postaAyir(): bool
+    /** Bugün (UTC) için bir giden e-posta hakkı ayırır: satır id'si; sınırsızsa (0) 0; günlük sınır dolmuşsa false. Geri vermek için kayitBirak(id). */
+    public static function postaAyir()
     {
         $sinir = self::sinir('posta.gunluk_sinir', self::VARSAYILAN_POSTA_GUNLUK);
-        return $sinir <= 0 || self::ayir('site_eposta', $sinir, 'gun') !== null;
+        return $sinir <= 0 ? 0 : (self::ayir('site_eposta', $sinir, 'gun') ?? false);
     }
 
     private static function sinir(string $anahtar, int $varsayilan): int

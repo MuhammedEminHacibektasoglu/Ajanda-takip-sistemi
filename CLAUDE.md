@@ -149,7 +149,7 @@ Masaüstü: sol menü 208px; 720px altında üst çubuk + soldan çekmece menü.
 | 10 | [x] Yönetim paneli (`beb8ed1`, `7955b37`) | Kullanıcı yönetimi | — |
 | 11 | [x] Denetim (11a `e2c4f06` `3849571`, 11b denetim, 11d `f2fcf79`, 11c `7db6a13` `75d61d6`) | `security-audit` ile güvenlik denetimi, `unslop` ile arayüz cilası, erişilebilirlik taraması, düzeltmeler | Doğrulanmış bulgu kalmaz |
 | 12 | [x] Yayın (`KURULUM.md` `668c447`, `ee36e82`; canlı 2026-12-12: SSH + sembolik bağ, §13) | Hosting kurulumu (FTP, DB içe aktarma, cron, SMTP, HTTPS), kurulum belgesi `KURULUM.md` | Canlı adreste uçtan uca çalışır |
-| 13 | [~] Bot koruması (`c6f247a`, düzeltme `1b2020a`; canlıda anahtar + deneme bekleniyor) | Bal kabı, süre, site geneli sınırlar, doğrulanmamış hesap temizliği, reCAPTCHA v2 (kayıt + unuttum), KVKK güncellemesi | Botlar kayıt/unuttum ile e-posta yağdıramaz; canlıda reCAPTCHA çalışır |
+| 13 | [x] Bot koruması (`c6f247a`, düzeltme `1b2020a`; canlıda reCAPTCHA çalışıyor 2026-12-12) | Bal kabı, süre, site geneli sınırlar, doğrulanmamış hesap temizliği, reCAPTCHA v2 (kayıt + unuttum), KVKK güncellemesi | Botlar kayıt/unuttum ile e-posta yağdıramaz; canlıda reCAPTCHA çalışır |
 
 ## 11. Ajan düzeni (yönetici bu sohbettir)
 - **Yönetici** (ana sohbet): planlar, iş böler, alt ajanların çıktısını inceler, kararları buraya yazar, kullanıcıya sorar.

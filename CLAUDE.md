@@ -189,5 +189,6 @@ Kalanlar:
 - `KURULUM.md` başında "Hostinger ile hızlı kurulum" (B1: kod `domains/<alan>/ajanda/`, `public_html/` = `public/` + `kok.php`); hPanel'de doğrulanacaklar orada işaretli (PHP eklentileri, DB sunucusu/sürümü, FTP kökü, cron PHP yolu, SSH).
 - **Depo:** `https://github.com/MuhammedEminHacibektasoglu/Ajanda-takip-sistemi` (yerelde `origin`; yalnızca `main` ve etiketler gönderilir). **Alan adı:** `hacibektasoglukouprojeleri.store`. Sitenin e-posta hesabı açıldı (adres yalnızca sunucudaki `config.php` → `posta`/`yasal`'da; depoya yazılmaz). Hostinger ilk kurulumda boş site seçilir; Git ile yayın için `public_html` boş olmalı.
 - Sunucu: **PHP 8.3**; SSH planda var ama henüz etkin değil. Veri sorumlusu adı: **Muhammet Emin Hacıbektaşoğlu** (sunucu `config.php` → `yasal.sorumlu_ad`).
-- Açık: DB sürümü (phpMyAdmin); SSH etkinleştirilirse B1 seçilebilir.
+- Sunucu veritabanı: **MariaDB 12.3.4** (2026-12-12) → §12b MySQL 5.7 riski bu hostingte yok. `README.md` depoda (tanıtım, teknolojiler, yerel çalıştırma).
+- Açık: SSH etkinleştirilirse B1 seçilebilir. Push yalnızca `git push origin main` + `--tags` (`--all`/`--mirror` yerel orca kayıtlarını gönderir, yasak).
 - Yerel geliştirme: `config/config.php` hazır (ortam gelistirme, posta `gunluk`, DB `ajanda`), şema + tohum kurulu. Tohum girişleri: `ornek@ornek.com`, `yonetici@ornek.com` (şifre `tohum-sifre-1`).

@@ -148,7 +148,7 @@ Masaüstü: sol menü 208px; 720px altında üst çubuk + soldan çekmece menü.
 | 9 | [x] Tanıtım (`fa18db9`) | Tanıtım sayfası, GitHub yıldız sayısı | — |
 | 10 | [x] Yönetim paneli (`beb8ed1`, `7955b37`) | Kullanıcı yönetimi | — |
 | 11 | [x] Denetim (11a `e2c4f06` `3849571`, 11b denetim, 11d `f2fcf79`, 11c `7db6a13` `75d61d6`) | `security-audit` ile güvenlik denetimi, `unslop` ile arayüz cilası, erişilebilirlik taraması, düzeltmeler | Doğrulanmış bulgu kalmaz |
-| 12 | [~] Yayın (belge hazır: `KURULUM.md` `668c447`; hosting bilgisi bekleniyor) | Hosting kurulumu (FTP, DB içe aktarma, cron, SMTP, HTTPS), kurulum belgesi `KURULUM.md` | Canlı adreste uçtan uca çalışır |
+| 12 | [~] Yayın (`KURULUM.md` `668c447`, Hostinger bölümü `ee36e82`; kullanıcı kurulumu bekleniyor) | Hosting kurulumu (FTP, DB içe aktarma, cron, SMTP, HTTPS), kurulum belgesi `KURULUM.md` | Canlı adreste uçtan uca çalışır |
 
 ## 11. Ajan düzeni (yönetici bu sohbettir)
 - **Yönetici** (ana sohbet): planlar, iş böler, alt ajanların çıktısını inceler, kararları buraya yazar, kullanıcıya sorar.
@@ -183,5 +183,6 @@ Kalanlar:
 - **Hosting: Hostinger** (paylaşımlı, hPanel). Belge kökü `public_html` sabit → kurulum senaryosu **B1** (kod `domains/<alan>/` altında `public_html`'in bir üstünde, `public_html` = `public/` içeriği + `kok.php`) tercih edilir; olmazsa B2. Veritabanı sürümü (MariaDB/MySQL) hPanel'de doğrulanmalı (§12b MySQL 5.7 riski). Cron hPanel → Gelişmiş → Cron Jobs. SMTP: Hostinger e-posta hesabı (`smtp.hostinger.com`, 465 SSL) önerilir. SSH plana bağlı; yoksa ilk yönetici phpMyAdmin SQL'iyle.
 - Renk değişikliği (`#605039`) ve kotalar (§12b) kullanıcı tarafından onaylandı.
 - **GitHub:** hesap `MuhammedEminHacibektasoglu` (id 134552928). Depo kullanıcı tarafından oluşturulacak (bu bilgisayarda `gh` yok); herkese açık olmalı. Commit kimliği gizlilik için `134552928+MuhammedEminHacibektasoglu@users.noreply.github.com` önerildi — kullanıcı onayı bekleniyor.
+- `KURULUM.md` başında "Hostinger ile hızlı kurulum" (B1: kod `domains/<alan>/ajanda/`, `public_html/` = `public/` + `kok.php`); hPanel'de doğrulanacaklar orada işaretli (PHP eklentileri, DB sunucusu/sürümü, FTP kökü, cron PHP yolu, SSH).
 - Açık: depo adı; Hostinger planı (SSH var mı), alan adı, e-posta hesabı; yasal metinler için veri sorumlusu adı ve iletişim e-postası.
 - Yerel geliştirme: `config/config.php` hazır (ortam gelistirme, posta `gunluk`, DB `ajanda`), şema + tohum kurulu. Tohum girişleri: `ornek@ornek.com`, `yonetici@ornek.com` (şifre `tohum-sifre-1`).

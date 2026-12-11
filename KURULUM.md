@@ -3,7 +3,150 @@
 Bu belge, Günlük Ajanda Takip Sistemi'nin ücretli paylaşımlı bir hostinge (cPanel / Plesk benzeri) FTP ile yüklenmesini adım adım anlatır.
 Uygulama saf PHP'dir; derleme adımı, Composer ya da Node gerekmez. Komut satırı (SSH) erişimi **gerekmez**, ama varsa işi kolaylaştırır.
 
-İçindekiler: 1 Gereksinimler · 2 Dosyaları yükleme · 3 Veritabanı · 4 `config/config.php` · 5 İlk yönetici · 6 Cron · 7 HTTPS · 8 Yayın sonrası kontrol listesi · 9 Sorun giderme · 10 Yedekleme
+**Hostinger kullanıyorsanız doğrudan [Hostinger ile hızlı kurulum](#hostinger-ile-hızlı-kurulum) bölümüne geçin.**
+
+İçindekiler: Hostinger hızlı kurulum · 1 Gereksinimler · 2 Dosyaları yükleme · 3 Veritabanı · 4 `config/config.php` · 5 İlk yönetici · 6 Cron · 7 HTTPS · 8 Yayın sonrası kontrol listesi · 9 Sorun giderme · 10 Yedekleme
+
+---
+
+## Hostinger ile hızlı kurulum
+
+Bu bölüm **Hostinger paylaşımlı hosting (hPanel)** için baştan sona yoldur. Ayrıntı ve "neden" için aşağıdaki genel bölümlere (1-10) bağlantı verilir. Menü adları Hostinger'ın yardım makalelerine göre yazıldı; arayüz zamanla değişebilir, bulamazsanız hPanel'deki arama kutusunu kullanın.
+
+> **Doğrulanmamış bilgi işareti:** "(hPanel'de kontrol edin)" yazan yerler Hostinger belgelerinden kesin olarak doğrulanamadı; yazılan menüde kendi hesabınızdan teyit edin.
+
+Resmî kaynaklar: [PHP parametreleri](https://www.hostinger.com/support/4622479-how-to-change-values-of-php-parameters/) · [veritabanı oluşturma](https://www.hostinger.com/support/1583542-how-to-create-a-new-mysql-database/) · [phpMyAdmin ile içe aktarma](https://www.hostinger.com/support/1884149-how-to-import-a-database-with-phpmyadmin/) · [Cron Jobs](https://www.hostinger.com/support/1583465-how-to-set-up-a-cron-job-at-hostinger/) · [Cron, özel karakterler](https://www.hostinger.com/support/5646919-how-to-set-up-a-cron-job-with-special-characters-at-hostinger/) · [SMTP ayarları](https://www.hostinger.com/support/1575756-how-to-get-email-account-configuration-details-for-hostinger-email/) · [SSH](https://www.hostinger.com/support/1583245-how-to-connect-to-a-hosting-plan-via-ssh-in-hostinger/) · [kök dizin yolu](https://www.hostinger.com/support/1583494-what-is-the-path-to-your-website-s-root-home-directory-and-how-to-change-it-in-hostinger/) · [SSL](https://docs.hostinger.com/websites/ssl).
+
+### H1. Hazırlık: hPanel'e giriş ve alan adı
+
+1. hPanel → **Websites** (Web Siteleri) → alan adınızın yanındaki **Manage site / Dashboard**. Aşağıdaki "sol menü" hep bu panodaki kenar çubuğudur.
+2. Alan adınızın Hostinger'a yönlendirildiğinden (DNS) emin olun; SSL ve e-posta bunun bitmesini bekler (24-48 saate kadar sürebilir).
+3. Yerel bilgisayarda depoyu hazırlayın ve **yüklenmeyecekler** listesine uyun (bölüm [2](#2-dosyaları-yükleme)): `.git/`, yerel `config/config.php`, `depo/` içindeki dosyalar, `CLAUDE.md`.
+
+### H2. PHP sürümü ve PHP seçenekleri
+
+1. Sol menü → **PHP Configuration** (menüde yoksa arama kutusuna "PHP" yazın). **PHP sürümünü 8.1 ya da üstüne** (örn. 8.2 / 8.3) ayarlayın. Sürüm seçici bu sayfadadır; tam yeri ve yönetilen sürüm listesi için (hPanel'de kontrol edin).
+2. Aynı sayfada **PHP Extensions** (varsa) sekmesinde şunlar **açık** olmalı: `pdo_mysql`, `mbstring`, `fileinfo`, `openssl`, `json`, `ctype` (çoğu varsayılan açıktır; listede olmayanı açın). `curl` isteğe bağlıdır. Hostinger'da hangilerinin varsayılan açık olduğunu belge doğrulamıyor (hPanel'de kontrol edin).
+3. **PHP Options** sekmesi:
+
+   | Seçenek | Değer |
+   |---|---|
+   | `memory_limit` | **128M ya da üstü** (plan üst sınırından fazlası yazılırsa Hostinger sınırı düşürür) |
+   | `upload_max_filesize` | **8M** (en az 5M) |
+   | `post_max_size` | **10M** (en az 6M; `upload_max_filesize`'dan büyük olmalı) |
+   | `max_execution_time` | varsayılan kalabilir |
+
+   Değerler plan sınırından yüksek girilirse otomatik düşürülür; kaydettikten sonra "PHP Info" ile gerçek değeri görebilirsiniz.
+4. `.htaccess` içine `php_value` **yazmayın** (bölüm [1](#1-gereksinimler)'deki uyarı). Hostinger sayfaları `.htaccess` ile değeri değiştirmeyi önerse de bu uygulama için panel yolu daha güvenlidir.
+
+### H3. Dosyaları yükleme (senaryo B1; olmazsa B2)
+
+Hostinger'da belge kökü her alan adı için `public_html`'dir ve alan adı klasörünün içindedir: `/home/uXXXXXXXXX/domains/ALANADI.COM/public_html` (`uXXXXXXXXX` hesap kullanıcınızdır). Yardım makalesi bazı hesaplarda `/home/uXXXXXXXXX/public_html` biçimini de gösterir; **kesin yolunuz** için sol menü → **FTP Accounts** sayfasında kök klasör yolu yazar. Bu yolun bir üst klasörüne (`domains/ALANADI.COM/`) **Dosya Yöneticisi**'nde erişilir; FTP'de de erişilip erişilmediği (FTP hesabının kök klasörü) belgelenmemiş (hPanel'de kontrol edin: FTP Accounts'ta kök klasörü `domains/ALANADI.COM` yapabiliyorsanız yapın).
+
+Hedef düzen **(B1, önerilen)**:
+
+```
+/home/uXXXXXXXXX/domains/ALANADI.COM/ajanda/        ← app/ config/ cron/ depo/ lib/ veritabani/  (public/ HARİÇ) — web'den erişilemez
+/home/uXXXXXXXXX/domains/ALANADI.COM/public_html/   ← public/ içindekiler (index.php, .htaccess, assets/) + kok.php
+```
+
+**Yöntem 1: Dosya Yöneticisi (en kolayı, boş dizinler dahil):**
+
+1. Yerelde depoyu, yukarıdaki "yüklenmeyecekler" hariç **iki ayrı ZIP** yapın: `ajanda.zip` (`app config cron depo lib veritabani`; `config/` içinde yalnızca `config.ornek.php`, `depo/` içinde dizinler ve `.htaccess` dosyaları) ve `genel.zip` (`public/` dizininin **içindekiler**, gizli `.htaccess` dahil).
+2. Sol menü → **File Manager**; açılan yer `domains/ALANADI.COM` klasörüdür. Burada **New Folder** ile `ajanda` oluşturun, içine girip `ajanda.zip`'i **Upload** edin ve sağ tık → **Extract** ile açın; ZIP'i silin.
+3. `public_html` içine girin; varsayılan `default.php`/`index.html` gibi Hostinger karşılama dosyalarını silin; `genel.zip`'i yükleyip açın; ZIP'i silin. **Gizli dosyaları göster** (File Manager ayarlarında "Show hidden files" benzeri seçenek; hPanel'de kontrol edin) ve `public_html/.htaccess`'in geldiğini doğrulayın.
+4. `depo/` altında `gunluk`, `oturumlar`, `yuklemeler`, `onbellek` dizinlerinin var olduğunu doğrulayın (yoksa elle oluşturun).
+5. `public_html` içinde **New File** → `kok.php`; içeriği (kendi kullanıcı numaranız ve alan adınızla):
+
+   ```php
+   <?php return '/home/uXXXXXXXXX/domains/ALANADI.COM/ajanda';
+   ```
+
+   (Not: kodu doğrudan `domains/ALANADI.COM/` altına `app/`, `config/` vb. olarak koyarsanız `public/index.php` onları `public_html`'in bir üstünde kendiliğinden bulur ve `kok.php` gerekmez. Ayrı bir `ajanda` klasörü karışıklığı önlemek için önerilir.)
+
+**Yöntem 2: FTP (FileZilla):** hPanel → **FTP Accounts** sayfasından sunucu, kullanıcı, port (21) ve şifreyi alın (şifre belirleyebilirsiniz). FileZilla'da bağlanıp yukarıdaki hedef düzene göre yükleyin: `public/` içindekileri `public_html/`'e, geri kalanını `ajanda/` klasörüne. FileZilla'da menü **Sunucu → Gizli dosyaları göster** ile `.htaccess`'i görün. FTP girişi `public_html`'den yukarı çıkamıyorsa (kök kilitli) FTP ile yalnızca `public_html`'e yazabilirsiniz: o zaman `ajanda/` klasörünü Dosya Yöneticisi ile (Yöntem 1) yükleyin ya da B2'ye geçin.
+
+**B2 (B1 olmuyorsa):** tüm depoyu (yüklenmeyecekler hariç) `public_html/` içine yükleyin; kök `.htaccess` korumayı sağlar (bölüm [2, Senaryo B2](#senaryo-b2-yalnızca-public_html-kullanılabiliyor-üstüne-çıkılamıyor)). `kok.php` gerekmez; cron yolu `/home/uXXXXXXXXX/domains/ALANADI.COM/public_html/cron/bildirimler.php` olur. Yayından sonra `/config/config.php`'nin 403/404 verdiğini mutlaka doğrulayın.
+
+Dizin izinleri: bölüm [2, Dizin izinleri](#dizin-izinleri) (Hostinger'da varsayılan 755/644 yeterlidir; `777` vermeyin).
+
+### H4. Veritabanı
+
+1. Sol menü → **Databases → Management** (ya da **MySQL Databases**) → **Add database** → **Create a new database** → **Continue**. Veritabanı adı, kullanıcı adı ve şifre girin (şifre en az 8 karakter; rakam, büyük ve küçük harf içermeli; **Generate password** kullanabilirsiniz). **Create**.
+2. Hostinger ad ve kullanıcı adının başına hesabınıza özel bir önek ekler (`u123456789_` biçiminde; silinemez). Örn. `ajanda` yazarsanız **tam ad** `u123456789_ajanda` olur. Bu tam adı, kullanıcı adını ve şifreyi not edin: `config.php`'ye bunlar yazılır. Her veritabanı yalnızca bir kullanıcı alır.
+3. Aynı sayfada veritabanının yanındaki **Enter phpMyAdmin**. Soldan **yeni (boş) veritabanını** seçin → **Import** → `veritabani/sema.sql` → **Go** → ardından aynı yolla `veritabani/ornek-veri.sql`. Dosyalarda `CREATE/DROP DATABASE` komutu yoktur (Hostinger bunları kabul etmez); sorun beklenmez. **Yeni kurulumda `gocler/` çalıştırılmaz** (bölüm [3](#3-veritabanı)).
+4. **Sürümü görme:** phpMyAdmin ana sayfasında sağda "Database server → Server version" ya da SQL sekmesinde `SELECT VERSION();`. `MariaDB 10.4+` ya da `MySQL 8.x` ise sorun yok.
+5. **MySQL 5.7 çıkarsa (ya da içe aktarma "foreign key" / "generated column" hatası verirse):** `eklenti_turleri` tablosundaki dizinli sanal sütun + CASCADE kombinasyonu 5.7'de çalışmayabilir (bölüm [9, Veritabanı sürümü](#9-sorun-giderme)). Hosting planında veritabanı sürümü seçimi olup olmadığı belgelenmemiştir (hPanel'de **Databases** sayfasında ve Hostinger canlı destek sohbetinde sorun). Sürüm değişmiyorsa hata metnini kaydedip geliştiriciye iletin; çözüm uygulama düzeyinde benzersizlik denetimine geçmektir (şemada kod değişikliği gerekir) ve kurulum o zamana kadar durur. Sessizce eksik içe aktarma ile yayına çıkmayın.
+6. **Veritabanı sunucusu (host):** çoğu Hostinger paylaşımlı planında `localhost`'tur; panel farklı bir değer gösteriyorsa onu yazın (hPanel'de kontrol edin: veritabanının bağlantı ayrıntıları / "Remote MySQL" bölümü).
+
+### H5. `config/config.php`
+
+Dosya Yöneticisi'nde `ajanda/config/config.ornek.php` dosyasını sağ tık → **Copy** ile aynı klasöre `config.php` adıyla kopyalayıp **Edit** ile açın. Hostinger için değerler (alan adı ve şifreleri kendinizinkilerle değiştirin; sırları kimseyle paylaşmayın):
+
+```php
+'uygulama'   => ['ad' => 'Günlük Ajanda', 'url' => 'https://ALANADI.COM', 'ortam' => 'uretim',
+                 'zorla_https' => false /* SSL (H6) çalışınca true */, 'anahtar' => '…40+ rastgele karakter…',
+                 'github' => 'https://github.com/KULLANICI/DEPO'],
+'veritabani' => ['sunucu' => 'localhost', 'port' => 3306,
+                 'ad' => 'u123456789_ajanda', 'kullanici' => 'u123456789_ajanda', 'sifre' => '…'],
+'posta'      => ['surucu' => 'smtp', 'gonderen_eposta' => 'ajanda@ALANADI.COM', 'gonderen_ad' => 'Günlük Ajanda',
+                 'smtp_sunucu' => 'smtp.hostinger.com', 'smtp_port' => 465,
+                 'smtp_kullanici' => 'ajanda@ALANADI.COM', 'smtp_sifre' => '…', 'smtp_guvenlik' => 'ssl'],
+'yasal'      => ['sorumlu_ad' => 'Ad Soyad', 'iletisim_eposta' => 'iletisim@ALANADI.COM', 'guncelleme' => '…'],
+'guvenilir_vekiller' => [],
+```
+
+- **E-posta hesabı:** sol menü/hPanel → **Emails → Email Accounts** → alan adınız için `ajanda@ALANADI.COM` hesabı oluşturun (hPanel e-posta planınıza bağlı olabilir; hPanel'de kontrol edin). `gonderen_eposta` ve `smtp_kullanici` bu **tam adres**, `smtp_sifre` o hesabın şifresidir.
+- **SMTP:** Hostinger belgesine göre giden sunucu `smtp.hostinger.com`; önerilen **SSL, port 465** (`smtp_port` 465 + `smtp_guvenlik` `ssl`). Sorun olursa **TLS/STARTTLS, port 587** (`587` + `tls`). Port 25 kapalıdır, kullanmayın. Kendi hesabınıza özel değerler: hPanel → **Emails → Email Accounts → Configuration/Connect apps** (hPanel'de kontrol edin).
+- **`guvenilir_vekiller`:** doğrudan Hostinger'da `[]` bırakın. Alan adını Cloudflare vb. üzerinden geçirirseniz bölüm [9](#9-sorun-giderme)'a bakın.
+- **`zorla_https`:** önce `false`; H6 bitince `true`.
+- Dosyanın izni `640`/`600` olmalı (Dosya Yöneticisi → sağ tık → **Permissions**). Düzenleme sonrası dosyanın `];` ile bittiğini kontrol edin. Tüm anahtarların açıklaması: bölüm [4](#4-configconfigphp-oluşturma).
+
+### H6. SSL (HTTPS)
+
+1. Sol menü → **Security → SSL** → **Install SSL** (ücretsiz SSL). Alan adı Hostinger'a yönlenmemişse kurulum başarısız olur; DNS yayılımını bekleyip yeniden deneyin. Buton yoksa sertifika zaten kurulu olabilir.
+2. Aynı sayfada **Force HTTPS** anahtarı varsa açın (Hostinger kurulumdan sonra varsayılan olarak açabilir; kendi hesabınızda kontrol edin).
+3. `https://ALANADI.COM` açılır ve kilit geçerliyse `config.php`'de `'zorla_https' => true` yapın (bölüm [7](#7-https)). Sertifika yokken `true` yapmayın.
+
+### H7. Cron Jobs (15 dakikada bir)
+
+Sol menü → **Advanced → Cron Jobs** (ya da **Cron Jobs**) → **Create a New Cron Job**.
+
+- **Hostinger cron saati UTC+0'dır.** Bu uygulama için önemsizdir (veritabanı zaten UTC; her 15 dakikada bir çalışır).
+- **Önerilen (Custom):** Tür **Custom**, komut:
+
+  ```
+  /usr/bin/php -d memory_limit=256M /home/uXXXXXXXXX/domains/ALANADI.COM/ajanda/cron/bildirimler.php
+  ```
+
+  Zamanlama: özel ayarla **her 15 dakika** (`*/15 * * * *` karşılığı; "Common options"'ta 15 dakika yoksa elle girin).
+- **Basit seçenek (PHP türü):** Tür **PHP**; alan `/usr/bin/php /home/uXXXXXXXXX/` ile önceden dolu gelir, siz yalnızca kalanını yazın: `domains/ALANADI.COM/ajanda/cron/bildirimler.php`. Bu türde `-d memory_limit=…` verilemez; H2'deki `memory_limit` ayarı yeterli olmalıdır (cron'un PHP'si web'dekiyle aynı ayarı kullanır mı, belgelenmemiş: hPanel'de kontrol edin).
+- **Yönlendirme (`>/dev/null 2>&1`) gerekmez;** betik varsayılan olarak sessizdir. Hostinger özel karakterli komutları panelde kabul etmez; gerekirse `.sh` dosyası yöntemi için [Hostinger makalesi](https://www.hostinger.com/support/5646919-how-to-set-up-a-cron-job-with-special-characters-at-hostinger/).
+- Kayıtlı cron düzenlenemez; hatalıysa yenisini oluşturup eskisini silin.
+- **PHP sürümü kontrolü:** cron'un `/usr/bin/php`'si web'dekinden farklı sürüm olabilir. Bir kez **Custom** `/usr/bin/php -v` işi oluşturun, **Run now** + **View Output** ile sürümün 8.1+ olduğunu görün, sonra silin. 8.1 altındaysa Hostinger PHP sürümüne özel yol sunuyor mu, hPanel'de kontrol edin; yoksa destekten isteyin.
+- **Doğrulama:** **Run now** → **View Output** (çıktı boş olabilir, normaldir), sonra `ajanda/depo/gunluk/cron.log` dosyasında çalıştırma satırı görünmeli. Ayrıntı: [`cron/BENIOKU.md`](cron/BENIOKU.md) ve bölüm [6](#6-cron-hatırlatıcılar-e-posta-özeti-periyodik-sorular-temizlik).
+
+### H8. İlk yönetici
+
+1. Sitede **Hesap aç** ile kayıt olun, e-postadaki bağlantıyla doğrulayın (e-posta gelmiyorsa bölüm [9, E-posta gelmiyor](#9-sorun-giderme)).
+2. **SSH varsa** (Hostinger'da "Premium Web ve üstü" planlarda; Single planlarda yok; planınızda var mı hPanel'de kontrol edin: Dashboard → **Advanced → SSH Access** → **Enable**; bağlantı komutu, kullanıcı ve port o sayfada yazar, port genellikle 65002):
+
+   ```
+   cd /home/uXXXXXXXXX/domains/ALANADI.COM/ajanda
+   php veritabani/yonetici-yap.php eposta@ornek.com
+   ```
+3. **SSH yoksa:** phpMyAdmin → veritabanınız → **SQL** sekmesi:
+
+   ```sql
+   UPDATE kullanicilar SET rol = 'yonetici', durum = 'aktif' WHERE eposta = 'eposta@ornek.com';
+   ```
+
+   "1 satır etkilendi" demeli (adres küçük harfle saklanır). Ayrıntı: bölüm 5 (İlk yönetici).
+4. Çıkış yapıp yeniden girin; sol menüde **Yönetim** görünür.
+
+### H9. Yayın sonrası
+
+[Bölüm 8'deki kontrol listesini](#8-yayın-sonrası-kontrol-listesi) eksiksiz uygulayın; özellikle `/config/config.php`, `/depo/gunluk/…`, `/veritabani/sema.sql`, `/app/…`, `/.git/HEAD` adreslerinin 403/404 verdiğini, gerçek e-posta gönderimini ve `cron.log`'u kontrol edin. Sorunlarda bölüm [9](#9-sorun-giderme) (günlükler `ajanda/depo/gunluk/` altındadır).
 
 ---
 

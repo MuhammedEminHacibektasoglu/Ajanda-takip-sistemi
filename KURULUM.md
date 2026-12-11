@@ -18,7 +18,7 @@ Bu bölüm **Hostinger paylaşımlı hosting (hPanel)** için baştan sona yoldu
 > cd ~/domains/ALANADI.COM
 > git clone https://github.com/MuhammedEminHacibektasoglu/Ajanda-takip-sistemi.git ajanda
 > mkdir -m 750 ajanda-ozel
-> rm -rf public_html && ln -s ajanda/public public_html   # public_html boş olmalı; önce içine bakın
+> rmdir public_html; ln -s ajanda/public public_html   # rmdir yalnızca boş klasörü siler; doluysa önce içini boşaltın
 > ```
 > `ajanda-ozel/config.php`'yi `config.ornek.php`'den oluşturun (`depo_yolu => __DIR__ . '/depo'`, `chmod 600`); veritabanını hPanel'de açın ve adları **hPanel'in gösterdiği gibi** (büyük-küçük harf dahil) yazın; tabloları `mysql -u KULLANICI -p VERITABANI < ajanda/veritabani/sema.sql` ve aynı yolla `ornek-veri.sql` ile kurun. Cron komutu: `/usr/bin/php /home/uXXXXXXXXX/domains/ALANADI.COM/ajanda/cron/bildirimler.php` (15 dk). İlk yönetici: kayıt olup `php ajanda/veritabani/yonetici-yap.php EPOSTA`. **Güncelleme:** `cd ~/domains/ALANADI.COM/ajanda && git pull`. Aşağıdaki H1-H9 adımları SSH olmayan durum içindir.
 

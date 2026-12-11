@@ -92,6 +92,6 @@ $adimlar = [
     <div class="t-kap t-son__ic">
         <h2 id="t-son-baslik" class="t-bolum__baslik">Notlarını toplamaya başla</h2>
         <a class="dugme dugme--birincil t-dugme-buyuk" href="/kayit">Hesap aç</a>
-        <p class="soluk">Verilerin yalnızca senin. <a href="/kvkk">KVKK aydınlatma metni</a></p>
+        <p class="soluk">Notların yalnızca sana görünür; yine de hassas bilgi girme. <a href="/kvkk">KVKK aydınlatma metni</a></p>
     </div>
 </section>

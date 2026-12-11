@@ -38,7 +38,7 @@
             <a href="/kvkk">KVKK</a>
             <?php if ($depo): ?><a href="<?= e($depo['adres']) ?>" rel="noopener">GitHub</a><?php endif; ?>
         </nav>
-        <p class="soluk">Bir üniversite ders projesidir. © <?= e(date('Y')) ?></p>
+        <p class="soluk">Bir üniversite ders projesidir; gerçek bir hizmet değildir, veri güvenliği garanti edilmez. © <?= e(date('Y')) ?></p>
     </div>
 </footer>
 </body>

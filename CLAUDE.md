@@ -148,7 +148,7 @@ Masaüstü: sol menü 208px; 720px altında üst çubuk + soldan çekmece menü.
 | 9 | [x] Tanıtım (`fa18db9`) | Tanıtım sayfası, GitHub yıldız sayısı | — |
 | 10 | [x] Yönetim paneli (`beb8ed1`, `7955b37`) | Kullanıcı yönetimi | — |
 | 11 | [x] Denetim (11a `e2c4f06` `3849571`, 11b denetim, 11d `f2fcf79`, 11c `7db6a13` `75d61d6`) | `security-audit` ile güvenlik denetimi, `unslop` ile arayüz cilası, erişilebilirlik taraması, düzeltmeler | Doğrulanmış bulgu kalmaz |
-| 12 | [~] Yayın (`KURULUM.md` `668c447`, Hostinger bölümü `ee36e82`; kullanıcı kurulumu bekleniyor) | Hosting kurulumu (FTP, DB içe aktarma, cron, SMTP, HTTPS), kurulum belgesi `KURULUM.md` | Canlı adreste uçtan uca çalışır |
+| 12 | [x] Yayın (`KURULUM.md` `668c447`, `ee36e82`; canlı 2026-12-12: SSH + sembolik bağ, §13) | Hosting kurulumu (FTP, DB içe aktarma, cron, SMTP, HTTPS), kurulum belgesi `KURULUM.md` | Canlı adreste uçtan uca çalışır |
 
 ## 11. Ajan düzeni (yönetici bu sohbettir)
 - **Yönetici** (ana sohbet): planlar, iş böler, alt ajanların çıktısını inceler, kararları buraya yazar, kullanıcıya sorar.
@@ -190,5 +190,7 @@ Kalanlar:
 - **Depo:** `https://github.com/MuhammedEminHacibektasoglu/Ajanda-takip-sistemi` (yerelde `origin`; yalnızca `main` ve etiketler gönderilir). **Alan adı:** `hacibektasoglukouprojeleri.store`. Sitenin e-posta hesabı açıldı (adres yalnızca sunucudaki `config.php` → `posta`/`yasal`'da; depoya yazılmaz). Hostinger ilk kurulumda boş site seçilir; Git ile yayın için `public_html` boş olmalı.
 - Sunucu: **PHP 8.3**; SSH planda var ama henüz etkin değil. Veri sorumlusu adı: **Muhammet Emin Hacıbektaşoğlu** (sunucu `config.php` → `yasal.sorumlu_ad`).
 - Sunucu veritabanı: **MariaDB 12.3.4** (2026-12-12) → §12b MySQL 5.7 riski bu hostingte yok. `README.md` depoda (tanıtım, teknolojiler, yerel çalıştırma).
-- Açık: SSH etkinleştirilirse B1 seçilebilir. Push yalnızca `git push origin main` + `--tags` (`--all`/`--mirror` yerel orca kayıtlarını gönderir, yasak).
+- **Canlı kurulum (2026-12-12, çalışıyor):** SSH ile `~/domains/hacibektasoglukouprojeleri.store/` altında `ajanda/` (git clone, `main`), `ajanda-ozel/` (`config.php` 600 + `depo/`), `public_html -> ajanda/public` (sembolik bağ; hPanel Git kullanılmıyor). DB adı/kullanıcısı hPanel'de verilen adlar (büyük-küçük harf duyarlı). HTTPS + `zorla_https=true`, SMTP `smtp.hostinger.com:465 ssl` (doğrulama e-postası geldi), yönetici `yonetici-yap.php` ile, cron hPanel'de 15 dk. Dışarıdan sızıntı kontrolü: config/.git/app/veritabani/cron/lib → 403/404.
+- **Güncelleme yolu:** yerelde commit → kullanıcı `git push origin main` → SSH'de `cd ~/domains/<alan>/ajanda && git pull` (sembolik bağ sayesinde kopyalama yok). Şema değişikliği varsa göç `mysql … < ajanda/veritabani/gocler/NNN-….sql`. Canlı DB'ye tohum/örnek kullanıcı **kurulmaz**.
+- Push yalnızca `git push origin main` + `--tags` (`--all`/`--mirror` yerel orca kayıtlarını gönderir, yasak).
 - Yerel geliştirme: `config/config.php` hazır (ortam gelistirme, posta `gunluk`, DB `ajanda`), şema + tohum kurulu. Tohum girişleri: `ornek@ornek.com`, `yonetici@ornek.com` (şifre `tohum-sifre-1`).

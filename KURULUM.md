@@ -13,6 +13,15 @@ Uygulama saf PHP'dir; derleme adımı, Composer ya da Node gerekmez. Komut satı
 
 Bu bölüm **Hostinger paylaşımlı hosting (hPanel)** için baştan sona yoldur. Ayrıntı ve "neden" için aşağıdaki genel bölümlere (1-10) bağlantı verilir. Menü adları Hostinger'ın yardım makalelerine göre yazıldı; arayüz zamanla değişebilir, bulamazsanız hPanel'deki arama kutusunu kullanın.
 
+> **Sınanmış yol (canlı sitede kullanılan, SSH gerekir):** hPanel → Gelişmiş → SSH Erişimi'ni etkinleştirin, `ssh -p 65002 uXXXXXXXXX@SUNUCU_IP` ile bağlanın, sonra:
+> ```
+> cd ~/domains/ALANADI.COM
+> git clone https://github.com/MuhammedEminHacibektasoglu/Ajanda-takip-sistemi.git ajanda
+> mkdir -m 750 ajanda-ozel
+> rm -rf public_html && ln -s ajanda/public public_html   # public_html boş olmalı; önce içine bakın
+> ```
+> `ajanda-ozel/config.php`'yi `config.ornek.php`'den oluşturun (`depo_yolu => __DIR__ . '/depo'`, `chmod 600`); veritabanını hPanel'de açın ve adları **hPanel'in gösterdiği gibi** (büyük-küçük harf dahil) yazın; tabloları `mysql -u KULLANICI -p VERITABANI < ajanda/veritabani/sema.sql` ve aynı yolla `ornek-veri.sql` ile kurun. Cron komutu: `/usr/bin/php /home/uXXXXXXXXX/domains/ALANADI.COM/ajanda/cron/bildirimler.php` (15 dk). İlk yönetici: kayıt olup `php ajanda/veritabani/yonetici-yap.php EPOSTA`. **Güncelleme:** `cd ~/domains/ALANADI.COM/ajanda && git pull`. Aşağıdaki H1-H9 adımları SSH olmayan durum içindir.
+
 > **Doğrulanmamış bilgi işareti:** "(hPanel'de kontrol edin)" yazan yerler Hostinger belgelerinden kesin olarak doğrulanamadı; yazılan menüde kendi hesabınızdan teyit edin.
 
 Resmî kaynaklar: [Git (hPanel)](https://docs.hostinger.com/websites/git) · [PHP parametreleri](https://www.hostinger.com/support/4622479-how-to-change-values-of-php-parameters/) · [veritabanı oluşturma](https://www.hostinger.com/support/1583542-how-to-create-a-new-mysql-database/) · [phpMyAdmin ile içe aktarma](https://www.hostinger.com/support/1884149-how-to-import-a-database-with-phpmyadmin/) · [Cron Jobs](https://www.hostinger.com/support/1583465-how-to-set-up-a-cron-job-at-hostinger/) · [Cron, özel karakterler](https://www.hostinger.com/support/5646919-how-to-set-up-a-cron-job-with-special-characters-at-hostinger/) · [SMTP ayarları](https://www.hostinger.com/support/1575756-how-to-get-email-account-configuration-details-for-hostinger-email/) · [SSH](https://www.hostinger.com/support/1583245-how-to-connect-to-a-hosting-plan-via-ssh-in-hostinger/) · [kök dizin yolu](https://www.hostinger.com/support/1583494-what-is-the-path-to-your-website-s-root-home-directory-and-how-to-change-it-in-hostinger/) · [SSL](https://docs.hostinger.com/websites/ssl).

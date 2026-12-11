@@ -41,6 +41,23 @@ return [
         // Bağlantı güvenliği. 'tls' (varsayılan): STARTTLS, 587 · 'ssl': örtük TLS, 465 · '': şifresiz, YALNIZCA yerel sınama için
         // (şifre ve e-posta içeriği düz metin gider). Anahtar hiç yazılmazsa kapı numarasından seçilir: 465 → ssl, diğerleri → tls.
         'smtp_guvenlik' => 'tls',
+        // Siteden bir UTC gününde gönderilebilecek en çok e-posta (doğrulama, sıfırlama, özet… hepsi sayılır). Dolunca e-posta gönderilmez, günlüğe yazılır. 0 = sınırsız.
+        'gunluk_sinir' => 300,
+    ],
+    // Bot koruması (kayıt ve şifremi unuttum formları).
+    'bot' => [
+        // Bütün site için saatte en çok başarılı kayıt (IP'den bağımsız). Aşılırsa kayıt formu 429 ile "daha sonra tekrar deneyin" der.
+        'kayit_saatlik' => 30,
+    ],
+    // Google reCAPTCHA v2 ("Ben robot değilim" kutusu) yalnızca kayıt ve şifremi unuttum formlarında.
+    // İki anahtardan biri boşsa reCAPTCHA tamamen KAPALIDIR (betik, kutu, denetim ve CSP değişikliği yok).
+    // Anahtar almak: https://www.google.com/recaptcha/admin → "+" → tür: "Challenge (v2)" → "I'm not a robot" onay kutusu →
+    // alan adını (ör. alanadiniz.com) ekleyin → "site anahtarı" ve "gizli anahtar" burada. Gizli anahtar sırdır; yalnızca sunucudaki config'e yazın.
+    // Yerelde denemek için Google'ın herkese açık sınama anahtarları (her doğrulama geçer, kutuda uyarı yazısı çıkar):
+    //   site_anahtari: 6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI   gizli_anahtar: 6LeIxAcTAAAAAGG-vFI1TnRWxMZNFuojJ4WifJWe
+    'recaptcha' => [
+        'site_anahtari' => '',
+        'gizli_anahtar' => '',
     ],
     // IP başına hız sınırı: eylem => [en çok deneme, pencere (saniye)]. Bu anahtar hiç yazılmazsa aşağıdaki varsayılanlar geçerlidir.
     'hiz_siniri' => [
@@ -75,6 +92,6 @@ return [
     'yasal' => [
         'sorumlu_ad'       => 'Ad Soyad (öğrenci)',
         'iletisim_eposta'  => 'iletisim@alanadi.com',
-        'guncelleme'       => '11 Aralık 2026',
+        'guncelleme'       => '12 Aralık 2026',
     ],
 ];

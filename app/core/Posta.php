@@ -13,6 +13,11 @@ class Posta
     {
         $surucu = Yapilandirma::al('posta.surucu', 'smtp');
         try {
+            // Site geneli günlük sınır (UTC günü): doğrulama, sıfırlama, özet, her şey bu tek yoldan geçer
+            if (!self::gunlukHakAyir()) {
+                Gunluk::yaz('hata', 'E-posta gönderilmedi: günlük site sınırına (posta.gunluk_sinir) ulaşıldı. Alıcı: ' . $alici);
+                return false;
+            }
             if ($surucu === 'smtp') {
                 return self::smtpIleGonder($alici, $konu, $metin, $html);
             }
@@ -24,6 +29,17 @@ class Posta
         } catch (Throwable $hata) {
             Gunluk::yaz('hata', 'E-posta gönderilemedi (' . $alici . '): ' . $hata->getMessage());
             return false;
+        }
+    }
+
+    /** Sayaç hatası e-postayı engellemez (yalnızca günlüğe yazılır); sınır doluysa false. */
+    private static function gunlukHakAyir(): bool
+    {
+        try {
+            return SiteSiniri::postaAyir();
+        } catch (Throwable $hata) {
+            Gunluk::yaz('hata', 'E-posta sayacı çalışmadı: ' . $hata->getMessage());
+            return true;
         }
     }
 

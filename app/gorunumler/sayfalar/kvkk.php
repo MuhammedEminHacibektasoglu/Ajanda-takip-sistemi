@@ -45,6 +45,7 @@
 
     <h2>6. Aktarım</h2>
     <p>Verileriniz satılmaz ve reklam amacıyla paylaşılmaz. Hizmetin çalışması için; barındırma (hosting) hizmeti sağlayıcısına ve e-posta gönderim (SMTP) hizmeti sağlayıcısına, bu hizmetlerin gerektirdiği ölçüde aktarılabilir. Bu sağlayıcıların sunucuları yurt dışında olabilir; bu durumda aktarım KVKK m.9 hükümlerine uygun yapılır. Yetkili kamu kurumlarının yasal talepleri saklıdır.</p>
+    <p>Kayıt ve şifre sıfırlama formlarında robotları ayırt etmek için (yapılandırılmışsa) Google LLC'nin (ABD) reCAPTCHA hizmeti kullanılır. Bu hizmet; IP adresinizi, tarayıcı ve cihaz bilgilerinizi ve çerezleri botları tespit etmek amacıyla işler. Bu, verilerinizin yurt dışına (ABD) aktarılması anlamına gelir; veriler Google tarafından kendi <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Gizlilik Politikası</a> ve <a href="https://policies.google.com/terms" target="_blank" rel="noopener">Hizmet Şartları</a> uyarınca işlenir ve bu işleme üzerinde İşletmecinin denetimi yoktur. Bunu istemiyorsanız bu formları kullanmayabilirsiniz.</p>
 
     <h2>7. Saklama süresi</h2>
     <ul>
@@ -52,11 +53,12 @@
         <li>Giriş denemesi kayıtları kısa süre (hız sınırı için) saklanır ve düzenli temizlenir.</li>
         <li>Yönetici işlemlerine ait denetim kayıtları, silinen hesabın e-posta adresiyle birlikte 1 yıl saklanır.</li>
         <li>Güvenlik ve hata günlükleri makul bir süre saklanır, ardından silinir.</li>
+        <li>E-posta adresi 7 gün içinde doğrulanmayan hesaplar, içeriğiyle birlikte otomatik olarak silinir.</li>
         <li>E-posta doğrulama ve şifre sıfırlama jetonları süresi dolunca geçersiz olur ve temizlenir.</li>
     </ul>
 
     <h2>8. Çerezler</h2>
-    <p>Hizmet yalnızca oturumunuzu yürütmek ve güvenliği sağlamak için gerekli bir oturum çerezi kullanır. Reklam veya izleme çerezi kullanılmaz.</p>
+    <p>Hizmet yalnızca oturumunuzu yürütmek ve güvenliği sağlamak için gerekli bir oturum çerezi kullanır. Reklam veya izleme çerezi kullanılmaz. Kayıt ve şifre sıfırlama formlarında reCAPTCHA etkinse Google, bu formlarda kendi çerezlerini ve tarayıcı verilerini işleyebilir (6. bölüme bakınız).</p>
 
     <h2>9. Haklarınız (KVKK m.11)</h2>
     <p>Veri sorumlusuna başvurarak şunları talep edebilirsiniz:</p>

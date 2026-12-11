@@ -19,7 +19,7 @@ class YasalDenetleyici
             'baslik'     => $baslik,
             'sorumlu'    => (string) Yapilandirma::al('yasal.sorumlu_ad', '[Ad Soyad]'),
             'iletisim'   => (string) Yapilandirma::al('yasal.iletisim_eposta', '[iletişim e-posta adresi]'),
-            'guncelleme' => (string) Yapilandirma::al('yasal.guncelleme', '9 Aralık 2026'),
+            'guncelleme' => (string) Yapilandirma::al('yasal.guncelleme', '12 Aralık 2026'),
         ], 'acik'));
     }
 }

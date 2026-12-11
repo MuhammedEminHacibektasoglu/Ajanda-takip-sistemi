@@ -10,6 +10,7 @@ class YonetimKaydi
         'yetkiyi_al'       => 'Yönetici yetkisini aldı',
         'sil'              => 'Hesabı sildi',
         'kendini_sil'      => 'Kendi hesabını sildi',
+        'otomatik_sil'     => 'Doğrulanmamış hesap otomatik silindi',
         'dogrulama_gonder' => 'Doğrulama e-postasını yeniden gönderdi',
     ];
 
@@ -35,7 +36,7 @@ class YonetimKaydi
     {
         $ayrinti = ['yonetici_eposta' => $yonetici['eposta'], 'hedef_id' => (int) $hedef['id'], 'hedef_eposta' => $hedef['eposta']] + $ayrinti;
         // Hesap bu işlemle siliniyorsa hedef sütunu NULL kalır (yabancı anahtar)
-        $hedefId = in_array($islem, ['sil', 'kendini_sil'], true) ? null : (int) $hedef['id'];
+        $hedefId = in_array($islem, ['sil', 'kendini_sil', 'otomatik_sil'], true) ? null : (int) $hedef['id'];
         Veritabani::baglan()->prepare(
             'INSERT INTO yonetim_kayitlari (yonetici_id, hedef_kullanici_id, islem, ayrinti) VALUES (?, ?, ?, ?)'
         )->execute([(int) $yonetici['id'], $hedefId, $islem, json_encode($ayrinti, JSON_UNESCAPED_UNICODE)]);

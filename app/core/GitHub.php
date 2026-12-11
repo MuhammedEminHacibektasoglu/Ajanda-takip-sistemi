@@ -102,7 +102,7 @@ class GitHub
 
     private static function dosya(): string
     {
-        return __DIR__ . '/../../depo/onbellek/github.json';
+        return Yapilandirma::depo('onbellek') . '/github.json';
     }
 
     /** Önbellek kaydı; başka depoya ait, bozuk ya da yoksa boş dizi. */

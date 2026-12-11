@@ -16,6 +16,11 @@ return [
         'github'  => '',
         // 'github_api' => 'https://api.github.com',  // yalnızca sınama için taban adres (varsayılan bu)
     ],
+    // Depo: yüklenen dosyalar, oturumlar, günlükler, önbellek, cron kilidi (alt klasörleri yuklemeler/, gunluk/, oturumlar/, onbellek/ ilk kullanımda 0750 ile açılır).
+    // Varsayılan (satır yoksa): uygulama kökündeki depo/. Git ile dağıtımda (KURULUM.md) depoyu ve bu dosyayı web kökünün DIŞINA koyun:
+    // bu dosya domains/<alan>/ajanda-ozel/config.php ise aşağıdaki satır depoyu onun yanına (ajanda-ozel/depo) kurar; böylece yeniden dağıtım hiçbirini silmez.
+    // Mutlak yol olmalıdır. config/config.php yerelde kalıyorsa (geliştirme) bu satırı açmayın ya da dirname(__DIR__) . '/depo' yazın.
+    // 'depo_yolu' => __DIR__ . '/depo',
     'veritabani' => [
         // Hostinger: 'localhost' (çoğu planda; hPanel'de veritabanı sayfasından doğrulayın). Ad ve kullanıcı hesap önekiyle başlar: 'u123456789_ajanda'.
         'sunucu'  => '127.0.0.1',

@@ -3,7 +3,7 @@
 Bu belge, Günlük Ajanda Takip Sistemi'nin ücretli paylaşımlı bir hostinge (cPanel / Plesk benzeri) FTP ile yüklenmesini adım adım anlatır.
 Uygulama saf PHP'dir; derleme adımı, Composer ya da Node gerekmez. Komut satırı (SSH) erişimi **gerekmez**, ama varsa işi kolaylaştırır.
 
-**Hostinger kullanıyorsanız doğrudan [Hostinger ile hızlı kurulum](#hostinger-ile-hızlı-kurulum) bölümüne geçin.**
+**Hostinger kullanıyorsanız doğrudan [Hostinger ile hızlı kurulum](#hostinger-ile-hızlı-kurulum) bölümüne geçin.** Önerilen yol, kodu GitHub'dan hPanel **Git** özelliğiyle almaktır (H3); Dosya Yöneticisi/FTP ile yükleme yedek yoldur (H3b).
 
 İçindekiler: Hostinger hızlı kurulum · 1 Gereksinimler · 2 Dosyaları yükleme · 3 Veritabanı · 4 `config/config.php` · 5 İlk yönetici · 6 Cron · 7 HTTPS · 8 Yayın sonrası kontrol listesi · 9 Sorun giderme · 10 Yedekleme
 
@@ -15,13 +15,13 @@ Bu bölüm **Hostinger paylaşımlı hosting (hPanel)** için baştan sona yoldu
 
 > **Doğrulanmamış bilgi işareti:** "(hPanel'de kontrol edin)" yazan yerler Hostinger belgelerinden kesin olarak doğrulanamadı; yazılan menüde kendi hesabınızdan teyit edin.
 
-Resmî kaynaklar: [PHP parametreleri](https://www.hostinger.com/support/4622479-how-to-change-values-of-php-parameters/) · [veritabanı oluşturma](https://www.hostinger.com/support/1583542-how-to-create-a-new-mysql-database/) · [phpMyAdmin ile içe aktarma](https://www.hostinger.com/support/1884149-how-to-import-a-database-with-phpmyadmin/) · [Cron Jobs](https://www.hostinger.com/support/1583465-how-to-set-up-a-cron-job-at-hostinger/) · [Cron, özel karakterler](https://www.hostinger.com/support/5646919-how-to-set-up-a-cron-job-with-special-characters-at-hostinger/) · [SMTP ayarları](https://www.hostinger.com/support/1575756-how-to-get-email-account-configuration-details-for-hostinger-email/) · [SSH](https://www.hostinger.com/support/1583245-how-to-connect-to-a-hosting-plan-via-ssh-in-hostinger/) · [kök dizin yolu](https://www.hostinger.com/support/1583494-what-is-the-path-to-your-website-s-root-home-directory-and-how-to-change-it-in-hostinger/) · [SSL](https://docs.hostinger.com/websites/ssl).
+Resmî kaynaklar: [Git (hPanel)](https://docs.hostinger.com/websites/git) · [PHP parametreleri](https://www.hostinger.com/support/4622479-how-to-change-values-of-php-parameters/) · [veritabanı oluşturma](https://www.hostinger.com/support/1583542-how-to-create-a-new-mysql-database/) · [phpMyAdmin ile içe aktarma](https://www.hostinger.com/support/1884149-how-to-import-a-database-with-phpmyadmin/) · [Cron Jobs](https://www.hostinger.com/support/1583465-how-to-set-up-a-cron-job-at-hostinger/) · [Cron, özel karakterler](https://www.hostinger.com/support/5646919-how-to-set-up-a-cron-job-with-special-characters-at-hostinger/) · [SMTP ayarları](https://www.hostinger.com/support/1575756-how-to-get-email-account-configuration-details-for-hostinger-email/) · [SSH](https://www.hostinger.com/support/1583245-how-to-connect-to-a-hosting-plan-via-ssh-in-hostinger/) · [kök dizin yolu](https://www.hostinger.com/support/1583494-what-is-the-path-to-your-website-s-root-home-directory-and-how-to-change-it-in-hostinger/) · [SSL](https://docs.hostinger.com/websites/ssl).
 
 ### H1. Hazırlık: hPanel'e giriş ve alan adı
 
 1. hPanel → **Websites** (Web Siteleri) → alan adınızın yanındaki **Manage site / Dashboard**. Aşağıdaki "sol menü" hep bu panodaki kenar çubuğudur.
 2. Alan adınızın Hostinger'a yönlendirildiğinden (DNS) emin olun; SSL ve e-posta bunun bitmesini bekler (24-48 saate kadar sürebilir).
-3. Yerel bilgisayarda depoyu hazırlayın ve **yüklenmeyecekler** listesine uyun (bölüm [2](#2-dosyaları-yükleme)): `.git/`, yerel `config/config.php`, `depo/` içindeki dosyalar, `CLAUDE.md`.
+3. Kodu GitHub'dan alacaksanız (önerilen) depo **herkese açık** olmalıdır: `https://github.com/MuhammedEminHacibektasoglu/<depo>`. Dosyaları elle (Dosya Yöneticisi/FTP) yükleyecekseniz **yüklenmeyecekler** listesine uyun (bölüm [2](#2-dosyaları-yükleme)): `.git/`, yerel `config/config.php`, `depo/` içindeki dosyalar, `CLAUDE.md`.
 
 ### H2. PHP sürümü ve PHP seçenekleri
 
@@ -39,7 +39,47 @@ Resmî kaynaklar: [PHP parametreleri](https://www.hostinger.com/support/4622479-
    Değerler plan sınırından yüksek girilirse otomatik düşürülür; kaydettikten sonra "PHP Info" ile gerçek değeri görebilirsiniz.
 4. `.htaccess` içine `php_value` **yazmayın** (bölüm [1](#1-gereksinimler)'deki uyarı). Hostinger sayfaları `.htaccess` ile değeri değiştirmeyi önerse de bu uygulama için panel yolu daha güvenlidir.
 
-### H3. Dosyaları yükleme (senaryo B1; olmazsa B2)
+### H3. Dosyaları yükleme (önerilen): hPanel Git ile GitHub üzerinden
+
+Hostinger'ın [Git belgesine](https://docs.hostinger.com/websites/git) göre hPanel'de **Advanced → GIT** bölümü vardır; depodaki dosyaları belge köküne (`public_html`) ya da altındaki bir klasöre çeker. Belgeden doğrulananlar ve doğrulanamayanlar:
+
+| Konu | Durum |
+|---|---|
+| Menü yolu | **Advanced → GIT** (belge). Planınızda bu bölüm yoksa hPanel'de kontrol edin. |
+| Ayarlar | Dal (**Branch**: "dağıtımı tetikleyen dal") ve **Deploy directory** (varsayılan `public_html`; **Change** ile `public_html/alt-klasor` gibi bir alt klasör seçilebilir). Belge, `public_html` dışında bir yeri (ör. `domains/ALANADI.COM/ajanda`) seçmeye izin verdiğini **söylemiyor**; B1 için hPanel Git'i kullanılamaz sayın. |
+| Deploy / güncelleme | İlk dağıtım için **Deploy**; sonra **Redeploy** (isteğe bağlı güncel kodu çeker). Her dağıtımda hedef dizindeki dosyalar **değiştirilir**. Derleme adımı **çalıştırılmaz** (depodaki dosyalar olduğu gibi sunulur; bu uygulama için sorun değil). |
+| Otomatik dağıtım | Yeni bağlantılarda belge GitHub/GitLab uygulaması üzerinden **otomatik dağıtımdan** söz eder ("webhook sizin için yönetilir"; GitHub'a elle bir şey eklenmez). Eski (SSH'lı) akışta **Auto Deployment** eylemi bir **webhook URL** verir ve GitHub → depo **Settings → Webhooks → Payload URL**'ye yapıştırılır (içerik türü ve olay belgede yazmıyor; push yeterlidir, hPanel'de kontrol edin). Hesabınızda hangi akışın çıktığını hPanel'de görün. |
+| Herkese açık depo | Belge, yalnızca **özel** depolar için SSH anahtarı ("Generate SSH Key" → deploy key) ister; herkese açık depo `https://….git` adresiyle anahtarsız bağlanır (örnek akışlarda böyle; hPanel'de kontrol edin). |
+| Hedef dizin boş mu olmalı? | Eski akışta **evet** ("ilk dağıtım için boş"). Yeni akışta belgede yazmıyor; her hâlükârda `public_html`'i önce boşaltın. |
+| Git'te olmayan dosyalar | **Belgede yazmıyor:** dağıtımda `config.php` gibi depoda olmayan dosyaların silinip silinmediği belirsiz. Aşağıdaki 5. adım bunu **sınatır**; gerçek veri girmeden önce yapın. |
+| Plan ve SSH | Hangi planda Git/SSH olduğu belgede yazmıyor (hPanel'de kontrol edin). |
+| `public_html` sembolik bağ | Belgede yazmıyor; desteklenmediğini varsayın (aşağıda "Alternatif"). |
+
+**Önerilen düzen (B2):** depo kökü = `public_html`. Kök `.htaccess` her isteği `public/`'e yönlendirir ve `app/ config/ depo/ lib/ veritabani/ cron/` ile `.git*`'i kapatır; nasıl çalıştığı ve uyarısı: bölüm [2, Senaryo B2](#senaryo-b2-yalnızca-public_html-kullanılabiliyor-üstüne-çıkılamıyor). `kok.php` gerekmez.
+
+1. **`public_html`'i boşaltın:** sol menü → **File Manager** → `public_html` içindeki Hostinger'ın varsayılan dosyalarını (`default.php`, `index.html` vb.) silin. Hiçbir dosya kalmamalı (gizli dosyalar dahil: "Show hidden files").
+2. **Git'e bağlayın:** **Advanced → GIT**; GitHub uygulamasını bağlayıp `MuhammedEminHacibektasoglu/<depo>` deposunu seçin (eski akışta **Repository** alanına `https://github.com/MuhammedEminHacibektasoglu/<depo>.git`). **Branch:** `main`. **Deploy directory:** `public_html` (varsayılan; alt klasör **seçmeyin**, aksi hâlde B2 kökü bozulur). **Deploy**'a basın; bitince dağıtım geçmişi/çıktısından hata olmadığını görün.
+3. **Dosyaları doğrulayın:** `public_html` içinde `.htaccess`, `app/`, `config/`, `public/`, `veritabani/`, `depo/`, `cron/`, `lib/` görünmeli (gizli dosyalar açık).
+4. **`config/config.php`'yi oluşturun:** File Manager'da `public_html/config/config.ornek.php`'yi aynı klasöre `config.php` adıyla kopyalayıp düzenleyin (içerik: H5). Bu dosya **git'te yoktur** (`.gitignore`) ve sırlar içerir; GitHub'a asla yüklenmez.
+5. **Deploy'un `config.php`'yi silmediğini sınayın:** hPanel → GIT → **Redeploy**; sonra `public_html/config/config.php`'nin hâlâ durduğunu ve sitenin açıldığını görün. **Silindiyse** (belge buna cevap vermiyor) bu yol sırları korumuyor demektir: her dağıtımdan sonra `config.php`'yi yeniden oluşturmak gerekir; bunun yerine **FTP yoluna** (H3b) ya da SSH'lı B1'e (aşağıda) geçin. `depo/yuklemeler` içindeki kullanıcı dosyaları için de aynı sınamayı yapın (deneme dosyası yükleyip Redeploy edin).
+6. **`depo/` yazılabilir mi:** `depo/gunluk`, `depo/oturumlar`, `depo/yuklemeler`, `depo/onbellek` dizinleri depodaki `.gitkeep` dosyalarıyla gelir; var olduklarını ve izinlerin `755` olduğunu File Manager'dan kontrol edin (bölüm [2, Dizin izinleri](#dizin-izinleri); `777` vermeyin). Yazma hatası olursa `775`.
+7. **Veritabanı** (H4), **SSL** (H6), **cron** (H7), **ilk yönetici** (H8). B2'de cron yolu: `/home/uXXXXXXXXX/domains/ALANADI.COM/public_html/cron/bildirimler.php`.
+8. **Güvenlik kontrolü (zorunlu, atlamayın):** B2'de koruma yalnızca kök `.htaccess`'e bağlıdır. Yayından sonra bölüm [8](#8-yayın-sonrası-kontrol-listesi)'deki sızıntı kontrolünü uygulayın: `/config/config.php`, `/.git/HEAD`, `/depo/gunluk/uygulama.log`, `/veritabani/sema.sql`, `/app/yollar.php` adreslerinin **403 ya da 404** vermesi gerekir. **Biri içerik gösteriyorsa siteyi hemen kapatın** (Git bağlantısını kesin, `public_html`'i boşaltın), DB ve SMTP şifrelerini değiştirin ve A/B1 düzenine geçin.
+
+**Güncelleme:** değişiklikleri GitHub'a `push` edin; hPanel → GIT'te **Redeploy** (otomatik dağıtım açıksa push kendiliğinden dağıtır; hPanel'de kontrol edin). Veritabanı değişikliği varsa `veritabani/gocler/BENIOKU.md` sırasına göre göçleri phpMyAdmin'den çalıştırın.
+
+**Depoya asla girmemesi gerekenler** (`.gitignore`'da; yine de `git status` ile bakın): `config/config.php` (sırlar), `depo/yuklemeler/*`, `depo/gunluk/*`, `depo/oturumlar/*`, `depo/onbellek/*` (`.gitkeep`/`.htaccess` hariç), `public/kok.php`. Depo herkese açık olduğundan parola, SMTP şifresi, uygulama anahtarı, veritabanı yedeği ya da gerçek kullanıcı dosyası da eklemeyin. Yanlışlıkla girerse yalnızca silmek yetmez (geçmişte kalır); ilgili sırrı **değiştirin**.
+
+**Alternatif (SSH varsa, daha güvenli): B1.** SSH (H8'deki gibi açılır) ile kodu belge kökünün **dışına** alın:
+
+```
+cd /home/uXXXXXXXXX/domains/ALANADI.COM
+git clone https://github.com/MuhammedEminHacibektasoglu/<depo>.git ajanda
+```
+
+Sonra `public_html`'e `ajanda/public/` içindekileri koyun ve `kok.php`'yi yazın (H3b, B1 düzeni): `cp -a ajanda/public/. public_html/`. `public_html`'i `ajanda/public`'e **sembolik bağ** yapmak Hostinger'da desteklenir mi belgelenmemiş (hPanel'de kontrol edin ya da destekten sorun); desteklenirse kopyalama gerekmez, desteklenmiyorsa kopyalama + `kok.php` kullanın. Güncelleme: `cd ajanda && git pull`, ardından `public/` içeriği değiştiyse yeniden kopyalayın (sembolik bağda gerekmez). `config/config.php` `ajanda/config/` içinde kalır ve `git pull` ona dokunmaz (git'te izlenmeyen dosya). hPanel Git özelliği bu düzende kullanılmaz.
+
+### H3b. Yedek yol: Dosya Yöneticisi / FTP ile yükleme (senaryo B1; olmazsa B2)
 
 Hostinger'da belge kökü her alan adı için `public_html`'dir ve alan adı klasörünün içindedir: `/home/uXXXXXXXXX/domains/ALANADI.COM/public_html` (`uXXXXXXXXX` hesap kullanıcınızdır). Yardım makalesi bazı hesaplarda `/home/uXXXXXXXXX/public_html` biçimini de gösterir; **kesin yolunuz** için sol menü → **FTP Accounts** sayfasında kök klasör yolu yazar. Bu yolun bir üst klasörüne (`domains/ALANADI.COM/`) **Dosya Yöneticisi**'nde erişilir; FTP'de de erişilip erişilmediği (FTP hesabının kök klasörü) belgelenmemiş (hPanel'de kontrol edin: FTP Accounts'ta kök klasörü `domains/ALANADI.COM` yapabiliyorsanız yapın).
 
@@ -81,7 +121,7 @@ Dizin izinleri: bölüm [2, Dizin izinleri](#dizin-izinleri) (Hostinger'da varsa
 
 ### H5. `config/config.php`
 
-Dosya Yöneticisi'nde `ajanda/config/config.ornek.php` dosyasını sağ tık → **Copy** ile aynı klasöre `config.php` adıyla kopyalayıp **Edit** ile açın. Hostinger için değerler (alan adı ve şifreleri kendinizinkilerle değiştirin; sırları kimseyle paylaşmayın):
+Dosya Yöneticisi'nde (Git/B2 düzeninde `public_html/config/`, B1'de `ajanda/config/`) `config.ornek.php` dosyasını sağ tık → **Copy** ile aynı klasöre `config.php` adıyla kopyalayıp **Edit** ile açın. Hostinger için değerler (alan adı ve şifreleri kendinizinkilerle değiştirin; sırları kimseyle paylaşmayın):
 
 ```php
 'uygulama'   => ['ad' => 'Günlük Ajanda', 'url' => 'https://ALANADI.COM', 'ortam' => 'uretim',
@@ -113,18 +153,18 @@ Dosya Yöneticisi'nde `ajanda/config/config.ornek.php` dosyasını sağ tık →
 Sol menü → **Advanced → Cron Jobs** (ya da **Cron Jobs**) → **Create a New Cron Job**.
 
 - **Hostinger cron saati UTC+0'dır.** Bu uygulama için önemsizdir (veritabanı zaten UTC; her 15 dakikada bir çalışır).
-- **Önerilen (Custom):** Tür **Custom**, komut:
+- **Önerilen (Custom):** Tür **Custom**, komut (Git/B2 düzeni; B1'de `public_html` yerine `ajanda` yazın):
 
   ```
-  /usr/bin/php -d memory_limit=256M /home/uXXXXXXXXX/domains/ALANADI.COM/ajanda/cron/bildirimler.php
+  /usr/bin/php -d memory_limit=256M /home/uXXXXXXXXX/domains/ALANADI.COM/public_html/cron/bildirimler.php
   ```
 
   Zamanlama: özel ayarla **her 15 dakika** (`*/15 * * * *` karşılığı; "Common options"'ta 15 dakika yoksa elle girin).
-- **Basit seçenek (PHP türü):** Tür **PHP**; alan `/usr/bin/php /home/uXXXXXXXXX/` ile önceden dolu gelir, siz yalnızca kalanını yazın: `domains/ALANADI.COM/ajanda/cron/bildirimler.php`. Bu türde `-d memory_limit=…` verilemez; H2'deki `memory_limit` ayarı yeterli olmalıdır (cron'un PHP'si web'dekiyle aynı ayarı kullanır mı, belgelenmemiş: hPanel'de kontrol edin).
+- **Basit seçenek (PHP türü):** Tür **PHP**; alan `/usr/bin/php /home/uXXXXXXXXX/` ile önceden dolu gelir, siz yalnızca kalanını yazın: `domains/ALANADI.COM/public_html/cron/bildirimler.php` (B1'de `ajanda`). Bu türde `-d memory_limit=…` verilemez; H2'deki `memory_limit` ayarı yeterli olmalıdır (cron'un PHP'si web'dekiyle aynı ayarı kullanır mı, belgelenmemiş: hPanel'de kontrol edin).
 - **Yönlendirme (`>/dev/null 2>&1`) gerekmez;** betik varsayılan olarak sessizdir. Hostinger özel karakterli komutları panelde kabul etmez; gerekirse `.sh` dosyası yöntemi için [Hostinger makalesi](https://www.hostinger.com/support/5646919-how-to-set-up-a-cron-job-with-special-characters-at-hostinger/).
 - Kayıtlı cron düzenlenemez; hatalıysa yenisini oluşturup eskisini silin.
 - **PHP sürümü kontrolü:** cron'un `/usr/bin/php`'si web'dekinden farklı sürüm olabilir. Bir kez **Custom** `/usr/bin/php -v` işi oluşturun, **Run now** + **View Output** ile sürümün 8.1+ olduğunu görün, sonra silin. 8.1 altındaysa Hostinger PHP sürümüne özel yol sunuyor mu, hPanel'de kontrol edin; yoksa destekten isteyin.
-- **Doğrulama:** **Run now** → **View Output** (çıktı boş olabilir, normaldir), sonra `ajanda/depo/gunluk/cron.log` dosyasında çalıştırma satırı görünmeli. Ayrıntı: [`cron/BENIOKU.md`](cron/BENIOKU.md) ve bölüm [6](#6-cron-hatırlatıcılar-e-posta-özeti-periyodik-sorular-temizlik).
+- **Doğrulama:** **Run now** → **View Output** (çıktı boş olabilir, normaldir), sonra `depo/gunluk/cron.log` dosyasında çalıştırma satırı görünmeli. Ayrıntı: [`cron/BENIOKU.md`](cron/BENIOKU.md) ve bölüm [6](#6-cron-hatırlatıcılar-e-posta-özeti-periyodik-sorular-temizlik).
 
 ### H8. İlk yönetici
 
@@ -132,7 +172,7 @@ Sol menü → **Advanced → Cron Jobs** (ya da **Cron Jobs**) → **Create a Ne
 2. **SSH varsa** (Hostinger'da "Premium Web ve üstü" planlarda; Single planlarda yok; planınızda var mı hPanel'de kontrol edin: Dashboard → **Advanced → SSH Access** → **Enable**; bağlantı komutu, kullanıcı ve port o sayfada yazar, port genellikle 65002):
 
    ```
-   cd /home/uXXXXXXXXX/domains/ALANADI.COM/ajanda
+   cd /home/uXXXXXXXXX/domains/ALANADI.COM/public_html   # B1'de: .../ajanda
    php veritabani/yonetici-yap.php eposta@ornek.com
    ```
 3. **SSH yoksa:** phpMyAdmin → veritabanınız → **SQL** sekmesi:
@@ -146,7 +186,7 @@ Sol menü → **Advanced → Cron Jobs** (ya da **Cron Jobs**) → **Create a Ne
 
 ### H9. Yayın sonrası
 
-[Bölüm 8'deki kontrol listesini](#8-yayın-sonrası-kontrol-listesi) eksiksiz uygulayın; özellikle `/config/config.php`, `/depo/gunluk/…`, `/veritabani/sema.sql`, `/app/…`, `/.git/HEAD` adreslerinin 403/404 verdiğini, gerçek e-posta gönderimini ve `cron.log`'u kontrol edin. Sorunlarda bölüm [9](#9-sorun-giderme) (günlükler `ajanda/depo/gunluk/` altındadır).
+[Bölüm 8'deki kontrol listesini](#8-yayın-sonrası-kontrol-listesi) eksiksiz uygulayın; özellikle `/config/config.php`, `/depo/gunluk/…`, `/veritabani/sema.sql`, `/app/…`, `/.git/HEAD` adreslerinin 403/404 verdiğini, gerçek e-posta gönderimini ve `cron.log`'u kontrol edin. Sorunlarda bölüm [9](#9-sorun-giderme) (günlükler `depo/gunluk/` altındadır; B1'de `ajanda/depo/gunluk/`).
 
 ---
 

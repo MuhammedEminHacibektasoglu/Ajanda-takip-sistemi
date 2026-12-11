@@ -51,20 +51,21 @@ Hostinger'ın [Git belgesine](https://docs.hostinger.com/websites/git) göre hPa
 | Otomatik dağıtım | Yeni bağlantılarda belge GitHub/GitLab uygulaması üzerinden **otomatik dağıtımdan** söz eder ("webhook sizin için yönetilir"; GitHub'a elle bir şey eklenmez). Eski (SSH'lı) akışta **Auto Deployment** eylemi bir **webhook URL** verir ve GitHub → depo **Settings → Webhooks → Payload URL**'ye yapıştırılır (içerik türü ve olay belgede yazmıyor; push yeterlidir, hPanel'de kontrol edin). Hesabınızda hangi akışın çıktığını hPanel'de görün. |
 | Herkese açık depo | Belge, yalnızca **özel** depolar için SSH anahtarı ("Generate SSH Key" → deploy key) ister; herkese açık depo `https://….git` adresiyle anahtarsız bağlanır (örnek akışlarda böyle; hPanel'de kontrol edin). |
 | Hedef dizin boş mu olmalı? | Eski akışta **evet** ("ilk dağıtım için boş"). Yeni akışta belgede yazmıyor; her hâlükârda `public_html`'i önce boşaltın. |
-| Git'te olmayan dosyalar | **Belgede yazmıyor:** dağıtımda `config.php` gibi depoda olmayan dosyaların silinip silinmediği belirsiz. Aşağıdaki 5. adım bunu **sınatır**; gerçek veri girmeden önce yapın. |
+| Git'te olmayan dosyalar | **Belgede yazmıyor:** dağıtımda depoda olmayan dosyaların silinip silinmediği belirsiz. Bu yüzden `config.php` ve `depo/` **özel dizine** (`public_html`'in kardeşi `ajanda-ozel/`) taşınır; Redeploy `public_html`'e dokunur, özel dizine dokunamaz. Aşağıdaki 5. adım bunu sınatır. |
 | Plan ve SSH | Hangi planda Git/SSH olduğu belgede yazmıyor (hPanel'de kontrol edin). |
 | `public_html` sembolik bağ | Belgede yazmıyor; desteklenmediğini varsayın (aşağıda "Alternatif"). |
 
 **Önerilen düzen (B2):** depo kökü = `public_html`. Kök `.htaccess` her isteği `public/`'e yönlendirir ve `app/ config/ depo/ lib/ veritabani/ cron/` ile `.git*`'i kapatır; nasıl çalıştığı ve uyarısı: bölüm [2, Senaryo B2](#senaryo-b2-yalnızca-public_html-kullanılabiliyor-üstüne-çıkılamıyor). `kok.php` gerekmez.
 
+0. **Özel dizin (zorunlu):** uygulama `config.php`'yi ve `depo/`'yu (yüklemeler, oturumlar, günlükler, önbellek) **web kökünün dışında** `domains/ALANADI.COM/ajanda-ozel/` içinde arar; Redeploy bunları silemez, sırlar web'den erişilemez olur. File Manager'da `public_html`'in **bir üst** dizinine (`domains/ALANADI.COM/`) çıkabildiğinizi görün; Hostinger belgelerinde bu çıkışın Dosya Yöneticisi'nde mümkün olduğu açıkça yazmıyor, **hPanel'de kontrol edin**. Orada `ajanda-ozel` adlı boş bir klasör açın. Çıkılamıyorsa SSH varsa oradan oluşturun; ikisi de yoksa özel dizin kurulamaz ve bu yol sırları korumaz: FTP yolunu (H3b) kullanın. (Başka bir yer isterseniz `AJANDA_OZEL` ortam değişkeni dizini gösterebilir; Hostinger'da ortam değişkeni koymak kolay olmadığı için önerilen yol `ajanda-ozel/` adıdır.)
 1. **`public_html`'i boşaltın:** sol menü → **File Manager** → `public_html` içindeki Hostinger'ın varsayılan dosyalarını (`default.php`, `index.html` vb.) silin. Hiçbir dosya kalmamalı (gizli dosyalar dahil: "Show hidden files").
 2. **Git'e bağlayın:** **Advanced → GIT**; GitHub uygulamasını bağlayıp `MuhammedEminHacibektasoglu/<depo>` deposunu seçin (eski akışta **Repository** alanına `https://github.com/MuhammedEminHacibektasoglu/<depo>.git`). **Branch:** `main`. **Deploy directory:** `public_html` (varsayılan; alt klasör **seçmeyin**, aksi hâlde B2 kökü bozulur). **Deploy**'a basın; bitince dağıtım geçmişi/çıktısından hata olmadığını görün.
 3. **Dosyaları doğrulayın:** `public_html` içinde `.htaccess`, `app/`, `config/`, `public/`, `veritabani/`, `depo/`, `cron/`, `lib/` görünmeli (gizli dosyalar açık).
-4. **`config/config.php`'yi oluşturun:** File Manager'da `public_html/config/config.ornek.php`'yi aynı klasöre `config.php` adıyla kopyalayıp düzenleyin (içerik: H5). Bu dosya **git'te yoktur** (`.gitignore`) ve sırlar içerir; GitHub'a asla yüklenmez.
-5. **Deploy'un `config.php`'yi silmediğini sınayın:** hPanel → GIT → **Redeploy**; sonra `public_html/config/config.php`'nin hâlâ durduğunu ve sitenin açıldığını görün. **Silindiyse** (belge buna cevap vermiyor) bu yol sırları korumuyor demektir: her dağıtımdan sonra `config.php`'yi yeniden oluşturmak gerekir; bunun yerine **FTP yoluna** (H3b) ya da SSH'lı B1'e (aşağıda) geçin. `depo/yuklemeler` içindeki kullanıcı dosyaları için de aynı sınamayı yapın (deneme dosyası yükleyip Redeploy edin).
-6. **`depo/` yazılabilir mi:** `depo/gunluk`, `depo/oturumlar`, `depo/yuklemeler`, `depo/onbellek` dizinleri depodaki `.gitkeep` dosyalarıyla gelir; var olduklarını ve izinlerin `755` olduğunu File Manager'dan kontrol edin (bölüm [2, Dizin izinleri](#dizin-izinleri); `777` vermeyin). Yazma hatası olursa `775`.
-7. **Veritabanı** (H4), **SSL** (H6), **cron** (H7), **ilk yönetici** (H8). B2'de cron yolu: `/home/uXXXXXXXXX/domains/ALANADI.COM/public_html/cron/bildirimler.php`.
-8. **Güvenlik kontrolü (zorunlu, atlamayın):** B2'de koruma yalnızca kök `.htaccess`'e bağlıdır. Yayından sonra bölüm [8](#8-yayın-sonrası-kontrol-listesi)'deki sızıntı kontrolünü uygulayın: `/config/config.php`, `/.git/HEAD`, `/depo/gunluk/uygulama.log`, `/veritabani/sema.sql`, `/app/yollar.php` adreslerinin **403 ya da 404** vermesi gerekir. **Biri içerik gösteriyorsa siteyi hemen kapatın** (Git bağlantısını kesin, `public_html`'i boşaltın), DB ve SMTP şifrelerini değiştirin ve A/B1 düzenine geçin.
+4. **`config.php`'yi özel dizinde oluşturun:** File Manager'da `public_html/config/config.ornek.php`'yi `domains/ALANADI.COM/ajanda-ozel/` içine **`config.php`** adıyla kopyalayıp düzenleyin (içerik: H5). Dosyada şu satırı açın: `'depo_yolu' => __DIR__ . '/depo',` (yani `…/ajanda-ozel/depo`; alt klasörleri `yuklemeler`, `gunluk`, `oturumlar`, `onbellek` ilk kullanımda uygulama kendisi oluşturur). `public_html/config/config.php` **oluşturmayın**. Arama sırası: `AJANDA_OZEL` ortam değişkeni, `public_html`'in bir üstündeki `ajanda-ozel/config.php`, `public_html/config/config.php`; ilk bulunan kullanılır.
+5. **Redeploy'un özel dizine dokunmadığını sınayın:** siteden bir deneme dosyası yükleyin (nota Döküman eklentisi), hPanel → GIT → **Redeploy** yapın; sonra `ajanda-ozel/config.php` ile `ajanda-ozel/depo/yuklemeler/` içindeki dosyanın durduğunu, sitenin açıldığını ve dosyanın indiğini görün. Bu düzende `public_html` içinde sır ve kullanıcı verisi bulunmaz; Redeploy en kötü ihtimalle yalnızca depodaki kodu değiştirir.
+6. **`ajanda-ozel/depo` yazılabilir mi:** sitede bir kez gezinip giriş yaptıktan sonra `ajanda-ozel/depo/` altında `gunluk`, `oturumlar`, `yuklemeler`, `onbellek` oluştuğunu görün (uygulama 0750 ile açar; açamazsa sayfa yapılandırma hatası verir, `ajanda-ozel`'in PHP tarafından yazılabilir olması gerekir); izinlerin `755`/`750` olduğunu File Manager'dan kontrol edin (bölüm [2, Dizin izinleri](#dizin-izinleri); `777` vermeyin). Yazma hatası olursa `775`.
+7. **Veritabanı** (H4), **SSL** (H6), **cron** (H7), **ilk yönetici** (H8). B2'de cron yolu: `/home/uXXXXXXXXX/domains/ALANADI.COM/public_html/cron/bildirimler.php`; özel dizin düzeninde de aynıdır (betik `public_html`'in bir üstündeki `ajanda-ozel/config.php`'yi kendisi bulur, ek parametre gerekmez). Günlükleri `ajanda-ozel/depo/gunluk/cron.log` içinde arayın.
+8. **Güvenlik kontrolü (zorunlu, atlamayın):** B2'de koruma yalnızca kök `.htaccess`'e bağlıdır. Yayından sonra bölüm [8](#8-yayın-sonrası-kontrol-listesi)'deki sızıntı kontrolünü uygulayın: `/config/config.php`, `/.git/HEAD`, `/depo/gunluk/uygulama.log`, `/veritabani/sema.sql`, `/app/yollar.php` adreslerinin **403 ya da 404** vermesi gerekir (özel dizinle sırlar zaten web kökünün dışındadır; bu kontrol yine de `.git/` ve kaynak kodu içindir). **Biri içerik gösteriyorsa siteyi hemen kapatın** (Git bağlantısını kesin, `public_html`'i boşaltın), DB ve SMTP şifrelerini değiştirin ve A/B1 düzenine geçin.
 
 **Güncelleme:** değişiklikleri GitHub'a `push` edin; hPanel → GIT'te **Redeploy** (otomatik dağıtım açıksa push kendiliğinden dağıtır; hPanel'de kontrol edin). Veritabanı değişikliği varsa `veritabani/gocler/BENIOKU.md` sırasına göre göçleri phpMyAdmin'den çalıştırın.
 
@@ -121,9 +122,10 @@ Dizin izinleri: bölüm [2, Dizin izinleri](#dizin-izinleri) (Hostinger'da varsa
 
 ### H5. `config/config.php`
 
-Dosya Yöneticisi'nde (Git/B2 düzeninde `public_html/config/`, B1'de `ajanda/config/`) `config.ornek.php` dosyasını sağ tık → **Copy** ile aynı klasöre `config.php` adıyla kopyalayıp **Edit** ile açın. Hostinger için değerler (alan adı ve şifreleri kendinizinkilerle değiştirin; sırları kimseyle paylaşmayın):
+Dosya Yöneticisi'nde (Git/B2 düzeninde `public_html/config/config.ornek.php`'yi **`domains/ALANADI.COM/ajanda-ozel/config.php`** olarak kopyalayın, bkz. H3 adım 0 ve 4; B1'de `ajanda/config/`) `config.ornek.php` dosyasını sağ tık → **Copy** ile aynı klasöre `config.php` adıyla kopyalayıp **Edit** ile açın. Hostinger için değerler (alan adı ve şifreleri kendinizinkilerle değiştirin; sırları kimseyle paylaşmayın):
 
 ```php
+'depo_yolu'  => __DIR__ . '/depo',   // Git/B2 özel dizin düzeninde: …/ajanda-ozel/depo (config.php o dizindedir)
 'uygulama'   => ['ad' => 'Günlük Ajanda', 'url' => 'https://ALANADI.COM', 'ortam' => 'uretim',
                  'zorla_https' => false /* SSL (H6) çalışınca true */, 'anahtar' => '…40+ rastgele karakter…',
                  'github' => 'https://github.com/KULLANICI/DEPO'],
@@ -173,6 +175,7 @@ Sol menü → **Advanced → Cron Jobs** (ya da **Cron Jobs**) → **Create a Ne
 
    ```
    cd /home/uXXXXXXXXX/domains/ALANADI.COM/public_html   # B1'de: .../ajanda
+   # Özel dizin düzeninde de aynı komut: betik ../ajanda-ozel/config.php'yi kendisi bulur
    php veritabani/yonetici-yap.php eposta@ornek.com
    ```
 3. **SSH yoksa:** phpMyAdmin → veritabanınız → **SQL** sekmesi:
@@ -330,6 +333,7 @@ SSH yoksa ve kurulum Aşama 6'dan eskiyse en temiz yol: veriyi dışa aktarıp y
 | `uygulama.zorla_https` | `true`: HTTP istekleri HTTPS'e 301 ile gider, çerez her zaman `Secure` olur. | HTTPS çalışınca **`true`** (bölüm 7). Önce `false`. |
 | `uygulama.anahtar` | Uygulama anahtarı yer tutucusu; şu an kodda **kullanılmıyor**, yine de rastgele uzun bir dize yazın. | Rastgele 40+ karakter. |
 | `uygulama.github` | Tanıtım sayfasındaki GitHub bağlantısı ve yıldız sayısı (depo **herkese açık** olmalı). | `https://github.com/KULLANICI/DEPO`; boşsa GitHub öğeleri hiç çıkmaz. |
+| `depo_yolu` (üst düzey) | Yüklemeler, oturumlar, günlükler, önbellek ve cron kilidinin kök dizini; mutlak yol. Yoksa uygulama kökündeki `depo/`. Alt klasörler ilk kullanımda 0750 ile açılır. | Git/B2'de `__DIR__ . '/depo'` (config `ajanda-ozel/`'deyken); yerelde yazmayın. |
 | `uygulama.github_api` | Yalnızca sınama için API adresi. | **Yazmayın.** |
 | `veritabani.sunucu` | Veritabanı sunucusu. | Çoğu hostingte `localhost` (ya da `127.0.0.1`); panel farklı bir sunucu adı veriyorsa o. |
 | `veritabani.port` | | `3306` |
@@ -470,7 +474,7 @@ cPanel → **Cron Jobs** (Plesk → Zamanlanmış Görevler). Sıklık: **her 15
 ## 10. Yedekleme
 
 - **Veritabanı:** phpMyAdmin → veritabanını seçin → **Dışa Aktar** (Export) → "Hızlı", biçim SQL → indirin. Düzenli (haftalık) alın; cPanel **Backup** sayfası da tam yedek verir.
-- **Yüklenen dosyalar:** `depo/yuklemeler/` dizinini FTP ile indirin. Dosya adları rastgeledir, eşleşme veritabanındaki `yuklemeler` tablosundadır: **ikisi birlikte** yedeklenmelidir.
+- **Yüklenen dosyalar:** `depo/yuklemeler/` (özel dizin düzeninde `ajanda-ozel/depo/yuklemeler/`) dizinini FTP ile indirin. Dosya adları rastgeledir, eşleşme veritabanındaki `yuklemeler` tablosundadır: **ikisi birlikte** yedeklenmelidir.
 - **Yapılandırma:** `config/config.php` dosyasını güvenli bir yerde (parola yöneticisi, şifreli arşiv) saklayın; depoda yoktur.
 - **Geri yükleme:** boş veritabanına dışa aktarılan `.sql` içe aktarılır, `depo/yuklemeler/` aynı yere geri konur. Aynı sürümün kodu yüklenir.
 - `depo/gunluk/`, `depo/oturumlar/`, `depo/onbellek/` yedeklenmez (geçici/yeniden üretilebilir).

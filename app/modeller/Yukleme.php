@@ -20,11 +20,7 @@ class Yukleme
     /** Depo dizini (yoksa açılır). */
     public static function dizin(): string
     {
-        $dizin = __DIR__ . '/../../depo/yuklemeler';
-        if (!is_dir($dizin)) {
-            @mkdir($dizin, 0750, true);
-        }
-        return $dizin;
+        return Yapilandirma::depo('yuklemeler');
     }
 
     /**

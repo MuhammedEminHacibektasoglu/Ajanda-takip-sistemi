@@ -36,7 +36,7 @@ class Posta
         if (!Yapilandirma::uretimMi() || Yapilandirma::al('posta.surucu', 'smtp') === 'smtp') {
             return;
         }
-        $isaret = __DIR__ . '/../../depo/onbellek/posta-uyari';
+        $isaret = Yapilandirma::depo('onbellek') . '/posta-uyari';
         if (is_file($isaret) && time() - (int) @filemtime($isaret) < 86400) {
             return;
         }
@@ -55,7 +55,7 @@ class Posta
     {
         $kayit = "==== " . gmdate('Y-m-d H:i:s') . " UTC ====\n"
             . "Alıcı: $alici\nKonu: $konu\n\n" . rtrim($metin) . "\n\n";
-        $yol = __DIR__ . '/../../depo/gunluk/eposta.log';
+        $yol = Yapilandirma::depo('gunluk') . '/eposta.log';
         return @file_put_contents($yol, $kayit, FILE_APPEND | LOCK_EX) !== false;
     }
 

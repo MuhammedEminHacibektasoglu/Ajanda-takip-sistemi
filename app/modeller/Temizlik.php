@@ -128,7 +128,7 @@ class Temizlik
      */
     public static function oturumDosyalari(DateTimeImmutable $simdi): int
     {
-        $dizin = __DIR__ . '/../../depo/oturumlar';
+        $dizin = Yapilandirma::depo('oturumlar');
         if (!is_dir($dizin)) {
             return 0;
         }

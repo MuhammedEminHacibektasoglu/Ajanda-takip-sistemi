@@ -20,11 +20,8 @@ class Oturum
         // Önbellek başlıklarını Yanit yönetir
         session_cache_limiter('');
         // Oturum dosyaları paylaşımlı hostingte başkalarının temizlik ayarına bağlı kalmasın
-        $dizin = __DIR__ . '/../../depo/oturumlar';
-        if (!is_dir($dizin)) {
-            @mkdir($dizin, 0700, true);
-        }
-        if (is_dir($dizin) && is_writable($dizin)) {
+        $dizin = Yapilandirma::depo('oturumlar');
+        if (is_writable($dizin)) {
             session_save_path($dizin);
         }
         session_set_cookie_params([

@@ -52,7 +52,11 @@ spl_autoload_register(function (string $sinif) use ($kok): void {
 // Hata ayrıntısı ekrana basılmaz, günlüğe yazılır
 ini_set('display_errors', '0');
 ini_set('log_errors', '1');
-ini_set('error_log', $kok . '/depo/gunluk/php.log');
+try {
+    ini_set('error_log', Yapilandirma::depo('gunluk') . '/php.log');
+} catch (Throwable) {
+    // depo hazırlanamadı: PHP'nin varsayılan hata günlüğü kullanılır; uygulama kendi hatasını verir
+}
 error_reporting(E_ALL);
 set_error_handler(function (int $no, string $mesaj, string $dosya, int $satir): bool {
     // @ ile susturulmuş ya da error_reporting dışı hatalar yok sayılır

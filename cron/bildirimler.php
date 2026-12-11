@@ -40,7 +40,10 @@ spl_autoload_register(function (string $sinif) use ($kok): void {
 });
 ini_set('display_errors', '0');
 ini_set('log_errors', '1');
-ini_set('error_log', $kok . '/depo/gunluk/php.log');
+try {
+    ini_set('error_log', Yapilandirma::depo('gunluk') . '/php.log');
+} catch (Throwable) {
+}
 error_reporting(E_ALL);
 
 const CRON_GUNLUK = 'cron.log';
@@ -77,7 +80,7 @@ try {
     }
 
     // Tek örnek: önceki çalıştırma sürüyorsa bu çalıştırma hiçbir şey yapmadan çıkar
-    $kilit = fopen($kok . '/depo/gunluk/bildirimler.kilit', 'c');
+    $kilit = fopen(Yapilandirma::depo('gunluk') . '/bildirimler.kilit', 'c');
     if ($kilit === false) {
         // Kilitsiz çalışmak iki örneğin çakışmasına yol açar: hata verip çıkılır
         Gunluk::yaz('hata', 'Kilit dosyası açılamadı (depo/gunluk/bildirimler.kilit), çıkıldı.', CRON_GUNLUK);

@@ -41,6 +41,7 @@
 .kart--form { max-width: 440px; margin: 0 auto; }
 .acik__icerik:has(.kart--form) .sayfa-baslik { max-width: 440px; margin-left: auto; margin-right: auto; }
 
+.kayit-uyari { margin: 0 0 var(--b-3); padding: var(--b-3) var(--b-4); border-radius: var(--kose-kart); background: var(--alt-cubuk-zemin); box-shadow: var(--ic-cizgi-guclu); font-size: var(--boyut-sm); }
 .alan__yardim { margin: 0; color: var(--metin-soluk); font-size: var(--boyut-sm); }
 .alan__sarma, .alan__sifre { display: flex; gap: var(--b-2); }
 .alan__sarma > .girdi, .alan__sifre > .girdi { flex: 1; min-width: 0; }

@@ -68,8 +68,8 @@ return [
     ],
     // Yasal sayfalarda (/kullanim-sartlari, /kvkk) görünen veri sorumlusu bilgileri
     'yasal' => [
-        'sorumlu_ad'       => 'Ad Soyad',
-        'iletisim_eposta'  => 'iletisim@ornek.com',
-        'guncelleme'       => '9 Aralık 2026',
+        'sorumlu_ad'       => 'Ad Soyad (öğrenci)',
+        'iletisim_eposta'  => 'iletisim@alanadi.com',
+        'guncelleme'       => '11 Aralık 2026',
     ],
 ];

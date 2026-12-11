@@ -8,6 +8,7 @@
 
     <h2>1. Veri sorumlusu</h2>
     <p>Veri sorumlusu, Hizmeti ders projesi kapsamında işleten <?= e($sorumlu) ?>'dır. İletişim: <?= e($iletisim) ?></p>
+    <p>Hizmet bir üniversite ders projesidir; gerçek ya da ticari bir hizmet değildir. Verilerinizi korumak için makul teknik ve idari önlemler alınmaya çalışılır; ancak verilerinizin gizliliği ve güvenliği garanti edilmez. Bu nedenle Hizmete hassas, kişisel ya da önemli bilgi girmemenizi rica ederiz. Ayrıntılar için <a href="/kullanim-sartlari">kullanım şartlarına</a> bakınız.</p>
 
     <h2>2. İşlenen kişisel veriler</h2>
     <table>

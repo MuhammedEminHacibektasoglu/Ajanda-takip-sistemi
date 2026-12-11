@@ -17,12 +17,13 @@ $kabul ??= false;
     <?= Gorunum::parca('alan', ['ad' => 'sifre_tekrar', 'etiket' => 'Şifre (tekrar)', 'tip' => 'password',
         'hata' => $hatalar['sifre_tekrar'] ?? null, 'otomatik' => 'new-password', 'zorunlu' => true]) ?>
 
+    <p class="kayit-uyari" role="note"><strong>Bu site bir üniversite ders projesidir.</strong> Verilerinin güvenliği garanti edilmez; önemli ya da hassas bilgi girme.</p>
     <div class="alan">
         <label class="onay" for="alan-kabul">
             <input type="checkbox" id="alan-kabul" name="kabul" value="1" required <?= $kabul ? 'checked' : '' ?>
                 <?= isset($hatalar['kabul']) ? 'aria-invalid="true" aria-describedby="alan-kabul-hata"' : '' ?>>
             <span>
-                <a href="/kullanim-sartlari" target="_blank" rel="noopener">Kullanım şartlarını</a> ve
+                <a href="/kullanim-sartlari" target="_blank" rel="noopener">Kullanım şartlarını (ders projesi, garanti yok)</a> ve
                 <a href="/kvkk" target="_blank" rel="noopener">KVKK aydınlatma metnini</a>
                 okudum, kabul ediyorum.
                 <span class="gorsel-gizli">(Bağlantılar yeni sekmede açılır.)</span>

@@ -12,35 +12,60 @@ class Posta
     public static function gonder(string $alici, string $konu, string $metin, string $html): bool
     {
         $surucu = Yapilandirma::al('posta.surucu', 'smtp');
+        $hak = null;
         try {
             // Site geneli günlük sınır (UTC günü): doğrulama, sıfırlama, özet, her şey bu tek yoldan geçer
-            if (!self::gunlukHakAyir()) {
-                Gunluk::yaz('hata', 'E-posta gönderilmedi: günlük site sınırına (posta.gunluk_sinir) ulaşıldı. Alıcı: ' . $alici);
+            $hak = self::gunlukHakAyir();
+            if ($hak === false) {
+                self::sinirUyarisi();
                 return false;
             }
+            $gitti = false;
             if ($surucu === 'smtp') {
-                return self::smtpIleGonder($alici, $konu, $metin, $html);
+                $gitti = self::smtpIleGonder($alici, $konu, $metin, $html);
+            } elseif ($surucu === 'gunluk' && !Yapilandirma::uretimMi()) {
+                $gitti = self::gunluguYaz($alici, $konu, $metin);
+            } else {
+                Gunluk::yaz('hata', 'E-posta gönderilmedi: üretim ortamında "gunluk" sürücüsü kullanılamaz (posta.surucu = smtp olmalı).');
             }
-            if ($surucu === 'gunluk' && !Yapilandirma::uretimMi()) {
-                return self::gunluguYaz($alici, $konu, $metin);
-            }
-            Gunluk::yaz('hata', 'E-posta gönderilmedi: üretim ortamında "gunluk" sürücüsü kullanılamaz (posta.surucu = smtp olmalı).');
-            return false;
         } catch (Throwable $hata) {
             Gunluk::yaz('hata', 'E-posta gönderilemedi (' . $alici . '): ' . $hata->getMessage());
-            return false;
+            $gitti = false;
         }
+        if (!$gitti && is_int($hak) && $hak > 0) {
+            self::gunlukHakiBirak($hak); // gitmeyen e-posta günlük hakkı yemesin
+        }
+        return $gitti;
     }
 
-    /** Sayaç hatası e-postayı engellemez (yalnızca günlüğe yazılır); sınır doluysa false. */
-    private static function gunlukHakAyir(): bool
+    /** Ayrılan hakkın satır id'si; sınırsızsa 0; sınır doluysa false. Sayaç hatası e-postayı engellemez (günlüğe yazılır, 0 döner). */
+    private static function gunlukHakAyir()
     {
         try {
             return SiteSiniri::postaAyir();
         } catch (Throwable $hata) {
             Gunluk::yaz('hata', 'E-posta sayacı çalışmadı: ' . $hata->getMessage());
-            return true;
+            return 0;
         }
+    }
+
+    private static function gunlukHakiBirak(int $id): void
+    {
+        try {
+            SiteSiniri::kayitBirak($id);
+        } catch (Throwable) {
+        }
+    }
+
+    /** Günlük sınır dolduğunda UTC günü başına en çok bir satır yazar (alıcı adresi yazılmaz). */
+    private static function sinirUyarisi(): void
+    {
+        $isaret = Yapilandirma::depo('onbellek') . '/posta-sinir-' . gmdate('Ymd');
+        if (is_file($isaret)) {
+            return;
+        }
+        @touch($isaret);
+        Gunluk::yaz('hata', 'E-postalar gönderilmiyor: günlük site sınırına (posta.gunluk_sinir) ulaşıldı; yarın (UTC) sürer.');
     }
 
     /**

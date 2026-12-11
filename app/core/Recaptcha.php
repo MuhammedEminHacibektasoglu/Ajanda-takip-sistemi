@@ -104,7 +104,6 @@ class Recaptcha
             ]);
             $sonuc = curl_exec($c);
             $kod = (int) curl_getinfo($c, CURLINFO_RESPONSE_CODE);
-            curl_close($c);
             return $sonuc !== false && $kod === 200 ? (string) $sonuc : null;
         }
         $baglam = stream_context_create(['http' => [

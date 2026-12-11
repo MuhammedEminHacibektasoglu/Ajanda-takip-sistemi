@@ -17,6 +17,7 @@ return [
         // 'github_api' => 'https://api.github.com',  // yalnızca sınama için taban adres (varsayılan bu)
     ],
     'veritabani' => [
+        // Hostinger: 'localhost' (çoğu planda; hPanel'de veritabanı sayfasından doğrulayın). Ad ve kullanıcı hesap önekiyle başlar: 'u123456789_ajanda'.
         'sunucu'  => '127.0.0.1',
         'port'    => 3306,
         'ad'      => 'ajanda',
@@ -27,6 +28,7 @@ return [
         'surucu'  => 'smtp',         // 'smtp' (varsayılan) | 'gunluk' (yalnızca geliştirme: depo/gunluk/eposta.log'a yazar; üretimde gönderim reddedilir)
         'gonderen_eposta' => 'ajanda@ornek.com',
         'gonderen_ad'     => 'Günlük Ajanda',
+        // Hostinger e-posta: smtp_sunucu 'smtp.hostinger.com'; port 465 + 'ssl' (ya da 587 + 'tls'); kullanıcı = e-posta hesabının tam adresi.
         'smtp_sunucu' => '',
         'smtp_port'   => 587,
         'smtp_kullanici' => '',

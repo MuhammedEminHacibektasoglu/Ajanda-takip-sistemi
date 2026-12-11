@@ -188,5 +188,6 @@ Kalanlar:
 - **Ders projesi uyarısı (kullanıcı kararı):** gerçek hizmet değildir; veri güvenliği ve gizliliği **garanti edilmez**, hassas bilgi girilmemeli — kullanım şartları (garanti reddi), KVKK, kayıt onayı ve tanıtım alt bilgisinde yazar. Veri sorumlusu: kullanıcının adı + sitenin e-posta adresi (sunucudaki `config.php` → `yasal`).
 - `KURULUM.md` başında "Hostinger ile hızlı kurulum" (B1: kod `domains/<alan>/ajanda/`, `public_html/` = `public/` + `kok.php`); hPanel'de doğrulanacaklar orada işaretli (PHP eklentileri, DB sunucusu/sürümü, FTP kökü, cron PHP yolu, SSH).
 - **Depo:** `https://github.com/MuhammedEminHacibektasoglu/Ajanda-takip-sistemi` (yerelde `origin`; yalnızca `main` ve etiketler gönderilir). **Alan adı:** `hacibektasoglukouprojeleri.store`. Sitenin e-posta hesabı açıldı (adres yalnızca sunucudaki `config.php` → `posta`/`yasal`'da; depoya yazılmaz). Hostinger ilk kurulumda boş site seçilir; Git ile yayın için `public_html` boş olmalı.
-- Açık: SSH var mı; veri sorumlusu adının tam yazımı; DB sürümü.
+- Sunucu: **PHP 8.3**; SSH planda var ama henüz etkin değil. Veri sorumlusu adı: **Muhammet Emin Hacıbektaşoğlu** (sunucu `config.php` → `yasal.sorumlu_ad`).
+- Açık: DB sürümü (phpMyAdmin); SSH etkinleştirilirse B1 seçilebilir.
 - Yerel geliştirme: `config/config.php` hazır (ortam gelistirme, posta `gunluk`, DB `ajanda`), şema + tohum kurulu. Tohum girişleri: `ornek@ornek.com`, `yonetici@ornek.com` (şifre `tohum-sifre-1`).

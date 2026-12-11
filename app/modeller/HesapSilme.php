@@ -25,12 +25,13 @@ class HesapSilme
     /**
      * @param int|null    $yoneticiId   yönetim panelinden silen yönetici (null: kullanıcı kendini Ayarlar'dan siliyor)
      * @param string|null $onayEposta   verilirse hedefin e-postasıyla (büyük/küçük harf duyarsız) uyuşmalı (yönetim paneli onayı)
+     * @param bool        $otomatik     cron "doğrulanmamış hesap temizliği": denetim kaydı 'otomatik_sil' olur (yönetici yok)
      * @return array{not_sayisi:int, yukleme_sayisi:int, eposta:string, ad:string} silinen hesabın özeti (e-posta bildirimi için)
      * @throws DogrulamaHatasi 403 yönetici yetkisi kalmamış · 404 kullanıcı yok · 409 son aktif yönetici · 422 onay e-postası uyuşmuyor
      */
-    public static function sil(int $hedefId, ?int $yoneticiId = null, ?string $onayEposta = null): array
+    public static function sil(int $hedefId, ?int $yoneticiId = null, ?string $onayEposta = null, bool $otomatik = false): array
     {
-        $sonuc = Veritabani::islem(function () use ($hedefId, $yoneticiId, $onayEposta): array {
+        $sonuc = Veritabani::islem(function () use ($hedefId, $yoneticiId, $onayEposta, $otomatik): array {
             $pdo = Veritabani::baglan();
             $s = $pdo->prepare("SELECT id, eposta, ad, rol, durum, eposta_dogrulandi FROM kullanicilar WHERE rol = 'yonetici' OR id IN (?, ?) ORDER BY id FOR UPDATE");
             $s->execute([$hedefId, $yoneticiId ?? $hedefId]);
@@ -64,8 +65,8 @@ class HesapSilme
 
             // Denetim kaydı: yönetici silerse 'sil'; kullanıcı kendini silerse 'kendini_sil' (yonetici_id = kendisi; silinince FK onu NULL yapar,
             // kim olduğu ayrıntıdaki e-postada kalır). Kayıt kullanıcı satırından ÖNCE yazılır.
-            YonetimKaydi::yaz($yonetici ?? $hedef, $hedef, $yonetici !== null ? 'sil' : 'kendini_sil',
-                ['not_sayisi' => $notSayisi, 'yukleme_sayisi' => count($adlar)]);
+            YonetimKaydi::yaz($yonetici ?? $hedef, $hedef, $otomatik ? 'otomatik_sil' : ($yonetici !== null ? 'sil' : 'kendini_sil'),
+                ['not_sayisi' => $notSayisi, 'yukleme_sayisi' => count($adlar)] + ($otomatik ? ['neden' => 'dogrulanmamis_hesap'] : []));
 
             $pdo->prepare('DELETE FROM asistan_sablonlari WHERE kullanici_id = ? AND kaynak_sablon_id IS NOT NULL')->execute([$hedefId]);
             $pdo->prepare('DELETE FROM asistan_sablonlari WHERE kullanici_id = ?')->execute([$hedefId]);

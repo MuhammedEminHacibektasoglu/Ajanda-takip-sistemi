@@ -25,6 +25,8 @@
         <li>Hesap açmak için geçerli bir e-posta adresi ve en az 8 karakterlik bir şifre gerekir.</li>
         <li>Hesabınızın güvenliğinden, şifrenizi başkalarıyla paylaşmamaktan ve hesabınızda yapılan işlemlerden siz sorumlusunuz.</li>
         <li>Verdiğiniz bilgilerin doğru olması gerekir. E-posta adresinizi doğrulamanız istenir; doğrulanmamış hesaplarda bildirim e-postaları gönderilmez.</li>
+        <li>E-posta adresi kayıttan sonra 7 gün içinde doğrulanmayan hesaplar, içeriğiyle birlikte otomatik olarak silinir.</li>
+        <li>Kayıt ve şifre sıfırlama formları, robotlara karşı Google reCAPTCHA (Google LLC, ABD) ile korunabilir; Google bu sırada IP adresinizi, tarayıcı/cihaz verilerinizi ve çerezleri kendi <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Gizlilik Politikası</a> ve <a href="https://policies.google.com/terms" target="_blank" rel="noopener">Hizmet Şartları</a> uyarınca işler (ayrıntı için KVKK metni).</li>
         <li>Hesabınızı istediğiniz zaman silebilirsiniz; silinen hesaba bağlı veriler de silinir.</li>
     </ul>
 

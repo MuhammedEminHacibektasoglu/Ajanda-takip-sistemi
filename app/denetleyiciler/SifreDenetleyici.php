@@ -10,10 +10,23 @@ class SifreDenetleyici
 
     public function unuttumGonder(): void
     {
+        $eposta = epostaNormallestir(postMetni('eposta'));
+        $bot = BotKorumasi::kontrol('unuttum');
+        if ($bot === BotKorumasi::SAHTE) { // bota her zamanki genel yanıt verilir; hiçbir şey yapılmaz
+            $this->genelYanit();
+            return;
+        }
+        if ($bot === BotKorumasi::SURESI_DOLDU) {
+            $this->unuttumGoster($eposta, [], 422, BotKorumasi::SURE_MESAJI);
+            return;
+        }
         if (!HizSiniri::izin('sifirlama')) { // yalnızca IP'ye bağlı: e-postanın kayıtlı olup olmadığı sezdirilmez
             return;
         }
-        $eposta = epostaNormallestir(postMetni('eposta'));
+        if (!Recaptcha::dogrula()) {
+            $this->unuttumGoster($eposta, [], 422, Recaptcha::MESAJ);
+            return;
+        }
         $hatalar = Dogrula::kontrol(['eposta' => $eposta], ['eposta' => 'zorunlu|eposta|en_cok:190']);
         if ($hatalar) {
             $this->unuttumGoster($eposta, $hatalar, 422);
@@ -30,6 +43,11 @@ class SifreDenetleyici
                 }
             }
         });
+        $this->genelYanit();
+    }
+
+    private function genelYanit(): void
+    {
         Oturum::flash('bilgi', 'Bu e-posta adresi kayıtlıysa şifre sıfırlama bağlantısı gönderildi. Gelen kutunu kontrol et.');
         Yanit::yonlendir('/sifremi-unuttum');
     }
@@ -88,10 +106,11 @@ class SifreDenetleyici
         Yanit::yonlendir('/giris');
     }
 
-    private function unuttumGoster(string $eposta, array $hatalar = [], int $kod = 200): void
+    private function unuttumGoster(string $eposta, array $hatalar = [], int $kod = 200, ?string $formHatasi = null): void
     {
+        Recaptcha::cspGenislet();
         Yanit::html(Gorunum::cizdir('sifremi-unuttum', [
-            'baslik' => 'Şifremi unuttum', 'eposta' => $eposta, 'hatalar' => $hatalar,
+            'baslik' => 'Şifremi unuttum', 'eposta' => $eposta, 'hatalar' => $hatalar, 'formHatasi' => $formHatasi,
         ], 'acik'), $kod);
     }
 

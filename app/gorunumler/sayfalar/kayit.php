@@ -34,6 +34,7 @@ $kabul ??= false;
         <?php endif; ?>
     </div>
 
+    <?= Gorunum::parca('bot-korumasi', ['form' => 'kayit']) ?>
     <button type="submit" class="dugme dugme--birincil dugme--tam">Hesap aç</button>
     <p class="form-baglantilar">Zaten hesabın var mı? <a href="/giris">Giriş yap</a></p>
 </form>

@@ -358,6 +358,9 @@ SSH yoksa ve kurulum Aşama 6'dan eskiyse en temiz yol: veriyi dışa aktarıp y
 | `yasal.iletisim_eposta` | Aynı sayfalardaki iletişim adresi. | Gerçek, okunan bir adres. |
 | `yasal.guncelleme` | Metinlerin güncelleme tarihi. | Yayın tarihi. |
 | `guvenilir_vekiller` | Site bir ters vekil/CDN (ör. Cloudflare) arkasındaysa onun IP/CIDR listesi; istemci IP'si (hız sınırı) için gerekir. | Doğrudan yayında **`[]`** (boş). Yanlış doldurmak hız sınırını aşılabilir kılar. |
+| `recaptcha.site_anahtari` / `gizli_anahtar` | Google reCAPTCHA v2 anahtarları (kayıt ve şifremi unuttum formları). https://www.google.com/recaptcha/admin → yeni site → tür **Challenge (v2) → "I'm not a robot"** → alan adınızı ekleyin → iki anahtarı **sunucudaki** `ajanda-ozel/config.php`'ye yazın (depoya girmez). İkisinden biri boşsa reCAPTCHA kapalıdır. Yerel deneme için Google'ın sınama anahtarları `config.ornek.php`'de. | İsteğe bağlı, önerilir. |
+| `bot.kayit_saatlik` | Bütün site için saatte en çok başarılı kayıt (IP'den bağımsız). | `30` |
+| `posta.gunluk_sinir` | Bütün siteden bir UTC gününde gönderilecek en çok e-posta (cron özetleri dahil); dolunca gönderilmez, günlüğe yazılır. `0` = sınırsız. | `300` (hosting SMTP kotasının altında olmalı) |
 | `hiz_siniri.*` | IP başına hız sınırları (`eylem => [en çok deneme, pencere sn]`): `kayit`, `sifirlama`, `dogrulama`, `eposta_degistir`. | Varsayılanlar yeterli; anahtar hiç yazılmazsa varsayılanlar geçerli. |
 | `kota.*` | Kullanıcı başına sınırlar: `not` 20000, `liste` 50, `bolum` 30, `tur` 50, `not_eklenti` 30, `metin_mb` 5. | Varsayılanlar; hosting disk alanına göre kısılabilir. |
 | `yukleme.*` | `bagsiz_en_cok_dosya` 20, `bagsiz_en_cok_mb` 50 (nota bağlanmamış dosyalar), `kota_mb` 200 (kullanıcının tüm dosyaları). Tek dosya sınırı 5 MB koda gömülüdür. | Hosting diskine göre `kota_mb` düşürün. |

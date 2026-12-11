@@ -10,6 +10,8 @@ class Temizlik
     public const DENEME_GUN = 30;
     public const YUKLEME_SAAT = 24;
     public const BEKLEYEN_GUN = 90;
+    public const DOGRULANMAMIS_GUN = 7;
+    public const DOGRULANMAMIS_PARCA = 100; // çalıştırma başına en çok silinecek hesap
 
     /** Hepsini çalıştırır: ad => silinen sayı. Her adım ayrı yakalanır; hatalı adım -1 verir. */
     public static function hepsi(DateTimeImmutable $simdi, float $bitis): array
@@ -22,6 +24,7 @@ class Temizlik
             'yukleme'   => fn() => self::bagsizYuklemeler($simdi, $bitis),
             'bekleyen'  => fn() => self::bekleyenler($simdi, $bitis),
             'oturum'    => fn() => self::oturumDosyalari($simdi),
+            'hesap'     => fn() => self::dogrulanmamisHesaplar($simdi, $bitis),
         ] as $ad => $is) {
             try {
                 $sonuc[$ad] = $is();
@@ -120,6 +123,32 @@ class Temizlik
             "DELETE FROM asistan_bekleyenler WHERE durum IN ('cevaplandi','atlandi','kacirildi') AND olusturma < ? LIMIT " . self::PARCA,
             self::sinir($simdi, self::BEKLEYEN_GUN . ' days'), $bitis
         );
+    }
+
+    /**
+     * 7 günden eski, e-postası doğrulanmamış, rolü 'kullanici' olan hesapları siler (yönetici asla; çalıştırma başına en çok 100).
+     * Silme tek çekirdekten (HesapSilme::sil) geçer: dosyalar ve bağlı kayıtlar da gider, denetim kaydına 'otomatik_sil' yazılır.
+     * Her hesap kendi transaction'ında silinir; biri hata verirse öbürleri sürer. Hata sayısı günlüğe yazılır.
+     */
+    public static function dogrulanmamisHesaplar(DateTimeImmutable $simdi, float $bitis): int
+    {
+        $s = Veritabani::baglan()->prepare(
+            "SELECT id FROM kullanicilar WHERE eposta_dogrulandi = 0 AND rol = 'kullanici' AND olusturma < ? ORDER BY id LIMIT " . self::DOGRULANMAMIS_PARCA
+        );
+        $s->execute([self::sinir($simdi, self::DOGRULANMAMIS_GUN . ' days')]);
+        $silinen = 0;
+        foreach ($s->fetchAll(PDO::FETCH_COLUMN) as $id) {
+            if (microtime(true) >= $bitis) {
+                break;
+            }
+            try {
+                HesapSilme::sil((int) $id, null, null, true);
+                $silinen++;
+            } catch (Throwable $h) {
+                Gunluk::yaz('hata', "Doğrulanmamış hesap silinemedi (id $id): " . $h->getMessage(), 'cron.log');
+            }
+        }
+        return $silinen;
     }
 
     /**

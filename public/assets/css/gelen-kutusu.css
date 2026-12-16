@@ -66,8 +66,6 @@
 .gk-kart__alt { display: flex; flex-wrap: wrap; align-items: center; gap: 2px var(--b-2); margin: 2px 0 0; font-size: var(--boyut-sm); color: var(--metin-soluk); }
 .gk-kart__liste { display: inline-flex; align-items: center; gap: 6px; }
 .gk-kart__nokta { flex: none; width: 10px; height: 10px; border-radius: 3px; background: var(--nr); box-shadow: inset 0 0 0 1px var(--metin-soluk); }
-.gk-kart__yildiz { display: inline-flex; align-items: center; color: var(--metin); }
-.gk-kart__yildiz .ikon { fill: currentColor; }
 .gk-kart__ozet { margin: 2px 0 0; font-size: var(--boyut-xs); color: var(--metin-soluk); overflow-wrap: anywhere; }
 .gk-kart__tarih { margin: 0 0 2px; font-size: var(--boyut-xs); color: var(--metin-soluk); }
 .gk-kart__tarih--gecikme { color: var(--hata); font-weight: 600; }

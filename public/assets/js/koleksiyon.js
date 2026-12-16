@@ -77,7 +77,7 @@
     }
 
     function yildiz(n) {
-        return n.onemli ? el('span', { 'class': 'ls__yildiz', role: 'img', 'aria-label': 'Önemli', title: 'Önemli' }, Ajanda.ikon('yildiz', 16)) : null;
+        return Ajanda.onemRozeti(n.onem);
     }
 
     // ---------- Tamamlananlar ----------

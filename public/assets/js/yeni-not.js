@@ -1,4 +1,4 @@
-/* Yeni Not sayfası: başlık, liste/bölüm, önemli, eklentiler; tek API çağrısıyla kaydeder, sayfa yenilenmez. */
+/* Yeni Not sayfası: başlık, liste/bölüm, önem (0-5), eklentiler; tek API çağrısıyla kaydeder, sayfa yenilenmez. */
 (function () {
     'use strict';
 
@@ -38,7 +38,9 @@
     bolumleriDoldur();
 
     onemli.addEventListener('click', function () {
-        onemli.setAttribute('aria-pressed', onemli.getAttribute('aria-pressed') === 'true' ? 'false' : 'true');
+        var yeni = (Number(onemli.dataset.onem) + 1) % 6; // 0→1→…→5→0
+        Ajanda.onemDugmesiniCiz(onemli, yeni);
+        bildirim.replaceChildren(el('p', { 'class': 'gorsel-gizli' }, yeni ? 'Önem: ' + yeni + ' / 5.' : 'Önem yok.')); // role=status: sesli duyurulur
     });
 
     // ---------- Başlık ----------
@@ -128,7 +130,7 @@
         baslik.value = '';
         sayac.hidden = true;
         liste.temizle();
-        onemli.setAttribute('aria-pressed', 'false');
+        Ajanda.onemDugmesiniCiz(onemli, 0);
         // Liste ve bölüm seçimi kalır: art arda aynı yere not eklemek kolay olsun
         baslik.focus();
     }
@@ -164,7 +166,7 @@
             yontem: 'POST',
             govde: {
                 baslik: metin, liste_id: Number(listeSec.value), bolum_id: Number(bolumSec.value),
-                onemli: onemli.getAttribute('aria-pressed') === 'true', eklentiler: kalemler
+                onem: Number(onemli.dataset.onem), eklentiler: kalemler
             }
         }).then(function (y) {
             kaydediyor = false;

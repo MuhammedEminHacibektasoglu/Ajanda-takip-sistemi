@@ -193,7 +193,7 @@
         var l = listeler.filter(function (x) { return x.id === not.liste_id; })[0];
         var d = e.deger;
         return T.hazirla({ id: not.id, baslik: not.baslik, liste_id: not.liste_id, liste_ad: not.liste_ad, liste_renk: l ? l.renk : 'adacayi',
-            onemli: not.onemli, tamamlandi: not.tamamlandi, eklenti_id: e.id,
+            onem: not.onem, tamamlandi: not.tamamlandi, eklenti_id: e.id,
             tarih: d.tarih, saat: d.saat, bitis_tarih: d.bitis_tarih, bitis_saat: d.bitis_saat });
     }
 

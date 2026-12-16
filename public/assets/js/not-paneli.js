@@ -134,7 +134,7 @@
                 var baslikYaziliyor = !!zamanlayicilar.baslik || document.activeElement === baslik;
                 if (!baslikYaziliyor) { baslik.value = not.baslik; baslikHataGoster(''); }
                 tamamlandi.checked = not.tamamlandi;
-                onemli.setAttribute('aria-pressed', not.onemli ? 'true' : 'false');
+                Ajanda.onemDugmesiniCiz(onemli, not.onem);
                 hatirlaticiGoster();
                 if (eski.liste_id !== not.liste_id || eski.bolum_id !== not.bolum_id || String(not.bolum_id) !== bolumSec.value) secicileriDoldur();
                 var bekleyenVar = Object.keys(zamanlayicilar).some(function (k) { return k !== 'baslik'; })
@@ -167,7 +167,7 @@
                 baslik.value = not.baslik;
                 baslikHataGoster('');
                 tamamlandi.checked = not.tamamlandi;
-                onemli.setAttribute('aria-pressed', not.onemli ? 'true' : 'false');
+                Ajanda.onemDugmesiniCiz(onemli, not.onem);
                 olusturma.textContent = not.olusturma_gosterim;
                 sablonDugme.href = '/asistan/sablon/yeni?not=' + not.id;
                 secicileriDoldur();
@@ -199,7 +199,7 @@
                     // Yalnızca kaydedilemeyen alan eski değerine döner
                     if ('baslik' in alanlar) baslik.value = not.baslik;
                     if ('tamamlandi' in alanlar) tamamlandi.checked = not.tamamlandi;
-                    if ('onemli' in alanlar) onemli.setAttribute('aria-pressed', not.onemli ? 'true' : 'false');
+                    if ('onem' in alanlar) Ajanda.onemDugmesiniCiz(onemli, not.onem);
                     if ('liste_id' in alanlar || 'bolum_id' in alanlar) {
                         listeSec.value = String(not.liste_id);
                         bolumleriDoldur();
@@ -226,9 +226,10 @@
             });
             tamamlandi.addEventListener('change', function () { cekirdekKaydet(not.id, { tamamlandi: tamamlandi.checked }); });
             onemli.addEventListener('click', function () {
-                var yeni = onemli.getAttribute('aria-pressed') !== 'true';
-                onemli.setAttribute('aria-pressed', yeni ? 'true' : 'false');
-                cekirdekKaydet(not.id, { onemli: yeni });
+                var yeni = (Number(onemli.dataset.onem) + 1) % 6; // düğmedeki son değerden döner: hızlı basışlar sırayla kaydedilir, sonuncusu kalır
+                Ajanda.onemDugmesiniCiz(onemli, yeni);
+                bildir(yeni ? 'Önem: ' + yeni + ' / 5.' : 'Önem yok.');
+                cekirdekKaydet(not.id, { onem: yeni });
             });
             listeSec.addEventListener('change', function () {
                 var liste = listeler.filter(function (l) { return l.id === Number(listeSec.value); })[0];

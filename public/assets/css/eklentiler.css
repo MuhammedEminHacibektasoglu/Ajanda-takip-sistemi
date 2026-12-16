@@ -20,14 +20,14 @@
 }
 .eklenti-ekle-dugme:hover { background: var(--hover); color: var(--metin); }
 
-/* Önemli (yıldız) düğmesi: basılıyken yıldız dolar ve aria-pressed true olur */
+/* Önem düğmesi: her basışta 0→1→…→5→0; seviye rengi bilesenler.css'teki .onem-N sınıflarından gelir */
 .onemli-dugme {
     display: inline-flex; align-items: center; gap: var(--b-2); min-height: var(--dokunma); padding: 0 var(--b-3);
     border: 0; border-radius: var(--kose-dugme); background: transparent; box-shadow: var(--ic-cizgi-guclu); cursor: pointer;
 }
 .onemli-dugme:hover { background: var(--hover); }
-.onemli-dugme[aria-pressed="true"] { background: var(--cip-zemin); font-weight: 600; }
-.onemli-dugme[aria-pressed="true"] .ikon { fill: currentColor; }
+.onemli-dugme[class*="onem-"] { background: var(--rozet-zemin); color: var(--rozet-metin); font-weight: var(--agirlik-baslik); }
+.onemli-dugme[class*="onem-"]:hover { filter: brightness(0.96); }
 
 /* ---------- Girdiler ---------- */
 .girdi { max-width: 100%; }

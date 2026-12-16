@@ -19,7 +19,7 @@
 
             <div class="np__satir">
                 <label class="np__tamam"><input type="checkbox" id="np-tamamlandi"><span>Tamamlandı</span></label>
-                <button type="button" id="np-onemli" class="onemli-dugme" aria-pressed="false"><?= ikon('yildiz') ?><span>Önemli</span></button>
+                <button type="button" id="np-onemli" class="onemli-dugme" data-onem="0" aria-label="Önem yok. Değiştirmek için basın"><?= ikon('bayrak', 18) ?>Önem yok</button>
             </div>
 
             <div class="np__alanlar">

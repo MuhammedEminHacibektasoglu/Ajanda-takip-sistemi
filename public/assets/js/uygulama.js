@@ -69,6 +69,27 @@
         return svg;
     };
 
+    /** Önem rozeti (1-5): bayrak simgesi + sayı; önem 0 ise null (hiçbir şey gösterilmez). */
+    Ajanda.onemRozeti = function (onem) {
+        if (!onem) return null;
+        var r = document.createElement('span');
+        r.className = 'onem-rozet onem-' + onem;
+        r.setAttribute('role', 'img');
+        r.setAttribute('aria-label', 'Önem ' + onem + ' / 5');
+        r.title = 'Önem ' + onem + ' / 5';
+        r.appendChild(Ajanda.ikon('bayrak', 12));
+        r.appendChild(document.createTextNode(String(onem)));
+        return r;
+    };
+
+    /** Önem döngü düğmesinin görünümünü ayarlar (simge + sayı ya da "Önem yok") ve erişilebilir adını verir. */
+    Ajanda.onemDugmesiniCiz = function (dugme, onem) {
+        dugme.dataset.onem = String(onem);
+        dugme.className = dugme.className.replace(/\bonem-\d\b/g, '').trim() + (onem ? ' onem-' + onem : '');
+        dugme.setAttribute('aria-label', onem ? 'Önem: ' + onem + ' / 5. Değiştirmek için basın' : 'Önem yok. Değiştirmek için basın');
+        dugme.replaceChildren(Ajanda.ikon('bayrak', 18), document.createTextNode(onem ? String(onem) : 'Önem yok'));
+    };
+
     /** Sayfa yeniden yüklendikten sonra gösterilecek tek seferlik bildirim (silme gibi sayfa değiştiren işlemler için). */
     Ajanda.sonrakiBildirim = function (mesaj) {
         try { sessionStorage.setItem('ajanda-bildirim', mesaj); } catch (h) { /* depolama kapalıysa bildirim atlanır */ }

@@ -219,7 +219,7 @@ class OzetEpostasi
     public static function satir(array $o): string
     {
         $zaman = $o['aralik'] === null ? $o['saat_etiketi'] : (str_starts_with($o['aralik'], '→') ? 'Devam ' . $o['aralik'] : $o['aralik']);
-        return $zaman . ' · ' . $o['baslik'] . ' (' . $o['liste_ad'] . ')' . ($o['onemli'] ? ' · önemli' : '');
+        return $zaman . ' · ' . $o['baslik'] . ' (' . $o['liste_ad'] . ')' . ((int) $o['onem'] >= 1 ? ' · önem ' . (int) $o['onem'] : '');
     }
 
     /** Geciken not satırı: "Başlık (Liste) · 3 gün gecikti (8 Aralık)". */

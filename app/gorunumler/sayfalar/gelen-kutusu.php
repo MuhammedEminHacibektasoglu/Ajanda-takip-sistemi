@@ -1,6 +1,8 @@
 <?php
 // Gelen Kutusu kabuğu. Beklenen: $sayfaVerisi {veri, turler}. Çizim public/assets/js/gelen-kutusu.js'tedir.
 $gorunumler = ['gun' => 'Gün', 'hafta' => 'Hafta'];
+// Bildirimler bölümü: okunmamış varsa açık gelir; liste ve sayı güncellemesi public/assets/js/bildirim.js'tedir
+$okunmamis = Bildirim::okunmamisSayisi((int) Oturum::kullanici()['id']);
 ?>
 <div class="gk" id="gelen-kutusu">
     <header class="gk__ust">
@@ -17,6 +19,21 @@ $gorunumler = ['gun' => 'Gün', 'hafta' => 'Hafta'];
         </div>
     </header>
     <p class="gk__aralik soluk" id="gk-aralik"></p>
+
+    <section class="gk-bildirimler" aria-labelledby="bildirim-baslik">
+        <h2 class="gk-bildirimler__baslik" id="bildirim-baslik">
+            <button type="button" class="gk-bildirimler__dugme" id="bildirim-dugme" aria-expanded="<?= $okunmamis > 0 ? 'true' : 'false' ?>" aria-controls="bildirim-panel">
+                <?= ikon('ok-asagi', 16) ?><span>Bildirimler</span><span id="bildirim-yeni"><?= $okunmamis > 0 ? ' · ' . $okunmamis . ' yeni' : '' ?></span>
+            </button>
+        </h2>
+        <div class="gk-bildirimler__panel" id="bildirim-panel"<?= $okunmamis > 0 ? '' : ' hidden' ?>>
+            <div class="gk-bildirimler__arac">
+                <button type="button" class="dugme dugme--ikincil" id="bildirim-hepsi" hidden>Tümünü okundu say</button>
+            </div>
+            <ul class="bildirim-liste" id="bildirim-liste"></ul>
+            <p class="gk-bos" id="bildirim-bos" hidden>Henüz bildirim yok.</p>
+        </div>
+    </section>
 
     <?= Gorunum::parca('gelen-kutusu-sorular', ['bekleyenler' => $bekleyenler ?? []]) ?>
 

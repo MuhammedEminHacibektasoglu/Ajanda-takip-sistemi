@@ -1,6 +1,8 @@
 /*
  * Zaman çizelgesi: yalnızca ana tarihli notlar; günler yatayda, notlar ana tarihten bitişe uzanan çubuklar.
- * Ajanda.zamanCizelgesi.olustur({bugun, notAc(not, tetikleyici), ekle(baslik, 'Y-m-d') → Promise}) → {ciz(kap, notlar)}
+ * Ajanda.zamanCizelgesi.olustur({bugun, notAc(not, tetikleyici), ekle(baslik, 'Y-m-d') → Promise,
+ *   gunAraligi(not) → {bas, bit, saat, tam}, genislet(yon: -1|1) (isteğe bağlı: kenara yaklaşınca çağrılır), hedefAd (isteğe bağlı)}) → {ciz(kap, notlar, pencere)}
+ * pencere = {bas, bit} (gün numaraları): çizilecek aralık; çağıran bu aralığın notlarını getirir, kenara yaklaşılınca genislet'i dinler.
  * Yakınlık (Gün/Hafta/Ay) yalnızca gün sütununun genişliğini değiştirir. Çubuklar tam günleri kaplar (saat çubuk metninde ve
  * erişilebilir adında). Saatsiz tarihler dönüşümsüzdür; gün hesapları notlar-ortak.js'teki gün numaralarıyla yapılır.
  * Konum ve boyutlar CSS özel değişkenleriyle (CSSOM) verilir: satır içi style="" CSP'ye takılır.
@@ -14,7 +16,6 @@
 
     var YAKINLIKLAR = { gun: 200, hafta: 88, ay: 36 };
     var YAKINLIK_ADLARI = { gun: 'Gün', hafta: 'Hafta', ay: 'Ay' };
-    var GERI = 30, ILERI = 90;          // varsayılan aralık (gün)
     var EN_UZAK = 1100;                  // bugünden bu kadar uzağa genişler; ötesi çizilmez, bilgi satırında sayılır
 
     Ajanda.zamanCizelgesi = {
@@ -26,31 +27,29 @@
 
             function azHareket() { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
 
-            function ciz(kap, notlar) {
+            function ciz(kap, notlar, pencere) {
                 sonKap = kap;
                 var onceki = kap.querySelector('.zc');
                 if (onceki) merkez = merkezHesapla(onceki);
 
                 var bugunNo = O.gunNo(sec.bugun);
                 var tarihli = [];
-                var tarihsiz = 0;
                 var uzak = 0;
+                // Çizilen aralık bugün ± EN_UZAK ile sınırlıdır; pencere dışındaki kısım kaydırınca gelir (yalnızca EN_UZAK ötesi "devam ediyor" sayılır)
+                var bas = Math.max(pencere.bas, bugunNo - EN_UZAK);
+                var bit = Math.min(pencere.bit, bugunNo + EN_UZAK);
                 notlar.forEach(function (n) {
-                    var a = O.aralik(n);
-                    if (!a) { tarihsiz++; return; }
+                    var a = sec.gunAraligi(n);
                     if (a.bit < bugunNo - EN_UZAK || a.bas > bugunNo + EN_UZAK) { uzak++; return; }
-                    // Çok uzağa uzanan tarih aralığı çizelgeyi şişirmesin: uçlar bugün ± EN_UZAK'a sıkıştırılır
+                    if (a.bit < bas || a.bas > bit) return; // pencerenin dışında
                     var kes = {};
                     for (var k in a) kes[k] = a[k];
-                    kes.bas = Math.max(a.bas, bugunNo - EN_UZAK);
-                    kes.bit = Math.min(a.bit, bugunNo + EN_UZAK);
-                    kes.solKesik = a.bas < kes.bas;
-                    kes.sagKesik = a.bit > kes.bit;
+                    kes.solKesik = a.bas < bugunNo - EN_UZAK;
+                    kes.sagKesik = a.bit > bugunNo + EN_UZAK;
+                    kes.bas = Math.max(a.bas, bas);
+                    kes.bit = Math.min(a.bit, bit);
                     tarihli.push({ not: n, a: kes });
                 });
-                var bas = bugunNo - GERI;
-                var bit = bugunNo + ILERI;
-                tarihli.forEach(function (t) { bas = Math.min(bas, t.a.bas); bit = Math.max(bit, t.a.bit); });
                 var gunSayisi = bit - bas + 1;
 
                 // Açgözlü yerleştirme: başlangıca, sonra uzunluğa göre; üst üste binenler alt satıra
@@ -108,7 +107,7 @@
                     var ad = n.baslik + (t.a.tam ? ', ' + t.a.tam : '') + (n.tamamlandi ? ', tamamlandı' : '')
                         + (t.a.solKesik ? ', çizelgeden önce başlıyor, devam ediyor' : '') + (t.a.sagKesik ? ', çizelgenin ötesinde devam ediyor' : '');
                     var cubuk = el('button', { type: 'button', 'class': 'zc__cubuk' + (n.tamamlandi ? ' zc__cubuk--bitti' : ''),
-                        'data-odak': 'not-' + n.id + '-baslik', 'aria-label': ad, title: ad },
+                        'data-odak': 'not-' + n.id + '-baslik', 'data-renk': n.liste_renk, 'aria-label': ad, title: ad },
                         yakinlik === 'gun' && t.a.saat ? el('span', { 'class': 'zc__cubuk-saat' }, t.a.saat) : null,
                         el('span', { 'class': 'zc__cubuk-metin' }, (t.a.solKesik ? '← devam ediyor · ' : '') + n.baslik + (t.a.sagKesik ? ' · devam ediyor →' : '')));
                     cubuk.style.setProperty('--bas', String(t.a.bas - bas));
@@ -140,7 +139,7 @@
                         if (k === yakinlik) return;
                         merkez = merkezHesapla(pano);
                         yakinlik = k;
-                        ciz(kap, notlar);
+                        ciz(kap, notlar, pencere);
                         O.odakGeri(kap, ['zc-yakinlik-' + k]);
                     });
                     seg.appendChild(d);
@@ -151,12 +150,11 @@
 
                 var parcalar = [aracKap];
                 var bilgi = [];
-                if (tarihsiz) bilgi.push(tarihsiz + ' zamansız görev bu görünümde yer almaz.');
                 if (uzak) bilgi.push(uzak + ' görev bugünden çok uzak tarihli olduğu için çizilmedi.');
                 if (bilgi.length) parcalar.push(el('p', { 'class': 'zc-bilgi' }, bilgi.join(' ')));
                 if (!tarihli.length) {
                     parcalar.push(el('div', { 'class': 'zc-bos' },
-                        el('p', null, 'Bu listede tarihli görev yok.'),
+                        el('p', null, 'Bu aralıkta tarihli görev yok.'),
                         el('p', { 'class': 'soluk' }, 'Bir görevin ana tarihini ayrıntı panelinden belirleyin ya da yukarıdan tarihli görev ekleyin; çizelgede burada görünür.')));
                 }
                 parcalar.push(pano);
@@ -166,8 +164,13 @@
                 guncelGw = gw;
                 var hedef = merkez === null ? bugunNo + 0.5 : merkez;
                 ortala(pano, hedef - bas, 0.5);
-                pano.addEventListener('scroll', function () { merkezKaydet(pano); });
-                function merkezKaydet(p) { merkez = merkezHesapla(p); }
+                pano.addEventListener('scroll', function () {
+                    merkez = merkezHesapla(pano);
+                    // Kenara bir ekran genişliği kala çağıran aralığı genişletir (sınırda ya da yüklenirken o kendi yok sayar)
+                    if (!sec.genislet) return;
+                    if (pano.scrollLeft < pano.clientWidth) sec.genislet(-1);
+                    else if (pano.scrollWidth - pano.scrollLeft - pano.clientWidth < pano.clientWidth) sec.genislet(1);
+                });
             }
 
             function arac(anahtar, ikonAdi, ad, metin, calistir) {
@@ -202,6 +205,7 @@
                 var form = el('form', { 'class': 'zc-form', novalidate: '' },
                     el('div', { 'class': 'alan' }, el('label', { 'for': 'zc-baslik' }, 'Görev başlığı'), baslik),
                     el('div', { 'class': 'alan' }, el('label', { 'for': 'zc-tarih' }, 'Tarih'), gun),
+                    sec.hedefAd ? el('p', { 'class': 'soluk' }, '“' + sec.hedefAd + '” listesine eklenir.') : null,
                     hata, el('div', { 'class': 'pencere__eylemler' }, iptal, ekle));
                 var pencere = Ajanda.pencere('Tarihli görev ekle', form);
                 baslik.focus();

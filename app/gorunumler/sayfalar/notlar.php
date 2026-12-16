@@ -1,6 +1,6 @@
 <?php
-// Bir listenin sayfası. Beklenen: $liste, $sayfaVerisi. Çizim public/assets/js/notlar.js ve zaman-cizelgesi.js'tedir.
-$gorunumler = ['liste' => 'Liste', 'kanban' => 'Kanban', 'zaman' => 'Zaman çizelgesi'];
+// Bir listenin sayfası. Beklenen: $liste, $sayfaVerisi. Çizim public/assets/js/notlar.js'tedir.
+$gorunumler = ['liste' => 'Liste', 'kanban' => 'Kanban'];
 ?>
 <div class="nsayfa" id="notlar-sayfasi" data-liste-id="<?= (int) $liste['id'] ?>">
     <header class="nsayfa__ust">

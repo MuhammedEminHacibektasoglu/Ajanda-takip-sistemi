@@ -1,5 +1,5 @@
 <?php
-// Notlar sayfaları: bir listenin Liste / Kanban / Zaman çizelgesi görünümleri, Tamamlananlar ve Çöp kutusu.
+// Notlar sayfaları: bir listenin Liste / Kanban görünümleri, Tamamlananlar ve Çöp kutusu.
 // Veri sayfaya JSON olarak gömülür; çizim ve değişiklikler public/assets/js/ altındaki betiklerdedir.
 
 class NotlarSayfasiDenetleyici
@@ -19,7 +19,7 @@ class NotlarSayfasiDenetleyici
         $this->listeSayfasi(Liste::sistemListesiId($this->kid));
     }
 
-    /** /notlar/{id}?gorunum=liste|kanban|zaman&not={id} */
+    /** /notlar/{id}?gorunum=liste|kanban&not={id} */
     public function liste(array $p): void
     {
         $this->listeSayfasi(ctype_digit($p['id']) ? (int) $p['id'] : 0);
@@ -51,6 +51,9 @@ class NotlarSayfasiDenetleyici
             return;
         }
         $gorunum = $_GET['gorunum'] ?? '';
+        if ($gorunum === 'zaman') { // eski bağlantı: zaman çizelgesi artık ayrı sayfa
+            Yanit::yonlendir('/zaman-cizelgesi', 301);
+        }
         $gorunum = is_string($gorunum) && in_array($gorunum, Liste::GORUNUMLER, true) ? $gorunum : $liste['gorunum'];
         $acNot = $_GET['not'] ?? '';
         $notlar = Not::listele($this->kid, $this->tz, $listeId, null, false, $kirpildi);
@@ -58,7 +61,7 @@ class NotlarSayfasiDenetleyici
             'baslik' => $liste['ad'],
             'kimlik' => 'liste-' . $listeId,
             'css' => ['eklentiler', 'not-paneli', 'notlar'],
-            'js' => ['eklentiler', 'not-paneli', 'notlar-ortak', 'zaman-cizelgesi', 'notlar'],
+            'js' => ['eklentiler', 'not-paneli', 'notlar-ortak', 'notlar'],
             'menuListeleri' => $listeler,
             'liste' => $liste,
             'sayfaVerisi' => [

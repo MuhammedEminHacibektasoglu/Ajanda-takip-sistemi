@@ -13,7 +13,7 @@ class Liste
         'notlar' => 'Görev', 'ev' => 'Ev', 'kitap' => 'Kitap', 'is' => 'İş', 'alisveris' => 'Alışveriş',
         'kalp' => 'Kalp', 'hedef' => 'Hedef', 'bayrak' => 'Bayrak', 'okul' => 'Okul', 'gezi' => 'Gezi',
     ];
-    public const GORUNUMLER = ['liste', 'kanban', 'zaman'];
+    public const GORUNUMLER = ['liste', 'kanban']; // 'zaman' Faz 2'de ayrı sayfaya taşındı; eski kayıtlar okunurken 'liste'ye düşer
 
     /**
      * Yeni kullanıcının silinemez "Görevlerim" listesini ve tek "Genel" bölümünü açar.
@@ -69,7 +69,8 @@ class Liste
         $listeler = [];
         foreach ($s->fetchAll() as $l) {
             $listeler[(int) $l['id']] = [
-                'id' => (int) $l['id'], 'ad' => $l['ad'], 'renk' => $l['renk'], 'ikon' => $l['ikon'], 'gorunum' => $l['gorunum'],
+                'id' => (int) $l['id'], 'ad' => $l['ad'], 'renk' => $l['renk'], 'ikon' => $l['ikon'],
+                'gorunum' => in_array($l['gorunum'], self::GORUNUMLER, true) ? $l['gorunum'] : 'liste',
                 'sistem' => (int) $l['sistem'] === 1, 'acik_sayi' => 0, 'bolumler' => [],
             ];
         }
@@ -222,7 +223,7 @@ class Liste
     /** Listenin son seçilen görünümünü kaydeder. Kullanıcının değilse false. */
     public static function gorunumKaydet(int $id, int $kullaniciId, mixed $gorunum): bool
     {
-        $gorunum = self::secenek($gorunum, self::GORUNUMLER, 'gorunum', 'Görünüm liste, kanban ya da zaman olmalı.');
+        $gorunum = self::secenek($gorunum, self::GORUNUMLER, 'gorunum', 'Görünüm liste ya da kanban olmalı.');
         Veritabani::baglan()->prepare('UPDATE listeler SET gorunum = ? WHERE id = ? AND kullanici_id = ?')->execute([$gorunum, $id, $kullaniciId]);
         return self::kullanicininMi($id, $kullaniciId);
     }

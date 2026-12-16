@@ -50,7 +50,7 @@ class Not
             Kota::metinDenetle($kullaniciId, array_sum(array_map(fn(array $h) => strlen((string) $h['sutunlar']['deger_metin']), $hazirlar)));
             self::listeDoluysaReddet($kullaniciId, $listeId);
             $pdo->prepare('INSERT INTO notlar (kullanici_id, baslik, liste_id, bolum_id, onem, sira) VALUES (?, ?, ?, ?, ?, ?)')
-                ->execute([$kullaniciId, $baslik, $listeId, $bolumId, self::onemDerecesi($girdi['onem'] ?? 0), self::sonSira($bolumId)]);
+                ->execute([$kullaniciId, $baslik, $listeId, $bolumId, self::onemDerecesi($girdi['onem'] ?? null), self::sonSira($bolumId)]);
             $id = (int) $pdo->lastInsertId();
             foreach ($hazirlar as $i => $hazir) {
                 try {
@@ -403,6 +403,7 @@ class Not
     /** Önem derecesi: 0 (yok) – 5 arası tam sayı; başka her şey 422. */
     private static function onemDerecesi(mixed $d): int
     {
+        $d ??= 0; // null = önem yok
         if (is_string($d) && preg_match('/^[0-5]$/', $d) === 1) {
             $d = (int) $d;
         }

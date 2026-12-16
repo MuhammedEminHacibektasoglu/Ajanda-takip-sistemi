@@ -136,7 +136,7 @@ class GelenKutusu
              FROM notlar n JOIN listeler l ON l.id = n.liste_id
              LEFT JOIN not_eklentileri e ON e.not_id = n.id AND e.ana_tarih = 1
              WHERE n.kullanici_id = ? AND n.onem >= 3 AND n.silindi_at IS NULL AND n.tamamlandi_at IS NULL
-             ORDER BY e.deger_tarih IS NULL, e.deger_tarih, n.id LIMIT ' . (self::ONEMLI_SINIRI + count($gosterilen))
+             ORDER BY n.onem DESC, e.deger_tarih IS NULL, e.deger_tarih, n.id LIMIT ' . (self::ONEMLI_SINIRI + count($gosterilen))
         );
         $s->execute([$kullaniciId]);
         // Sınır süzgeçten SONRA uygulanır: sorgu, zaten gösterilenleri karşılayacak kadar fazla satır çeker

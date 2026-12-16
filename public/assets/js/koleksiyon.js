@@ -66,6 +66,7 @@
 
     function meta(n) {
         var m = el('span', { 'class': 'ls__meta' });
+        if (n.onem) m.appendChild(Ajanda.onemRozeti(n.onem));
         var kisa = O.kisaTarih(n, bugun);
         if (kisa) m.appendChild(el('span', { 'class': 'ls__tarih', title: O.tamTarih(n) }, kisa));
         var ek = O.ekler(n);
@@ -76,17 +77,13 @@
         return m;
     }
 
-    function yildiz(n) {
-        return Ajanda.onemRozeti(n.onem);
-    }
-
     // ---------- Tamamlananlar ----------
     function tamamlananSatiri(n) {
         var li = el('li', { 'class': 'ls ls--bitti', 'data-not-id': n.id });
         li.appendChild(O.onayKutusu(n, function (isaret) { if (!isaret) yenidenAc(n); }));
         var baslik = el('button', { type: 'button', 'class': 'ls__baslik', 'data-odak': 'not-' + n.id + '-baslik' }, n.baslik);
         baslik.addEventListener('click', function () { panel.ac(n.id, baslik); });
-        li.append(yildiz(n) || '', baslik, meta(n), el('p', { 'class': 'ls__yer' }, yerMetni(n)));
+        li.append(baslik, meta(n), el('p', { 'class': 'ls__yer' }, yerMetni(n)));
         return li;
     }
 
@@ -102,7 +99,7 @@
     // ---------- Çöp kutusu ----------
     function copSatiri(n) {
         var li = el('li', { 'class': 'ls ls--cop', 'data-not-id': n.id });
-        li.append(yildiz(n) || '', el('span', { 'class': 'ls__baslik' }, n.baslik), meta(n), el('p', { 'class': 'ls__yer' }, yerMetni(n)));
+        li.append(el('span', { 'class': 'ls__baslik' }, n.baslik), meta(n), el('p', { 'class': 'ls__yer' }, yerMetni(n)));
         var eylem = el('div', { 'class': 'cop-eylem' });
         if (onaydaki === n.id) {
             var vazgec = el('button', { type: 'button', 'class': 'dugme dugme--ikincil', 'data-odak': 'not-' + n.id + '-vazgec' }, 'Vazgeç');

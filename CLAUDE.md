@@ -156,7 +156,8 @@ Masaüstü: sol menü 208px; 720px altında üst çubuk + soldan çekmece menü.
 - **Alt ajanlar varsayılan `sonnet`** (kullanıcı kararı). Basit tarama/arama `haiku`. `opus` yalnızca gerçekten zor yerde (ör. güvenlik bulgularının doğrulanması) ve kullanıcıya söylenerek. **`fable` hiç kullanılmaz.**
 - Her aşama: 1 **uygulayıcı** (sonnet) → 1 **gözden geçiren** (sonnet, `/code-review`) → yönetici kabulü → `[x]`. 5, 9, 10 aşamaları 4'ten sonra birbirinden bağımsızdır; gerekirse git worktree ile paralel yürütülür.
 - Plan/şartname incelemesi: **EGM** (`/egm:…`, taze gözlü gözden geçiriciler). Güvenlik: **security-audit**. Arayüz: **frontend-design**, **ui-ux-pro-max**, **unslop**. Kütüphane belgeleri (PHPMailer, PDO, MDN): **context7**. İş akışı: **superpowers** (plan yazma, alt ajanla geliştirme).
-- Bilinçli olarak kurulmayanlar: claude-mem (bellek CLAUDE.md'de), ECC (superpowers ile çakışır), graphify (kod tabanı küçük), Agent-Reach (gereksiz), ponytail (erişilebilirlik ve güvenlik ayrıntısını kısabilir), REA (TickTick'in iç yapısı gerekmiyor; davranış ekran görüntüsü/videodan alınır).
+- **Ponytail** (kullanıcı kararı 2026-12-16; `ponytail@ponytail` 5.4.0, kullanıcı kapsamı, alt ajanlara da kancayla gelir): en basit çalışan çözüm. **Sınır:** §6 güvenlik ve §8 erişilebilirlik kuralları sadelik uğruna kısılmaz.
+- Bilinçli olarak kurulmayanlar: claude-mem (bellek CLAUDE.md'de), ECC (superpowers ile çakışır), graphify (kod tabanı küçük), Agent-Reach (gereksiz), REA (TickTick'in iç yapısı gerekmiyor; davranış ekran görüntüsü/videodan alınır).
 
 ## 12. Çalıştırma (yerel)
 ```

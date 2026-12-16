@@ -1,5 +1,5 @@
 <?php
-// Site içi bildirimler (zil). Her sorgu kullanici_id ile süzülür.
+// Site içi bildirimler (Gelen Kutusu bölümü, menü rozeti). Her sorgu kullanici_id ile süzülür.
 // Bildirim bir notu gösterebilir; not silinirse not_id NULL olur (bildirim kalır, bağlantısı olmaz).
 
 class Bildirim

@@ -92,6 +92,14 @@ button, input, select, textarea { font: inherit; color: inherit; }
     text-align: left; text-decoration: none; cursor: pointer;
 }
 .menu__oge:hover { background: var(--hover); }
+/* Gelen Kutusu yanındaki okunmamış bildirim rozeti */
+.menu__rozet {
+    display: inline-flex; flex: none; align-items: center; justify-content: center; margin-left: auto;
+    min-width: 20px; height: 20px; padding: 0 var(--b-1); border-radius: var(--kose-etiket);
+    background: var(--metin); color: var(--zemin); font-size: var(--boyut-xs); font-weight: 600; font-variant-numeric: tabular-nums;
+}
+.menu__rozet[hidden] { display: none; }
+.menu__oge > span:not([class]) { white-space: nowrap; }
 .menu__oge[aria-current="page"] { background: var(--secili); font-weight: 600; }
 
 .ust-cubuk, .ortu, .ikon-dugme.menu__kapat { display: none; }

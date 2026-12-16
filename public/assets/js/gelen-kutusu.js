@@ -34,7 +34,9 @@
     var tazeleZamani = null;
 
     // Periyodik soru kartlarının kabı ve veriyi tazeleme kancası
-    Ajanda.gelenKutusu = { sorularKap: document.getElementById('gk-sorular'), yenile: function () { return yukle(true); } };
+    Ajanda.gelenKutusu = { sorularKap: document.getElementById('gk-sorular'), yenile: function () { return yukle(true); },
+        // Bildirim listesinden görev, sayfadan ayrılmadan ayrıntı panelinde açılır (bildirim.js)
+        notAc: function (id, tetik) { panel.ac(id, tetik); } };
 
     // ---------- Yardımcılar ----------
     function bildir(mesaj, hata) {

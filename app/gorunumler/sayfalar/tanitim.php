@@ -11,7 +11,7 @@ $ozellikler = [
 $adimlar = [
     ['Görevi yaz',                       'Aklına geleni başlık olarak kaydet. "Mat101 ödevi" yeter.'],
     ['Eklenti ekle ya da asistana sor',   'Teslim tarihi, ders, belge gibi ayrıntıları ekle; ya da asistan soruları sorsun.'],
-    ['Gelen Kutusu hatırlatsın',          'Tarihi gelen görevler Gelen Kutusu\'nda, zili çalan bildirimlerde ve e-postanda olur.'],
+    ['Gelen Kutusu hatırlatsın',          'Tarihi gelen görevler Gelen Kutusu\'nda, bildirimlerinde ve e-postanda olur.'],
 ];
 ?>
 <section class="t-kahraman" aria-labelledby="t-baslik">

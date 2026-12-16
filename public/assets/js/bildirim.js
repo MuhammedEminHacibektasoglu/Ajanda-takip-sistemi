@@ -1,34 +1,33 @@
 /*
- * Zil: okunmamış sayısı rozeti, açılır bildirim listesi, 60 sn'de bir yoklama, tarayıcı bildirimi.
- * Açılışta sayı ve son bildirim id'si sayfaya gömülüdür (uygulama-verisi); liste zil açılınca alınır.
+ * Bildirimler: her girişli sayfada okunmamış sayısı (menüde Gelen Kutusu rozeti), 60 sn'de bir yoklama, kibar duyuru,
+ * tarayıcı bildirimi. Gelen Kutusu sayfasında ayrıca üstteki katlanır "Bildirimler" bölümü (liste, okundu işaretleme) çizilir.
+ * Açılışta sayı ve son bildirim id'si sayfaya gömülüdür (uygulama-verisi); liste yalnızca bölüm olan sayfada alınır.
  * Yoklama: GET /api/bildirimler?sonra=<son id> (sekme gizliyken durur, görününce hemen yoklar).
  * Yeni bildirim gelince kibar (aria-live="polite") duyuru yapılır; Ayarlar'da tarayıcı bildirimi açıksa ve izin verilmişse
- * new Notification(...) gösterilir (tıklayınca ilgili not açılır). İzin burada İSTENMEZ: yalnızca Ayarlar'daki düğme ister.
- * Bildirim, bağlandığı notun sayfasını açar: /gorevler/{liste}?not={id}.
+ * new Notification(...) gösterilir (tıklayınca ilgili görev açılır). İzin burada İSTENMEZ: yalnızca Ayarlar'daki düğme ister.
+ * Bildirim, bağlandığı görevin sayfasını açar: /gorevler/{liste}?not={id}; Gelen Kutusu'nda görev ayrıntı panelinde açılır.
  */
 (function () {
     'use strict';
 
     var Ajanda = window.Ajanda;
     var el = Ajanda.el;
-    var kok = document.getElementById('zil');
-    if (!kok) return;
-
-    var dugme = document.getElementById('zil-dugme');
-    var rozet = document.getElementById('zil-rozet');
-    var panel = document.getElementById('zil-panel');
-    var liste = document.getElementById('zil-liste');
-    var bosP = document.getElementById('zil-bos');
-    var hepsiD = document.getElementById('zil-hepsi');
-    var duyuru = document.getElementById('zil-duyuru');
+    var rozet = document.getElementById('menu-rozet');
+    var duyuru = document.getElementById('bildirim-duyuru');
+    // Gelen Kutusu'ndaki katlanır bölüm (başka sayfalarda yoktur)
+    var dugme = document.getElementById('bildirim-dugme');
+    var sayiMetni = document.getElementById('bildirim-yeni');
+    var panel = document.getElementById('bildirim-panel');
+    var liste = document.getElementById('bildirim-liste');
+    var bosP = document.getElementById('bildirim-bos');
+    var hepsiD = document.getElementById('bildirim-hepsi');
     var veri = Ajanda.uygulamaVerisi().bildirim || { okunmamis: 0, son_id: 0, tarayici: false };
 
     var okunmamis = veri.okunmamis;
     var sonId = veri.son_id;
     var tarayici = !!veri.tarayici;
-    var ogeler = [];          // son 30 bildirim (en yeni üstte); null: henüz alınmadı
+    var ogeler = [];          // son 30 bildirim (en yeni üstte)
     var alindi = false;
-    var acik = false;
     var YOKLAMA_MS = 60000;
     var bilinen = {};         // görülmüş bildirim id'leri (yoklama ile yükleme yarışında aynı bildirim iki kez işlenmesin)
     var istekSirasi = 0;      // en son başlatılan istek; daha eski bir yanıt sayacı geri almasın
@@ -50,13 +49,20 @@
         return t.getDate() + ' ' + ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'][t.getMonth()];
     }
 
+    /** Menü rozeti (0'da gizli, 99+ sınırı; sayı yanında gizli metin: renk/sayı tek başına anlam taşımaz) ve bölüm başlığı. */
     function rozetGuncelle() {
-        rozet.textContent = okunmamis > 99 ? '99+' : String(okunmamis);
-        rozet.hidden = okunmamis <= 0;
-        dugme.setAttribute('aria-label', 'Bildirimler' + (okunmamis > 0 ? ', ' + okunmamis + ' okunmamış' : ''));
+        if (rozet) {
+            rozet.hidden = okunmamis <= 0;
+            rozet.replaceChildren(
+                el('span', { 'aria-hidden': 'true' }, okunmamis > 99 ? '99+' : String(okunmamis)),
+                el('span', { 'class': 'gorsel-gizli' }, ' okunmamış bildirim')
+            );
+        }
+        if (sayiMetni) sayiMetni.textContent = okunmamis > 0 ? ' · ' + okunmamis + ' yeni' : '';
     }
 
     function listeCiz() {
+        if (!liste) return;
         liste.replaceChildren();
         bosP.hidden = ogeler.length > 0;
         hepsiD.hidden = ogeler.length === 0;
@@ -66,48 +72,28 @@
             var ic = [
                 b.okundu ? null : el('span', { 'class': 'gorsel-gizli' }, 'Okunmamış: '),
                 el('span', null, b.mesaj),
-                el('span', { 'class': 'zil__zaman' }, goreli(b.olusturma))
+                el('span', { 'class': 'bildirim-oge__zaman' }, goreli(b.olusturma))
             ];
-            var sinif = 'zil__oge' + (b.okundu ? '' : ' zil__oge--yeni');
+            var sinif = 'bildirim-oge' + (b.okundu ? '' : ' bildirim-oge--yeni');
             // Bağlantısız bildirim de tıklanabilir düğmedir (tıklayınca okundu olur)
             var oge = href ? el('a', { 'class': sinif, href: href, 'data-bildirim': b.id })
                 : el('button', { type: 'button', 'class': sinif, 'data-bildirim': b.id });
+            if (href && b.not_id && b.tur !== 'periyodik_soru') oge.setAttribute('data-not', b.not_id);
             ic.forEach(function (c) { if (c) oge.appendChild(c); });
             liste.appendChild(el('li', null, oge));
         });
     }
 
-    // ---------- Açma / kapama ----------
-    function ac() {
-        acik = true;
-        panel.hidden = false;
-        dugme.setAttribute('aria-expanded', 'true');
-        document.addEventListener('keydown', tus, true);
-        document.addEventListener('mousedown', disariTikla, true);
-        yukle().then(function () {
-            if (!acik) return;
-            var ilk = liste.querySelector('a, button');
-            (ilk || panel).focus();
+    // ---------- Bölümü aç/kapa (Gelen Kutusu) ----------
+    if (dugme) {
+        dugme.addEventListener('click', function () {
+            var acik = dugme.getAttribute('aria-expanded') === 'true';
+            dugme.setAttribute('aria-expanded', acik ? 'false' : 'true');
+            panel.hidden = acik;
         });
-        if (alindi) listeCiz();
     }
-    function kapat(odakDon) {
-        acik = false;
-        panel.hidden = true;
-        dugme.setAttribute('aria-expanded', 'false');
-        document.removeEventListener('keydown', tus, true);
-        document.removeEventListener('mousedown', disariTikla, true);
-        if (odakDon) dugme.focus();
-    }
-    function tus(o) {
-        if (o.key === 'Escape') { o.preventDefault(); o.stopPropagation(); kapat(true); }
-    }
-    function disariTikla(o) {
-        if (!kok.contains(o.target)) kapat(false);
-    }
-    dugme.addEventListener('click', function () { if (acik) kapat(true); else ac(); });
 
-    /** Son 30 bildirimi alır (zil her açıldığında tazelenir). */
+    /** Son 30 bildirimi alır (yalnızca bölüm olan sayfada). */
     function yukle() {
         var sira = ++istekSirasi;
         return Ajanda.api('/api/bildirimler').then(function (y) {
@@ -122,8 +108,9 @@
             listeCiz();
         });
     }
+    if (liste) yukle();
 
-    // ---------- Okundu ----------
+    // ---------- Okundu (yalnızca bölüm olan sayfada) ----------
     function okunduYap(o) {
         var a = o.target.closest('[data-bildirim]');
         if (!a) return;
@@ -135,25 +122,35 @@
             rozetGuncelle();
             // Sayfa değişirken de gitsin diye keepalive; gezinme normal sürer
             Ajanda.api('/api/bildirimler/' + id + '/okundu', { yontem: 'POST', govde: {}, keepalive: true });
-            if (a.tagName === 'BUTTON') listeCiz();   // bağlantısız bildirimde sayfa değişmez: görünümü hemen güncelle
-            if (a.tagName === 'BUTTON') { var h = liste.querySelector('[data-bildirim="' + id + '"]'); if (h) h.focus(); }
+        }
+        // Gelen Kutusu'nda görev sayfadan ayrılmadan ayrıntı panelinde açılır (liste yeniden çizilir, odak yeni öğeye döner)
+        var notId = a.getAttribute('data-not');
+        var gk = Ajanda.gelenKutusu;
+        var panelde = o.type === 'click' && notId && gk && gk.notAc;
+        if (panelde) o.preventDefault();
+        if (panelde || a.tagName === 'BUTTON') {
+            listeCiz();
+            a = liste.querySelector('[data-bildirim="' + id + '"]');
+            if (panelde) gk.notAc(Number(notId), a); else if (a) a.focus();
         }
     }
-    liste.addEventListener('click', okunduYap);
-    // Orta tık yeni sekmede açar (click tetiklenmez): okundu yine işaretlensin
-    liste.addEventListener('auxclick', function (o) { if (o.button === 1) okunduYap(o); });
-    hepsiD.addEventListener('click', function () {
-        hepsiD.disabled = true;
-        Ajanda.api('/api/bildirimler/okundu', { yontem: 'POST', govde: {} }).then(function (y) {
-            if (!y.tamam) { hepsiD.disabled = false; duyuru.textContent = 'Okundu işaretlenemedi: ' + y.hata; return; }
-            ogeler.forEach(function (b) { b.okundu = true; });
-            okunmamis = 0;
-            rozetGuncelle();
-            listeCiz();
-            duyuru.textContent = 'Tüm bildirimler okundu olarak işaretlendi.';
-            hepsiD.focus();
+    if (liste) {
+        liste.addEventListener('click', okunduYap);
+        // Orta tık yeni sekmede açar (click tetiklenmez): okundu yine işaretlensin
+        liste.addEventListener('auxclick', function (o) { if (o.button === 1) okunduYap(o); });
+        hepsiD.addEventListener('click', function () {
+            hepsiD.disabled = true;
+            Ajanda.api('/api/bildirimler/okundu', { yontem: 'POST', govde: {} }).then(function (y) {
+                if (!y.tamam) { hepsiD.disabled = false; duyuru.textContent = 'Okundu işaretlenemedi: ' + y.hata; return; }
+                ogeler.forEach(function (b) { b.okundu = true; });
+                okunmamis = 0;
+                rozetGuncelle();
+                listeCiz();
+                duyuru.textContent = 'Tüm bildirimler okundu olarak işaretlendi.';
+                hepsiD.focus();
+            });
         });
-    });
+    }
 
     // ---------- Yoklama ve tarayıcı bildirimi ----------
     function tarayiciBildirimi(yeniler) {
@@ -189,7 +186,7 @@
                 tarayiciBildirimi(yeniler.slice().reverse());
             }
             rozetGuncelle();
-            if (acik && alindi) listeCiz();
+            if (alindi) listeCiz();
         });
     }
     setInterval(yokla, YOKLAMA_MS);

@@ -16,20 +16,27 @@ if (Oturum::yoneticiMi()) {
     $menuAlt[] = ['yonetim', '/yonetim/kullanicilar', 'Yönetim', 'yonetim'];
 }
 $kimlik ??= '';
-// Zil (bildirimler): açılışta okunmamış sayısı ve son bildirim id'si; sonrası public/assets/js/bildirim.js yoklamasıyla
-$zilKullanici = (int) Oturum::kullanici()['id'];
-$zilVerisi = [
-    'okunmamis' => Bildirim::okunmamisSayisi($zilKullanici),
-    'son_id' => Bildirim::sonId($zilKullanici),
-    'tarayici' => BildirimAyari::tarayiciAcikMi($zilKullanici),
+// Bildirimler (menü rozeti, Gelen Kutusu bölümü): açılışta okunmamış sayısı ve son bildirim id'si; sonrası public/assets/js/bildirim.js yoklamasıyla
+$bildirimKullanici = (int) Oturum::kullanici()['id'];
+$bildirimVerisi = [
+    'okunmamis' => Bildirim::okunmamisSayisi($bildirimKullanici),
+    'son_id' => Bildirim::sonId($bildirimKullanici),
+    'tarayici' => BildirimAyari::tarayiciAcikMi($bildirimKullanici),
 ];
 // Menüdeki listeler (denetleyici verdiyse aynı veri yeniden okunmaz)
 $menuListeleri ??= Liste::hepsi((int) Oturum::kullanici()['id']);
 // Menü bağlantısı: seçiliyse aria-current="page"
-$menuBaglantisi = function (array $oge) use ($kimlik): string {
+$menuBaglantisi = function (array $oge) use ($kimlik, $bildirimVerisi): string {
     [$id, $adres, $yazi, $ikonAdi] = $oge;
     $secili = $id === $kimlik ? ' aria-current="page"' : '';
-    return '<a class="menu__oge" href="' . e($adres) . '"' . $secili . '>' . ikon($ikonAdi) . '<span>' . e($yazi) . '</span></a>';
+    // Gelen Kutusu'nun yanında okunmamış bildirim rozeti (sayıyı bildirim.js günceller; 0'da gizli)
+    $rozet = '';
+    if ($id === 'gelen-kutusu') {
+        $n = (int) $bildirimVerisi['okunmamis'];
+        $rozet = '<span class="menu__rozet" id="menu-rozet"' . ($n > 0 ? '' : ' hidden') . '><span aria-hidden="true">' . ($n > 99 ? '99+' : $n)
+            . '</span><span class="gorsel-gizli"> okunmamış bildirim</span></span>';
+    }
+    return '<a class="menu__oge" href="' . e($adres) . '"' . $secili . '>' . ikon($ikonAdi) . '<span>' . e($yazi) . '</span>' . $rozet . '</a>';
 };
 ?>
 <!doctype html>
@@ -81,7 +88,7 @@ $menuBaglantisi = function (array $oge) use ($kimlik): string {
     </nav>
 
     <main id="icerik" class="icerik" tabindex="-1">
-        <?= Gorunum::parca('zil', ['zil' => $zilVerisi]) ?>
+        <p class="gorsel-gizli" id="bildirim-duyuru" role="status" aria-live="polite"></p>
         <?php if (empty(Oturum::kullanici()['dogrulandi'])): ?>
             <?php $buAdres = (string) ($_SERVER['REQUEST_URI'] ?? '/gelen-kutusu'); ?>
             <div class="serit" role="region" aria-label="E-posta doğrulama">
@@ -100,7 +107,7 @@ $menuBaglantisi = function (array $oge) use ($kimlik): string {
 <?php // Ortak veri: ikonlar (Ajanda.ikon), listeler (menü, seçiciler), liste renk ve simge seçenekleri ?>
 <script type="application/json" id="uygulama-verisi"><?= jsonGom([
     'ikonlar'   => ikonHaritasi(),
-    'bildirim'  => $zilVerisi,
+    'bildirim'  => $bildirimVerisi,
     'listeler'  => $menuListeleri,
     'renkler'   => Liste::RENKLER,
     'simgeler'  => Liste::IKONLAR,

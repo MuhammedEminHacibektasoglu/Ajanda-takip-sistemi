@@ -6,7 +6,7 @@
     <p class="soluk">Son güncelleme: <?= e($guncelleme) ?></p>
 
     <h2>1. Taraflar ve kapsam</h2>
-    <p>Bu şartlar, Günlük Ajanda uygulamasını ("Hizmet") kullanan kişi ("Kullanıcı") ile Hizmeti işleten <?= e($sorumlu) ?> ("İşletmeci") arasındadır. Hizmet; kısa görevler almanızı, bunları listelerde toplamanızı, takvimde ve gelen kutusunda görmenizi, hatırlatıcı ve bildirim almanızı sağlar. Hesap açarak bu şartları kabul etmiş olursunuz.</p>
+    <p>Bu şartlar, Günlük Ajanda uygulamasını ("Hizmet") kullanan kişi ("Kullanıcı") ile Hizmeti işleten <?= e($sorumlu) ?> ("İşletmeci") arasındadır. Hizmet; kısa görevler oluşturmanızı, bunları listelerde toplamanızı, takvimde ve gelen kutusunda görmenizi, hatırlatıcı ve bildirim almanızı sağlar. Hesap açarak bu şartları kabul etmiş olursunuz.</p>
 
     <h2>2. Hizmetin niteliği ve garanti reddi</h2>
     <p>Hizmet bir üniversite ders projesi kapsamında geliştirilmiştir; ticari ya da gerçek bir hizmet değildir. Bu nedenle:</p>

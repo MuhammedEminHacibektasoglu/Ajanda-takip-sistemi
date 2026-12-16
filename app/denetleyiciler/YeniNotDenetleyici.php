@@ -9,8 +9,8 @@ class YeniNotDenetleyici
         Yanit::html(Gorunum::cizdir('yeni-not', [
             'baslik' => 'Yeni Görev',
             'kimlik' => 'yeni-not',
-            'css'    => ['eklentiler', 'yeni-not'],
-            'js'     => ['eklentiler', 'yeni-not'],
+            'css'    => ['eklentiler', 'asistan', 'yeni-not'],
+            'js'     => ['eklentiler', 'asistan-akisi', 'yeni-not', 'yeni-not-asistan'],
             'sayfaVerisi' => [
                 'turler'          => EklentiTuru::hepsi($kid),
                 'listeler'        => Liste::hepsi($kid),

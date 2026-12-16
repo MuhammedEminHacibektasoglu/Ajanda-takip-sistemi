@@ -1,5 +1,5 @@
 <?php
-// Geçici, içeriksiz sayfalar. Gerçek denetleyiciler sonraki aşamalarda gelir.
+// Tanıtım sayfası.
 
 class SayfaDenetleyici
 {
@@ -17,11 +17,5 @@ class SayfaDenetleyici
             'depo'    => $depo,
             'yildiz'  => $yildiz,
         ], 'tanitim'));
-    }
-
-    /** "Yakında" gövdeli sayfa. $yerlesim: 'uygulama' | 'acik' */
-    public static function yakinda(string $baslik, string $kimlik, string $yerlesim = 'uygulama'): void
-    {
-        Yanit::html(Gorunum::cizdir('yakinda', ['baslik' => $baslik, 'kimlik' => $kimlik], $yerlesim));
     }
 }

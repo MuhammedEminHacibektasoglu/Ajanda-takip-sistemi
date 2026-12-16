@@ -50,3 +50,41 @@
     .yeni-not__dugmeler .dugme--birincil { margin-left: auto; }
 }
 .onemli-dugme.yn-yuvarlak[class*="onem-"]:hover { background: var(--rozet-zemin); filter: brightness(0.92); box-shadow: var(--ic-cizgi-guclu); }
+
+/* ---------- "Asistanla oluştur" penceresi ---------- */
+.asistan-pencere {
+    width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 32px); padding: 0; border: 0; border-radius: var(--kose-kart);
+    background: var(--yuzey); color: var(--metin); box-shadow: var(--ic-cizgi-guclu); overflow: hidden;
+}
+.asistan-pencere[open] { display: flex; flex-direction: column; }
+.asistan-pencere::backdrop { background: var(--ortu); }
+.asistan-pencere__ust { display: flex; align-items: center; justify-content: space-between; gap: var(--b-3); padding: var(--b-4) var(--b-4) var(--b-2) var(--b-6); }
+.asistan-pencere__ust h2 { font-size: var(--boyut-xl); margin: 0; }
+.asistan-pencere__kapat {
+    display: inline-flex; align-items: center; justify-content: center; width: var(--dokunma); height: var(--dokunma); flex: none;
+    border: 0; border-radius: 9999px; background: transparent; color: var(--metin); cursor: pointer;
+}
+.asistan-pencere__kapat:hover { background: var(--hover); }
+.asistan-pencere__govde { flex: 1 1 auto; overflow-y: auto; padding: var(--b-2) var(--b-6) var(--b-4); display: flex; flex-direction: column; gap: var(--b-3); }
+.asistan-pencere__govde p { margin: 0; overflow-wrap: anywhere; }
+.asistan-pencere__liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--b-2); }
+.asistan-pencere__sablon {
+    display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; min-height: var(--dokunma);
+    padding: var(--b-2) var(--b-3); border: 0; border-radius: var(--kose-girdi); background: var(--zemin); box-shadow: var(--ic-cizgi);
+    color: var(--metin); text-align: left; cursor: pointer;
+}
+.asistan-pencere__sablon:hover { background: var(--hover); }
+.asistan-pencere__ad { font-weight: 600; }
+.asistan-pencere__geri { align-self: flex-start; }
+.asistan-pencere__sablon-adi { font-weight: 600; }
+.asistan-pencere__alt { margin: 0; padding: var(--b-3) var(--b-6); box-shadow: 0 -1px 0 var(--cizgi); }
+.asistan-pencere__alt a { display: inline-flex; align-items: center; min-height: var(--dokunma); }
+/* Akış kartı pencerenin içinde ikinci bir kart olmasın */
+.asistan-pencere .ak__kart { padding: 0; background: transparent; box-shadow: none; }
+
+@media (max-width: 720px) {
+    .asistan-pencere { width: calc(100vw - 32px); }
+    .asistan-pencere__ust { padding-left: var(--b-4); }
+    .asistan-pencere__govde { padding-left: var(--b-4); padding-right: var(--b-4); }
+    .asistan-pencere__alt { padding-left: var(--b-4); padding-right: var(--b-4); }
+}

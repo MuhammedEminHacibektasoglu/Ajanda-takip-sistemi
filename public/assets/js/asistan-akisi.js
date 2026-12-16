@@ -6,6 +6,10 @@
  * Klavye: Enter = İleri (çok satırlı metinde Ctrl+Enter); her adımda odak o sorunun girdisine gider; soru metni
  * #ak-duyuru (aria-live) ile duyurulur. Geri/Atla/İleri düğmeleri 44px. Önceki cevaplar kartın üstünde özet düğmeleridir (tıklayınca o soruya dönülür).
  * Cevap değerleri hatalıysa sunucu 'cevaplar.<soru_id>' alanıyla bildirir; akış o soruya döner.
+ *
+ * Ajanda.asistanAkisi.kur(kart, sablon, ayar): akışı verilen kutuya kurar (hem /asistan/kullan sayfası hem Yeni Görev penceresi).
+ *   ayar.duyuru   → aria-live öğesi · ayar.bekleyenId → periyodik cevap kaydı
+ *   ayar.basarili(not) → verilirse yerleşik başarı kartı yerine çağrılır (pencere kapanır)
  */
 (function () {
     'use strict';
@@ -13,15 +17,12 @@
     var Ajanda = window.Ajanda;
     var el = Ajanda.el;
     var E = Ajanda.eklentiler;
-    var kart = document.getElementById('ak-kart');
-    if (!kart) return;
 
-    var veri = JSON.parse(document.getElementById('sayfa-verisi').textContent);
-    var sablon = veri.sablon;
-    var bekleyenId = veri.bekleyen_id;
+    function kur(kart, sablon, ayar) {
+    var bekleyenId = ayar.bekleyenId || null;
     var sorular = sablon.sorular;
     var n = sorular.length;
-    var duyuru = document.getElementById('ak-duyuru');
+    var duyuru = ayar.duyuru;
     var AYLAR = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
 
     var adim = 0;
@@ -243,6 +244,7 @@
 
     // ---------- Başarı ----------
     function basari(not) {
+        if (ayar.basarili) { ayar.basarili(not); return; }
         var baglantilar = el('div', { 'class': 'ak__eylemler' },
             el('a', { 'class': 'dugme dugme--birincil', href: '/gorevler/' + not.liste_id + '?not=' + not.id }, 'Görüntüle'),
             bekleyenId
@@ -280,4 +282,14 @@
     });
 
     ciz();
+    }
+
+    Ajanda.asistanAkisi = { kur: kur };
+
+    // /asistan/kullan/{id} sayfası: akış sayfadaki karta kurulur
+    var sayfaKart = document.getElementById('ak-kart');
+    if (sayfaKart) {
+        var veri = JSON.parse(document.getElementById('sayfa-verisi').textContent);
+        kur(sayfaKart, veri.sablon, { duyuru: document.getElementById('ak-duyuru'), bekleyenId: veri.bekleyen_id });
+    }
 })();

@@ -171,12 +171,12 @@
     function notOgesi(not, kanban, bolumIndex) {
         var li = el('li', { 'class': 'ls' + (not.tamamlandi ? ' ls--bitti' : ''), 'data-not-id': not.id });
         li.appendChild(O.onayKutusu(not, function (isaret) { tamamla(not, isaret); }));
-        if (not.onem) li.appendChild(Ajanda.onemRozeti(not.onem));
         var baslik = el('button', { type: 'button', 'class': 'ls__baslik', 'data-odak': 'not-' + not.id + '-baslik' }, not.baslik);
         baslik.addEventListener('click', function () { notAc(not, baslik); });
         li.appendChild(baslik);
 
         var meta = el('span', { 'class': 'ls__meta' });
+        if (not.onem) meta.appendChild(Ajanda.onemRozeti(not.onem)); // başlığın önüne değil üst bilgi satırına: başlıklar hizalı kalır
         var kisa = O.kisaTarih(not, bugun);
         if (kisa) {
             var gecikmis = O.gecikmisMi(not, bugun);

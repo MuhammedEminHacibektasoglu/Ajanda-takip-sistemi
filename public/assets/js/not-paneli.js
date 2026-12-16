@@ -52,6 +52,7 @@
             var tetikleyici = null;
             var zamanlayicilar = {}; // anahtar -> {sayac, is}
             var bekleyen = [];       // uçuştaki istekler
+            var bekleyenKayit = 0; // kuyruktaki çekirdek kayıt sayısı
             var cekirdekSirasi = Promise.resolve(); // çekirdek alan kayıtları sırayla gider
             var ayriliyor = false;   // sayfa kapanırken istekler keepalive ile gönderilir
             var acSayaci = 0;        // art arda ac() çağrılarında yalnızca sonuncusu geçerli
@@ -187,11 +188,15 @@
             /** Alanları kaydeder; olmazsa o alanlar sunucudaki eski değerlerine döner. */
             function cekirdekKaydet(notId, alanlar) {
                 // Sırayla: bir önceki kayıt bitmeden sonraki gitmez, yanıtlar karışmaz
+                bekleyenKayit++;
                 var p = cekirdekSirasi.then(function () { return istek('/api/notlar/' + notId, alanlar); });
                 cekirdekSirasi = p.then(function () {}, function () {});
                 return izle(p.then(function (y) {
+                    bekleyenKayit--;
+                    var sonMu = bekleyenKayit === 0; // arkada kayıt varsa düğme/alan o kaydın sonucunu bekler
                     if (y.tamam) {
                         guncelle(y.veri);
+                        if (sonMu && aciktaMi(notId) && 'onem' in alanlar) Ajanda.onemDugmesiniCiz(onemli, not.onem);
                         return true;
                     }
                     if (!aciktaMi(notId)) return false;
@@ -199,7 +204,7 @@
                     // Yalnızca kaydedilemeyen alan eski değerine döner
                     if ('baslik' in alanlar) baslik.value = not.baslik;
                     if ('tamamlandi' in alanlar) tamamlandi.checked = not.tamamlandi;
-                    if ('onem' in alanlar) Ajanda.onemDugmesiniCiz(onemli, not.onem);
+                    if ('onem' in alanlar && sonMu) Ajanda.onemDugmesiniCiz(onemli, not.onem);
                     if ('liste_id' in alanlar || 'bolum_id' in alanlar) {
                         listeSec.value = String(not.liste_id);
                         bolumleriDoldur();

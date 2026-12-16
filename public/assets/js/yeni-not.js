@@ -53,7 +53,8 @@
             return d;
         }
         listeler.forEach(function (l) {
-            var grup = el('div', { role: 'group', 'aria-label': l.ad });
+            var grup = el('div', { role: 'group' });
+            if (l.bolumler.length > 1) grup.setAttribute('aria-label', l.ad); // tek bölümlüde öğe zaten liste adını taşır
             if (l.bolumler.length === 1) {
                 // Tek bölümlü liste doğrudan seçilir
                 var tek = oge(l, l.bolumler[0], l.ad, ' yn-liste-menu__oge--liste');
@@ -70,12 +71,14 @@
             document.removeEventListener('mousedown', disariTikla, true);
             document.removeEventListener('keydown', tus, true);
             window.removeEventListener('resize', kapatSessiz);
+            window.removeEventListener('scroll', kaydirildi, true);
             kutu.remove();
             listeDugme.setAttribute('aria-expanded', 'false');
             acikListeMenusu = null;
             if (odakDon) listeDugme.focus();
         }
         function kapatSessiz() { kapat(false); }
+        function kaydirildi(o) { if (!kutu.contains(o.target)) kapat(false); } // menünün kendi kaydırması kapatmaz
         function disariTikla(o) { if (!kutu.contains(o.target) && !listeDugme.contains(o.target)) kapat(false); }
         function tus(o) {
             var i = dugmeler.indexOf(document.activeElement);
@@ -84,7 +87,7 @@
             else if (o.key === 'ArrowUp') { o.preventDefault(); dugmeler[(i - 1 + dugmeler.length) % dugmeler.length].focus(); }
             else if (o.key === 'Home') { o.preventDefault(); dugmeler[0].focus(); }
             else if (o.key === 'End') { o.preventDefault(); dugmeler[dugmeler.length - 1].focus(); }
-            else if (o.key === 'Tab') kapat(false);
+            else if (o.key === 'Tab') { listeDugme.focus(); kapat(false); } // Tab varsayılanı düğmeden sonraki denetime geçer
         }
         document.body.appendChild(kutu);
         var k = listeDugme.getBoundingClientRect();
@@ -95,6 +98,7 @@
         document.addEventListener('mousedown', disariTikla, true);
         document.addEventListener('keydown', tus, true);
         window.addEventListener('resize', kapatSessiz);
+        window.addEventListener('scroll', kaydirildi, true);
         acikListeMenusu = kapat;
         var secilen = dugmeler.filter(function (d) { return d.getAttribute('aria-checked') === 'true'; })[0] || dugmeler[0];
         secilen.focus();
@@ -139,15 +143,17 @@
                 if (yuklemeId) Ajanda.api('/api/yuklemeler/' + yuklemeId + '/sil', { yontem: 'POST', govde: {} });
             }
             liste.sil(satir);
+            bolumuGuncelle();
             ekleDugme.focus();
         }
     });
 
     // Eklenti yoksa bölüm hiç görünmez (boş durum yazısı yok)
-    new MutationObserver(function () { eklentiBolumu.hidden = !eklentiUl.children.length; }).observe(eklentiUl, { childList: true });
+    function bolumuGuncelle() { eklentiBolumu.hidden = !eklentiUl.children.length; }
 
     function eklentiEkle(tur) {
         var satir = liste.ekle(tur, null);
+        bolumuGuncelle(); // odakla() görünür öğede çalışsın
         satir.odakla();
     }
 
@@ -205,6 +211,7 @@
         baslik.value = '';
         sayac.hidden = true;
         liste.temizle();
+        bolumuGuncelle();
         onemCiz(0);
         // Liste ve bölüm seçimi kalır: art arda aynı yere not eklemek kolay olsun
         baslik.focus();

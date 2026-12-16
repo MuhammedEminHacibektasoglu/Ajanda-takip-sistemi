@@ -31,6 +31,8 @@
     var gizli = gizliOku();   // gizlenen liste id'leri {id: true}
     var surum = 0;            // süzgeç değişince eski yanıtlar atılır
     var yukleniyor = false;
+    // Yanıt beklenirken yazılan görevler (id → son hâl): yanıt gelince üstüne uygulanır (Takvim'deki yazimGunlugu ile aynı yöntem)
+    var yazimGunlugu = [], bekleyen = 0;
 
     // ---------- Süzgeç saklama (localStorage: yalnızca kolaylık) ----------
     function gizliOku() {
@@ -45,9 +47,26 @@
         try { localStorage.setItem(DEPO_ANAHTARI, JSON.stringify(Object.keys(gizli).map(Number))); } catch (h) { /* depolama kapalı: seçim yalnızca bu sayfada kalır */ }
     }
 
-    function bildir(mesaj, hata) {
-        bildirimP.textContent = mesaj;
+    /** Durum satırı; yenidenDene verilirse yanına "Yeniden dene" düğmesi konur. */
+    function bildir(mesaj, hata, yenidenDene) {
+        bildirimP.replaceChildren(document.createTextNode(mesaj));
         bildirimP.classList.toggle('tk__bildirim--hata', !!hata);
+        if (yenidenDene) {
+            var d = el('button', { type: 'button', 'class': 'dugme dugme--ikincil' }, 'Yeniden dene');
+            d.addEventListener('click', yenidenDene);
+            bildirimP.append(' ', d);
+        }
+    }
+
+    function istekBasla() { bekleyen++; return yazimGunlugu.length; }
+    function istekBitti() { if (--bekleyen === 0) yazimGunlugu = []; }
+    /** Yanıt listesine, istek başladıktan sonra yazılan görevlerin son hâlini uygular. */
+    function yazimlariUygula(liste, baslangic) {
+        yazimGunlugu.slice(baslangic).forEach(function (y) {
+            for (var i = liste.length - 1; i >= 0; i--) if (liste[i].id === y.id) liste.splice(i, 1);
+            if (y.oge && !gizli[y.oge.liste_id]) liste.push(y.oge);
+        });
+        return liste;
     }
 
     // ---------- Veri ----------
@@ -56,22 +75,24 @@
     /** [bas, bit] gün aralığının öğelerini alır (≤400 günlük parçalarla) → dizi; hata olursa null. */
     function aralikIste(bas, bit) {
         var dahil = secili();
-        if (!dahil.length) return Promise.resolve([]);
+        if (!dahil.length) { bildir(''); return Promise.resolve([]); }
         var sorgu = dahil.length < listeler.length ? '&listeler=' + dahil.join(',') : '';
         var istekler = [];
         for (var b = bas; b <= bit; b += PARCA) {
             istekler.push(Ajanda.api('/api/takvim?baslangic=' + O.gunMetni(b) + '&bitis=' + O.gunMetni(Math.min(b + PARCA - 1, bit)) + sorgu));
         }
+        var bas0 = istekBasla();
         return Promise.all(istekler).then(function (yanitlar) {
+            istekBitti();
             var sonuc = [], kesildi = false;
             for (var i = 0; i < yanitlar.length; i++) {
                 var y = yanitlar[i];
-                if (!y.tamam) { bildir('Zaman çizelgesi yüklenemedi: ' + y.hata, true); return null; }
+                if (!y.tamam) { bildir('Zaman çizelgesi yüklenemedi: ' + y.hata, true, yukle); return null; }
                 kesildi = kesildi || !!y.veri.kesildi;
                 sonuc = sonuc.concat(y.veri.ogeler.map(T.hazirla));
             }
             bildir(kesildi ? 'Çok fazla görev var; bir kısmı gösterilmiyor. Liste süzgecini daraltın.' : '');
-            return sonuc;
+            return yazimlariUygula(sonuc, bas0);
         });
     }
 
@@ -86,10 +107,13 @@
     function yukle() {
         var benim = ++surum;
         yukleniyor = true;
+        bildir('');
+        // Pencere yükleme sürerken değişmez: genişletme yalnızca yükleniyor değilken başlar, süren genişletme de bu yüklemeyle eskir
         return aralikIste(pencere.bas, pencere.bit).then(function (liste) {
-            if (benim !== surum) return;
+            if (benim !== surum) return; // daha yeni bir yükleme başladı; yukleniyor onundur
             yukleniyor = false;
-            if (liste) { ogeler = liste; ciz(); }
+            ogeler = liste || []; // hatada eski süzgecin görevleri gösterilmez
+            ciz();
         });
     }
 
@@ -103,8 +127,9 @@
         var benim = surum;
         yukleniyor = true;
         aralikIste(yeni.bas, yeni.bit).then(function (liste) {
+            if (benim !== surum) return; // süzgeç değişti: yukleniyor yeni yüklemeye aittir
             yukleniyor = false;
-            if (benim !== surum || !liste) return;
+            if (!liste) return;
             birlestir(liste);
             pencere = { bas: Math.min(pencere.bas, yeni.bas), bit: Math.max(pencere.bit, yeni.bit) };
             ciz();
@@ -126,6 +151,7 @@
 
     /** Öğeyi yerinde günceller; null ise ya da listesi gizliyse kaldırır. */
     function ogeYaz(notId, oge) {
+        if (bekleyen > 0) yazimGunlugu.push({ id: notId, oge: oge });
         for (var i = ogeler.length - 1; i >= 0; i--) if (ogeler[i].id === notId) ogeler.splice(i, 1);
         if (oge && !gizli[oge.liste_id]) ogeler.push(oge);
     }
@@ -160,7 +186,7 @@
             .then(function (y) {
                 if (y.tamam) {
                     ogeYaz(y.veri.id, notuOgeye(y.veri));
-                    bildir('“' + y.veri.baslik + '” eklendi.');
+                    bildir('“' + y.veri.baslik + '” eklendi' + (gizli[y.veri.liste_id] ? '; “' + y.veri.liste_ad + '” listesi süzgeçte gizli olduğu için görünmüyor.' : '.'));
                     ciz();
                 }
                 return y;

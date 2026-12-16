@@ -197,7 +197,7 @@ class NotEklentisi
         if ($ana === false) {
             $var = Veritabani::baglan()->prepare('SELECT 1 FROM notlar WHERE id = ? AND kullanici_id = ?');
             $var->execute([$notId, $kullaniciId]);
-            throw $var->fetchColumn() ? new DogrulamaHatasi('Notun ana tarihi yok.', [], 422) : new DogrulamaHatasi('Not bulunamadı.', [], 404);
+            throw $var->fetchColumn() ? new DogrulamaHatasi('Görevin ana tarihi yok.', [], 422) : new DogrulamaHatasi('Görev bulunamadı.', [], 404);
         }
         $d = EklentiBicim::deger('tarih', $ana, $tz);
         $fark = (new DateTimeImmutable($d['tarih'], new DateTimeZone('UTC')))->diff(new DateTimeImmutable($yeniGun, new DateTimeZone('UTC')));
@@ -245,10 +245,10 @@ class NotEklentisi
         $s->execute([$notId, $kullaniciId]);
         $satir = $s->fetch();
         if ($satir === false) {
-            throw new DogrulamaHatasi('Not bulunamadı.', [], 404);
+            throw new DogrulamaHatasi('Görev bulunamadı.', [], 404);
         }
         if ($satir['silindi_at'] !== null) {
-            throw new DogrulamaHatasi('Çöpteki not düzenlenemez.', [], 409);
+            throw new DogrulamaHatasi('Çöpteki görev düzenlenemez.', [], 409);
         }
     }
 

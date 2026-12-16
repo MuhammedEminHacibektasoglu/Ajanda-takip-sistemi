@@ -2,7 +2,7 @@
 // Giriş yapmış kullanıcının yerleşimi: sol menü + içerik.
 // Beklenen: $baslik, $kimlik (menüde seçili öğe), $icerik
 $menuOgeleri = [
-    ['yeni-not',      '/yeni-not',      'Yeni Not',      'arti'],
+    ['yeni-not',      '/yeni-gorev',    'Yeni Görev',    'arti'],
     ['gelen-kutusu',  '/gelen-kutusu',  'Gelen Kutusu',  'gelen-kutusu'],
     ['takvim',        '/takvim',        'Takvim',        'takvim'],
     ['ara',           '/ara',           'Ara',           'ara'],

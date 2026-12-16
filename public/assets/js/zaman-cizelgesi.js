@@ -145,19 +145,19 @@
                     });
                     seg.appendChild(d);
                 });
-                var ekleDugme = el('button', { type: 'button', 'class': 'dugme dugme--birincil', 'data-odak': 'zc-ekle' }, Ajanda.ikon('arti', 18), el('span', null, 'Tarihli not ekle'));
+                var ekleDugme = el('button', { type: 'button', 'class': 'dugme dugme--birincil', 'data-odak': 'zc-ekle' }, Ajanda.ikon('arti', 18), el('span', null, 'Tarihli görev ekle'));
                 ekleDugme.addEventListener('click', function () { ekleKutusu(sec.bugun, ekleDugme); });
                 var aracKap = el('div', { 'class': 'zc-arac' }, onceki_, bugunDugme, sonraki, el('span', { 'class': 'zc-arac__bosluk' }), seg, ekleDugme);
 
                 var parcalar = [aracKap];
                 var bilgi = [];
-                if (tarihsiz) bilgi.push(tarihsiz + ' zamansız not bu görünümde yer almaz.');
-                if (uzak) bilgi.push(uzak + ' not bugünden çok uzak tarihli olduğu için çizilmedi.');
+                if (tarihsiz) bilgi.push(tarihsiz + ' zamansız görev bu görünümde yer almaz.');
+                if (uzak) bilgi.push(uzak + ' görev bugünden çok uzak tarihli olduğu için çizilmedi.');
                 if (bilgi.length) parcalar.push(el('p', { 'class': 'zc-bilgi' }, bilgi.join(' ')));
                 if (!tarihli.length) {
                     parcalar.push(el('div', { 'class': 'zc-bos' },
-                        el('p', null, 'Bu listede tarihli not yok.'),
-                        el('p', { 'class': 'soluk' }, 'Bir notun ana tarihini ayrıntı panelinden belirleyin ya da yukarıdan tarihli not ekleyin; çizelgede burada görünür.')));
+                        el('p', null, 'Bu listede tarihli görev yok.'),
+                        el('p', { 'class': 'soluk' }, 'Bir görevin ana tarihini ayrıntı panelinden belirleyin ya da yukarıdan tarihli görev ekleyin; çizelgede burada görünür.')));
                 }
                 parcalar.push(pano);
                 kap.replaceChildren.apply(kap, parcalar);
@@ -200,10 +200,10 @@
                 var iptal = el('button', { type: 'button', 'class': 'dugme dugme--ikincil' }, 'Vazgeç');
                 var ekle = el('button', { type: 'submit', 'class': 'dugme dugme--birincil' }, 'Ekle');
                 var form = el('form', { 'class': 'zc-form', novalidate: '' },
-                    el('div', { 'class': 'alan' }, el('label', { 'for': 'zc-baslik' }, 'Not başlığı'), baslik),
+                    el('div', { 'class': 'alan' }, el('label', { 'for': 'zc-baslik' }, 'Görev başlığı'), baslik),
                     el('div', { 'class': 'alan' }, el('label', { 'for': 'zc-tarih' }, 'Tarih'), gun),
                     hata, el('div', { 'class': 'pencere__eylemler' }, iptal, ekle));
-                var pencere = Ajanda.pencere('Tarihli not ekle', form);
+                var pencere = Ajanda.pencere('Tarihli görev ekle', form);
                 baslik.focus();
                 iptal.addEventListener('click', function () { pencere.close(); });
                 var gonderiliyor = false; // istek sürerken ikinci gönderim yok sayılır

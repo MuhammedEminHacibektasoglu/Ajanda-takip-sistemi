@@ -3,7 +3,7 @@
 <?= Gorunum::parca('ayarlar-menu', ['aktif' => 'eklentiler']) ?>
 <div class="ayar-icerik">
 <h1 class="sayfa-baslik">Eklenti türleri</h1>
-<p class="soluk">Notun başlığı dışındaki her şey bir eklentidir: tarih, açıklama, konum, harcama… Hazır türler herkese gelir; kendi türlerini burada oluşturabilirsin.</p>
+<p class="soluk">Görevin başlığı dışındaki her şey bir eklentidir: tarih, açıklama, konum, harcama… Hazır türler herkese gelir; kendi türlerini burada oluşturabilirsin.</p>
 
 <div id="tur-bildirim" role="status" aria-live="polite" class="tur-bildirim"></div>
 

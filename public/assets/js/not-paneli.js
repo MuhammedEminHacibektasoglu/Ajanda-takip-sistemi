@@ -483,7 +483,7 @@
                     if (sira !== acSayaci || !acik) return false;
                     yukleniyor.hidden = true;
                     if (!y.tamam) {
-                        hataP.textContent = y.hata || 'Not açılamadı.';
+                        hataP.textContent = y.hata || 'Görev açılamadı.';
                         hataP.hidden = false;
                         return false;
                     }

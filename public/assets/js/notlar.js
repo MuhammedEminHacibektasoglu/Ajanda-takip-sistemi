@@ -204,7 +204,7 @@
                 var hedef = bolumler[bolumIndex + o[1]];
                 if (!hedef) return; // ilk sütunda "önceki", sonuncuda "sonraki" yok
                 var d = el('button', { type: 'button', 'class': 'ikon-dugme', 'data-odak': 'not-' + not.id + '-' + o[0],
-                    'aria-label': '“' + not.baslik + '” notunu “' + hedef.ad + '” bölümüne taşı', title: hedef.ad + ' bölümüne taşı' }, simge(o[2], 20));
+                    'aria-label': '“' + not.baslik + '” görevini “' + hedef.ad + '” bölümüne taşı', title: hedef.ad + ' bölümüne taşı' }, simge(o[2], 20));
                 d.addEventListener('click', function () { tasiNot(not, hedef.id, null); });
                 oklar.appendChild(d);
             });
@@ -228,7 +228,7 @@
     function bolumBasligi(bolum, kanban, notSayisi, kapaliMi, listeKimligi) {
         var ust = el('header', { 'class': 'ls-bolum__ust' });
         var baslikIcerik = [kanban ? null : simge('ok-asagi', 18), el('span', { 'class': 'ls-bolum__ad' }, bolum.ad),
-            el('span', { 'class': 'ls-bolum__sayi' }, String(notSayisi), el('span', { 'class': 'gorsel-gizli' }, ' not'))];
+            el('span', { 'class': 'ls-bolum__sayi' }, String(notSayisi), el('span', { 'class': 'gorsel-gizli' }, ' görev'))];
         var ac;
         if (kanban) {
             // Sütunlar kapanmaz: başlık düğme değil, yalnızca başlık
@@ -246,7 +246,7 @@
                 if (f) f.hidden = !!kapali[bolum.id];
             });
         }
-        var arti = el('button', { type: 'button', 'class': 'ikon-dugme', 'data-odak': 'bolum-' + bolum.id + '-arti', 'aria-label': '“' + bolum.ad + '” bölümüne not ekle' }, simge('arti', 20));
+        var arti = el('button', { type: 'button', 'class': 'ikon-dugme', 'data-odak': 'bolum-' + bolum.id + '-arti', 'aria-label': '“' + bolum.ad + '” bölümüne görev ekle' }, simge('arti', 20));
         arti.addEventListener('click', function () {
             ekleDurumu = { bolumId: bolum.id, deger: '' };
             kapali[bolum.id] = false;
@@ -265,8 +265,8 @@
     }
 
     function bolumEkleFormu(bolum) {
-        var girdi = el('input', { type: 'text', 'class': 'girdi', maxlength: 120, autocomplete: 'off', placeholder: 'Not başlığı', 'data-odak': 'bolum-ekle-' + bolum.id,
-            'aria-label': '“' + bolum.ad + '” bölümüne yeni not' });
+        var girdi = el('input', { type: 'text', 'class': 'girdi', maxlength: 120, autocomplete: 'off', placeholder: 'Görev başlığı', 'data-odak': 'bolum-ekle-' + bolum.id,
+            'aria-label': '“' + bolum.ad + '” bölümüne yeni görev' });
         girdi.value = ekleDurumu.deger;
         var ekle = el('button', { type: 'submit', 'class': 'dugme dugme--birincil' }, 'Ekle');
         var form = el('form', { 'class': 'ls-bolum__ekle', id: 'bolum-ekle-' + bolum.id, novalidate: '' }, girdi, ekle);
@@ -314,7 +314,7 @@
         }
         var ul = el('ul', { 'class': 'ls-notlar', id: kimlik });
         ul.hidden = !kanban && !!kapali[bolum.id];
-        if (!bolumNot.length) ul.appendChild(el('li', { 'class': 'ls-bolum__bos' }, kanban ? 'Not yok. “+” ile ekleyin ya da bir kartı buraya sürükleyin.' : 'Bu bölümde not yok. “+” ile ekleyebilirsiniz.'));
+        if (!bolumNot.length) ul.appendChild(el('li', { 'class': 'ls-bolum__bos' }, kanban ? 'Görev yok. “+” ile ekleyin ya da bir kartı buraya sürükleyin.' : 'Bu bölümde görev yok. “+” ile ekleyebilirsiniz.'));
         bolumNot.forEach(function (n) { ul.appendChild(notOgesi(n, kanban, i)); });
         kutu.appendChild(ul);
         if (kanban) sutunuHazirla(kutu, ul, bolum);
@@ -331,8 +331,8 @@
         var kap = document.createDocumentFragment();
         if (!notlar.length) {
             kap.appendChild(el('div', { 'class': 'kbos' },
-                el('p', null, 'Bu listede henüz not yok.'),
-                el('p', { 'class': 'soluk' }, 'Yukarıdaki satıra bir başlık yazıp Enter’a basarak ilk notunuzu ekleyin.')));
+                el('p', null, 'Bu listede henüz görev yok.'),
+                el('p', { 'class': 'soluk' }, 'Yukarıdaki satıra bir başlık yazıp Enter’a basarak ilk görevinizi ekleyin.')));
         }
         liste.bolumler.forEach(function (b, i) { kap.appendChild(bolumKutusu(b, i, false)); });
         kap.appendChild(el('div', { 'class': 'liste-alt' }, bolumEkleDugmesi('dugme dugme--ikincil')));
@@ -470,8 +470,8 @@
         var pencere = Ajanda.pencere('Bölümü sil', [
             genel,
             el('p', null, '“' + bolum.ad + '” bölümü silinecek.'),
-            el('p', { 'class': 'soluk' }, sayi ? 'Notlar silinmez; seçtiğiniz bölüme taşınır.' : 'Bölümde not yok.'),
-            el('div', { 'class': 'alan' }, el('label', { 'for': 'bolum-hedef' }, 'Notlar şu bölüme taşınsın'), sec),
+            el('p', { 'class': 'soluk' }, sayi ? 'Görevler silinmez; seçtiğiniz bölüme taşınır.' : 'Bölümde görev yok.'),
+            el('div', { 'class': 'alan' }, el('label', { 'for': 'bolum-hedef' }, 'Görevler şu bölüme taşınsın'), sec),
             el('div', { 'class': 'pencere__eylemler' }, vazgec, onay)
         ]);
         vazgec.focus();
@@ -486,7 +486,7 @@
                 var hedefAd = digerleri.filter(function (b) { return b.id === hedefId; })[0].ad;
                 pencere.close();
                 yenile().then(function () {
-                    bildir('“' + bolum.ad + '” bölümü silindi.' + (y.veri.tasinan ? ' ' + y.veri.tasinan + ' not “' + hedefAd + '” bölümüne taşındı.' : ''));
+                    bildir('“' + bolum.ad + '” bölümü silindi.' + (y.veri.tasinan ? ' ' + y.veri.tasinan + ' görev “' + hedefAd + '” bölümüne taşındı.' : ''));
                     O.odakGeri(govde, ['bolum-' + hedefId + '-ac', 'bolum-' + hedefId + '-daha']);
                 });
             });

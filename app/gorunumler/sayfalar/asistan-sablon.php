@@ -18,14 +18,14 @@ $yeni = $sablon === null;
 
     <fieldset class="alan sb__tur">
         <legend>Şablon türü</legend>
-        <label class="onay-satir"><input type="radio" name="sb-tur" value="not"><span>Not şablonu: sorulara cevap verince bir not oluşur</span></label>
+        <label class="onay-satir"><input type="radio" name="sb-tur" value="not"><span>Görev şablonu: sorulara cevap verince bir görev oluşur</span></label>
         <label class="onay-satir"><input type="radio" name="sb-tur" value="periyodik"><span>Takip sorusu: belirli saatte Gelen Kutusu’na düşer</span></label>
         <p class="alan__yardim" id="sb-tur-yardim" hidden>Şablonun türü oluşturulduktan sonra değiştirilemez.</p>
     </fieldset>
 
     <div class="alan">
         <label for="sb-kalip">Başlık kalıbı</label>
-        <p class="alan__yardim" id="sb-kalip-yardim">Süslü parantez içine bir sorunun eklenti türünün adını yaz: <code>{Ders} ödevi</code>. <code>{tarih}</code> notun oluşturulduğu günü verir (<?= e($bugunMetni) ?>). Boş bırakırsan notun başlığını oluştururken sen yazarsın<span id="sb-kalip-periyodik-not" hidden>; takip sorusunda boş kalırsa “şablon adı · {tarih}” kullanılır</span>.</p>
+        <p class="alan__yardim" id="sb-kalip-yardim">Süslü parantez içine bir sorunun eklenti türünün adını yaz: <code>{Ders} ödevi</code>. <code>{tarih}</code> görevin oluşturulduğu günü verir (<?= e($bugunMetni) ?>). Boş bırakırsan görevin başlığını oluştururken sen yazarsın<span id="sb-kalip-periyodik-not" hidden>; takip sorusunda boş kalırsa “şablon adı · {tarih}” kullanılır</span>.</p>
         <input class="girdi" id="sb-kalip" type="text" maxlength="120" autocomplete="off" spellcheck="false" aria-describedby="sb-kalip-yardim sb-kalip-hata sb-onizleme">
         <p class="alan__hata" id="sb-kalip-hata" hidden></p>
         <div class="sb__yer-tutucular" id="sb-yer-tutucular" role="group" aria-label="Yer tutucu ekle"></div>
@@ -75,7 +75,7 @@ $yeni = $sablon === null;
 
     <section aria-labelledby="sb-sorular-baslik" class="sb__sorular-bolum">
         <h2 id="sb-sorular-baslik" class="as__alt-baslik">Sorular</h2>
-        <p class="alan__yardim" id="sb-sorular-yardim">Sorular sırayla sorulur. Her cevap, seçtiğin eklenti türünde nota eklenti olur. En az 1, en çok 15 soru.</p>
+        <p class="alan__yardim" id="sb-sorular-yardim">Sorular sırayla sorulur. Her cevap, seçtiğin eklenti türünde göreve eklenti olur. En az 1, en çok 15 soru.</p>
         <p class="alan__hata" id="sb-sorular-hata" hidden></p>
         <ol class="sb__sorular" id="sb-sorular"></ol>
         <button type="button" class="dugme dugme--ikincil" id="sb-soru-ekle"><?= ikon('arti', 18) ?><span>Soru ekle</span></button>

@@ -127,7 +127,7 @@ class AsistanSablonu
     /** Ham satır + sorular → API nesnesi. */
     private static function nesne(array $s, array $sorular): array
     {
-        $hedef = $s['liste_ad'] === null ? 'Notlar' : $s['liste_ad'] . ($s['bolum_ad'] !== null ? ' › ' . $s['bolum_ad'] : '');
+        $hedef = $s['liste_ad'] === null ? 'Görevlerim' : $s['liste_ad'] . ($s['bolum_ad'] !== null ? ' › ' . $s['bolum_ad'] : '');
         $periyodik = $s['tur'] === 'periyodik';
         return [
             'id' => (int) $s['id'],

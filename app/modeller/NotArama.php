@@ -120,7 +120,7 @@ class NotArama
                 'tamamlandi' => $n['tamamlandi_at'] !== null,
                 'ana_tarih' => $ana,
                 'alinti' => self::alinti($ekler, $terimler),
-                'adres' => '/notlar/' . (int) $n['liste_id'] . '?not=' . (int) $n['id'],
+                'adres' => '/gorevler/' . (int) $n['liste_id'] . '?not=' . (int) $n['id'],
             ];
         }
         return ['sonuclar' => $sonuclar, 'toplam' => $toplam, 'sayfa' => $sayfa];

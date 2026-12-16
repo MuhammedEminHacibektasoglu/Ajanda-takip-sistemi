@@ -1,6 +1,6 @@
 <?php // Beklenen: $sayfaVerisi (turler, listeler, varsayilanListe). Etkileşim public/assets/js/yeni-not.js içindedir. ?>
 <div class="yeni-not" id="yeni-not">
-    <h1 class="gorsel-gizli">Yeni Not</h1>
+    <h1 class="gorsel-gizli">Yeni Görev</h1>
 
     <div class="yeni-not__ust">
         <div id="yn-bildirim" class="yeni-not__bildirim" role="status"></div>
@@ -9,8 +9,8 @@
     </div>
 
     <div class="yeni-not__baslik-sarma">
-        <label class="gorsel-gizli" for="yn-baslik">Not başlığı</label>
-        <input type="text" id="yn-baslik" class="yeni-not__baslik" placeholder="Not başlığı" maxlength="120"
+        <label class="gorsel-gizli" for="yn-baslik">Görev başlığı</label>
+        <input type="text" id="yn-baslik" class="yeni-not__baslik" placeholder="Görev başlığı" maxlength="120"
                autocomplete="off" aria-describedby="yn-ipucu yn-baslik-hata">
         <span id="yn-sayac" class="yeni-not__sayac" aria-live="polite" hidden></span>
     </div>

@@ -15,7 +15,7 @@ $tanim = fn(string $ad, string $yardimId = '') => trim(($hata($ad) ? 'hata-' . $
 
     <section class="ayar-bolum" aria-labelledby="ab-eposta">
         <h2 id="ab-eposta">E-posta özeti</h2>
-        <p class="soluk">Bugünün notları, gecikenler ve yaklaşanlar tek e-postada gelir. Boş özet gönderilmez.</p>
+        <p class="soluk">Bugünün görevleri, gecikenler ve yaklaşanlar tek e-postada gelir. Boş özet gönderilmez.</p>
         <?php if (!$dogrulandi): ?>
             <p class="bildirim bildirim--bilgi" role="status">E-posta adresin henüz doğrulanmadı; doğrulanana kadar özet e-postası gönderilmez. Gelen kutundaki doğrulama bağlantısını aç.</p>
         <?php endif; ?>
@@ -42,12 +42,12 @@ $tanim = fn(string $ad, string $yardimId = '') => trim(($hata($ad) ? 'hata-' . $
     </section>
 
     <section class="ayar-bolum" aria-labelledby="ab-yaklasan">
-        <h2 id="ab-yaklasan">Yaklaşan notlar</h2>
+        <h2 id="ab-yaklasan">Yaklaşan görevler</h2>
         <div class="alan">
             <label for="ab-gun">Kaç gün ilerisi gösterilsin?</label>
             <input class="girdi ayar-form__kisa" type="number" id="ab-gun" name="gun_sayisi" min="1" max="30" step="1" required value="<?= e($ayar['gun_sayisi'] ?? 7) ?>"
                    aria-describedby="<?= e($tanim('gun_sayisi', 'ab-gun-yardim')) ?>" <?= $hata('gun_sayisi') ? 'aria-invalid="true"' : '' ?>>
-            <p class="alan__yardim" id="ab-gun-yardim">Gelen Kutusu ve e-posta özeti bugünden başlayarak bu kadar gün sonrasına kadar (1–30) not gösterir.</p>
+            <p class="alan__yardim" id="ab-gun-yardim">Gelen Kutusu ve e-posta özeti bugünden başlayarak bu kadar gün sonrasına kadar (1–30) görev gösterir.</p>
             <?php if ($hata('gun_sayisi')): ?><p class="alan__hata" id="hata-gun_sayisi"><?= e($hata('gun_sayisi')) ?></p><?php endif; ?>
         </div>
     </section>

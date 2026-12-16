@@ -22,7 +22,7 @@
         }
         return '';
     }
-    function kullanimMetni(t) { return t.kullanim === 0 ? 'Hiçbir notta kullanılmıyor' : t.kullanim + ' notta kullanılıyor'; }
+    function kullanimMetni(t) { return t.kullanim === 0 ? 'Hiçbir görevde kullanılmıyor' : t.kullanim + ' görevde kullanılıyor'; }
 
     function satirKur(t) {
         var ust = el('div', { 'class': 'tur-satir__bilgi' },
@@ -62,8 +62,8 @@
         if (onayId === t.id) {
             var soru = el('p', { 'class': 'tur-onay__metin', role: 'alert' },
                 t.kullanim === 0
-                    ? '"' + t.ad + '" türü silinsin mi? Bu tür hiçbir notta kullanılmıyor.'
-                    : '"' + t.ad + '" türü ' + t.kullanim + ' notta kullanılıyor. Silersen bu notlardaki ' + t.kullanim + ' eklenti de silinir. Bu işlem geri alınamaz.');
+                    ? '"' + t.ad + '" türü silinsin mi? Bu tür hiçbir görevde kullanılmıyor.'
+                    : '"' + t.ad + '" türü ' + t.kullanim + ' görevde kullanılıyor. Silersen bu görevlerdeki ' + t.kullanim + ' eklenti de silinir. Bu işlem geri alınamaz.');
             var vazgec = el('button', { type: 'button', 'class': 'dugme dugme--ikincil js-vazgec' }, 'Vazgeç');
             var evet = el('button', { type: 'button', 'class': 'dugme dugme--tehlike-dolu' }, 'Evet, sil');
             vazgec.addEventListener('click', function () { onayId = null; ciz(); odakla(t.id, 'button'); });

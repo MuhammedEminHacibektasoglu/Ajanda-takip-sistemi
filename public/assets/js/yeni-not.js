@@ -171,10 +171,10 @@
             kaydetDugme.disabled = false;
             if (y.tamam) {
                 bildir('basari', [
-                    'Not kaydedildi · ',
-                    el('a', { href: '/notlar/' + y.veri.liste_id + '?not=' + y.veri.id }, 'Görüntüle'),
+                    'Görev kaydedildi · ',
+                    el('a', { href: '/gorevler/' + y.veri.liste_id + '?not=' + y.veri.id }, 'Görüntüle'),
                     ' · ',
-                    el('a', { href: '/asistan/sablon/yeni?not=' + y.veri.id }, 'Bu notu şablon yap')
+                    el('a', { href: '/asistan/sablon/yeni?not=' + y.veri.id }, 'Bu görevi şablon yap')
                 ]);
                 sifirla();
                 return;
@@ -189,7 +189,7 @@
                 }
             });
             if (a.eklentiler) bildir('hata', a.eklentiler);
-            else if (!ilkHata) bildir('hata', y.hata || 'Not kaydedilemedi.');
+            else if (!ilkHata) bildir('hata', y.hata || 'Görev kaydedilemedi.');
             if (ilkHata === baslik) baslik.focus(); else if (ilkHata) ilkHata.odakla();
         });
     }

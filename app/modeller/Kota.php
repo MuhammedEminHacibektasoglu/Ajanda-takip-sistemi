@@ -28,7 +28,7 @@ class Kota
     {
         $sayi = self::say('SELECT COUNT(*) FROM notlar WHERE kullanici_id = ?', [$kullaniciId]);
         if ($sayi + $eklenecek > self::sinir('not')) {
-            self::reddet('Hesabındaki not sınırına ulaştın (' . self::sayiMetni(self::sinir('not')) . '). Çöpteki notları kalıcı silerek yer açabilirsin.');
+            self::reddet('Hesabındaki görev sınırına ulaştın (' . self::sayiMetni(self::sinir('not')) . '). Çöpteki görevleri kalıcı silerek yer açabilirsin.');
         }
     }
 
@@ -64,7 +64,7 @@ class Kota
     public static function notEklentiSayisiDenetle(int $toplam): void
     {
         if ($toplam > self::sinir('not_eklenti')) {
-            self::reddet('Bir notta en çok ' . self::sayiMetni(self::sinir('not_eklenti')) . ' eklenti olabilir.');
+            self::reddet('Bir görevde en çok ' . self::sayiMetni(self::sinir('not_eklenti')) . ' eklenti olabilir.');
         }
     }
 
@@ -79,7 +79,7 @@ class Kota
         }
         $simdi = self::say('SELECT COALESCE(SUM(LENGTH(deger_metin)), 0) FROM not_eklentileri WHERE kullanici_id = ?', [$kullaniciId]);
         if ($simdi + $fark > self::sinir('metin_mb') * 1048576) {
-            self::reddet('Eklenti metinleri için ayrılan alan doldu (' . self::sinir('metin_mb') . ' MB). Eski notları ya da uzun metinleri silerek yer açabilirsin.');
+            self::reddet('Eklenti metinleri için ayrılan alan doldu (' . self::sinir('metin_mb') . ' MB). Eski görevleri ya da uzun metinleri silerek yer açabilirsin.');
         }
     }
 

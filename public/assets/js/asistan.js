@@ -52,7 +52,7 @@
         var evet = el('button', { type: 'button', 'class': 'dugme dugme--tehlike-dolu' }, 'Evet, sil');
         var hata = el('p', { 'class': 'alan__hata', role: 'alert', hidden: '' });
         var pencere = Ajanda.pencere('Şablonu sil', [
-            el('p', null, '“' + ad + '” şablonu silinecek. Bu şablonla oluşturduğun notlar silinmez.'),
+            el('p', null, '“' + ad + '” şablonu silinecek. Bu şablonla oluşturduğun görevler silinmez.'),
             hata,
             el('div', { 'class': 'pencere__eylemler' }, vazgec, evet)
         ], { kapandi: function () { if (dugme.isConnected) dugme.focus(); } });

@@ -10,7 +10,7 @@
     <p id="as-bildirim" class="as__bildirim" role="status" aria-live="polite"></p>
     <p class="soluk">Hazır şablonlar değiştirilemez. Kopyalayınca kendi şablonun olur; soruları ve başlığı istediğin gibi değiştirebilirsin.</p>
     <dl class="as-ozet">
-        <dt>Tür</dt><dd><?= $sablon['tur'] === 'periyodik' ? 'Takip sorusu (periyodik)' : 'Not şablonu' ?></dd>
+        <dt>Tür</dt><dd><?= $sablon['tur'] === 'periyodik' ? 'Takip sorusu (periyodik)' : 'Görev şablonu' ?></dd>
         <?php if ($sablon['baslik_kalibi_etkin'] !== null): ?>
             <dt>Başlık kalıbı</dt><dd><?= e($sablon['baslik_kalibi_etkin']) ?></dd>
         <?php endif; ?>

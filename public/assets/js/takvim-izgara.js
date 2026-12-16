@@ -150,7 +150,7 @@
                 var sinif = 'mini__gun' + (no === o.bugunNo ? ' mini__gun--bugun' : '') + (no === o.ref ? ' mini__gun--secili' : '')
                     + (p.ay !== ay ? ' mini__gun--dis' : '') + (sayi ? ' mini__gun--not' : '');
                 var d = el('button', { type: 'button', 'class': sinif, 'data-odak': o.konum + '-' + no, tabindex: no === durak ? '0' : '-1',
-                    'aria-label': T.uzunGun(no) + (sayi ? ', ' + sayi + ' not' : ''), 'aria-pressed': no === o.ref ? 'true' : 'false',
+                    'aria-label': T.uzunGun(no) + (sayi ? ', ' + sayi + ' görev' : ''), 'aria-pressed': no === o.ref ? 'true' : 'false',
                     'aria-current': no === o.bugunNo ? 'date' : null }, el('span', null, String(p.gun)));
                 if (sayi) d.setAttribute('data-yogunluk', String(sayi));
                 d.addEventListener('click', function () { o.tikla(no); });
@@ -198,7 +198,7 @@
                         var toplam = 0;
                         for (var g = ilk; g < ilk + T.ayGunSayisi(yil, ay); g++) toplam += sayim[g] || 0;
                         var ad = el('button', { type: 'button', 'class': 'yil__ay-ad', 'data-odak': 'yil-ay-' + ay,
-                            'aria-label': O.AY_ADLARI[ay] + ' ayını aç' + (toplam ? ', toplam ' + toplam + ' not günü' : '') }, O.AY_ADLARI[ay]);
+                            'aria-label': O.AY_ADLARI[ay] + ' ayını aç' + (toplam ? ', toplam ' + toplam + ' görev günü' : '') }, O.AY_ADLARI[ay]);
                         ad.setAttribute('data-yogunluk-toplam', String(toplam));
                         ad.addEventListener('click', function () { ctx.ayAc(ilk); });
                         kok.appendChild(el('section', { 'class': 'yil__ay' }, ad,
@@ -243,7 +243,7 @@
                             arkalar.push(arka);
                             var etiket = p.gun === 1 ? p.gun + ' ' + O.AYLAR[p.ay] : String(p.gun);
                             var numara = el('button', { type: 'button', 'class': 'ay__no' + (p.ay !== rp.ay ? ' ay__no--dis' : ''), 'data-odak': 'ay-' + no, tabindex: no === d.ref ? '0' : '-1',
-                                'aria-label': T.uzunGun(no) + (sayi ? ', ' + sayi + ' not' : '') + ', not ekle',
+                                'aria-label': T.uzunGun(no) + (sayi ? ', ' + sayi + ' görev' : '') + ', görev ekle',
                                 'aria-pressed': no === d.ref ? 'true' : 'false', 'aria-current': no === d.bugunNo ? 'date' : null },
                                 el('span', null, etiket));
                             numara.style.setProperty('--k', String(k + 1));
@@ -256,7 +256,7 @@
                             numara.addEventListener('keydown', function (o) { izgaraTusu(o, no, [ilk, son], 'ay', ctx); });
                             hf.append(arka, numara);
                             if (gizli[k]) {
-                                var daha = el('button', { type: 'button', 'class': 'ay__daha', 'data-odak': 'ay-daha-' + no, 'aria-label': gizli[k] + ' not daha, ' + T.uzunGun(no) + ' notlarının tümünü göster' },
+                                var daha = el('button', { type: 'button', 'class': 'ay__daha', 'data-odak': 'ay-daha-' + no, 'aria-label': gizli[k] + ' görev daha, ' + T.uzunGun(no) + ' görevlerinin tümünü göster' },
                                     '+' + gizli[k] + ' daha');
                                 daha.style.setProperty('--k', String(k + 1));
                                 daha.addEventListener('click', function (o) {
@@ -352,7 +352,7 @@
                         hucreler.push(h);
                         gbAlan.appendChild(h);
                         if (gizli[k]) {
-                            var daha = el('button', { type: 'button', 'class': 'ay__daha sa__daha', 'data-odak': 'sa-daha-' + no, 'aria-label': gizli[k] + ' not daha, ' + T.uzunGun(no) + ' gün boyu notlarının tümünü göster' },
+                            var daha = el('button', { type: 'button', 'class': 'ay__daha sa__daha', 'data-odak': 'sa-daha-' + no, 'aria-label': gizli[k] + ' görev daha, ' + T.uzunGun(no) + ' gün boyu görevlerinin tümünü göster' },
                                 '+' + gizli[k] + ' daha');
                             daha.style.setProperty('--k', String(k + 1));
                             daha.style.setProperty('--s', String(serit));

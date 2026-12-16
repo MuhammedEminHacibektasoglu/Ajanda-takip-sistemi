@@ -101,7 +101,7 @@
         if (kalip === '') {
             onizlemeP.textContent = periyodik
                 ? 'Önizleme: ' + (adG.value.trim() || 'Şablon adı') + ' · ' + veri.bugun_metni
-                : 'Önizleme: başlık kalıbı yok; notu oluştururken başlığı sen yazarsın.';
+                : 'Önizleme: başlık kalıbı yok; görevi oluştururken başlığı sen yazarsın.';
             alanHata(kalipG, kalipHata, '');
             return;
         }
@@ -353,12 +353,12 @@
         if (veri.taslak_not_id) {
             Ajanda.api('/api/notlar/' + veri.taslak_not_id + '/sablon-taslagi', { yontem: 'POST', govde: {} }).then(function (y) {
                 if (!y.tamam) {
-                    genelHata.textContent = 'Not taslağa çevrilemedi: ' + y.hata;
+                    genelHata.textContent = 'Görev taslağa çevrilemedi: ' + y.hata;
                     genelHata.hidden = false;
                     return;
                 }
                 doldur(y.veri);
-                bilgi.textContent = 'Bu şablon “' + y.veri.ad + '” notundan hazırlandı: notun eklentileri soru oldu, başlıktaki değerler yer tutucuya dönüştü. Kaydetmeden önce düzenle.';
+                bilgi.textContent = 'Bu şablon “' + y.veri.ad + '” görevinden hazırlandı: görevin eklentileri soru oldu, başlıktaki değerler yer tutucuya dönüştü. Kaydetmeden önce düzenle.';
                 bilgi.hidden = false;
                 adG.focus();
             });

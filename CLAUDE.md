@@ -150,7 +150,7 @@ Masaüstü: sol menü 208px; 720px altında üst çubuk + soldan çekmece menü.
 | 11 | [x] Denetim (11a `e2c4f06` `3849571`, 11b denetim, 11d `f2fcf79`, 11c `7db6a13` `75d61d6`) | `security-audit` ile güvenlik denetimi, `unslop` ile arayüz cilası, erişilebilirlik taraması, düzeltmeler | Doğrulanmış bulgu kalmaz |
 | 12 | [x] Yayın (`KURULUM.md` `668c447`, `ee36e82`; canlı 2026-12-12: SSH + sembolik bağ, §13) | Hosting kurulumu (FTP, DB içe aktarma, cron, SMTP, HTTPS), kurulum belgesi `KURULUM.md` | Canlı adreste uçtan uca çalışır |
 | 13 | [x] Bot koruması (`c6f247a`, düzeltme `1b2020a`; canlıda reCAPTCHA çalışıyor 2026-12-12) | Bal kabı, süre, site geneli sınırlar, doğrulanmamış hesap temizliği, reCAPTCHA v2 (kayıt + unuttum), KVKK güncellemesi | Botlar kayıt/unuttum ile e-posta yağdıramaz; canlıda reCAPTCHA çalışır |
-| 14 | [ ] Arayüz revizyonu (kullanıcı kararı 2026-12-16; §14) | 7 faz, her biri ayrı onayla | Her faz canlıda kullanıcı onayı alır |
+| 14 | [~] Arayüz revizyonu (kullanıcı kararı 2026-12-16; §14) | 7 faz yerelde bitti; yayın bekleniyor | Her faz canlıda kullanıcı onayı alır |
 
 ## 11. Ajan düzeni (yönetici bu sohbettir)
 - **Yönetici** (ana sohbet): planlar, iş böler, alt ajanların çıktısını inceler, kararları buraya yazar, kullanıcıya sorar.
@@ -217,4 +217,5 @@ Kullanıcı 3-4 gün canlıda denedi. Çalışma kuralı: önce plan + onay, son
 - **Faz 6 — "Asistanla oluştur" penceresi:** Yeni Görev'den çıkmadan `<dialog>`: şablon listesi (hazır + kullanıcınınki, not şablonları) → aynı pencerede soru soru akış → görev oluşur, pencere kapanır. Asistan sayfasına yalnızca "Asistan ayarları" bağlantısı götürür.
   Durum: uygulandı (`f944286`; `Ajanda.asistanAkisi.kur(kart, sablon, {duyuru, bekleyenId, basarili})` hem `/asistan/kullan` hem pencere; `yeni-not-asistan.js` her açılışta yeni `<dialog>`, yalnızca `tur='not'` şablonlar). Gözden geçirme temiz (kabul edilen küçükler: pencere kapanınca yüklenmiş dosya 24 sa cron'a kalır, kaydederken kapatılırsa çift görev olabilir).
 - **Faz 7 — Sabit Görev Ayrıntısı paneli:** **Görevler (Liste/Kanban), Zaman çizelgesi, Gelen Kutusu**'nda ≥1280px ekranlarda sağda her zaman yer kaplar (seçili görev yokken boş durum); genişlik `--ayrinti-genislik` 360px'in ~2,5 katı (~840px, dar ekranda orantılı küçülür). Takvim, Ara ve <1280px'te bugünkü açılır panel.
+  Durum: uygulandı (`0139ecb`, düzeltme `6f41197`; `kur({sabit:true})` + `matchMedia(min-width:1280px)`; sabitte `role=complementary`, boş durum `#np-bos`, Esc yalnızca odak paneldeyken, `?not=` açınca yazılır/kapatınca silinir; `--ayrinti-genislik-sabit` = clamp(400px, 100vw−208−520−64px, 840px): 1280'de 488px, 1440'ta 648px; `panel.sabitMi()`, `panel.acikNot()`). Tüm ana sayfalar tarayıcıda hatasız (2026-12-16).
 

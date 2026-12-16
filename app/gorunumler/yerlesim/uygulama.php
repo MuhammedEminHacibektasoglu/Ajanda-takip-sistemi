@@ -49,8 +49,10 @@ $menuBaglantisi = function (array $oge) use ($kimlik, $bildirimVerisi): string {
 
 <!-- Mobil üst çubuk (720px altında görünür) -->
 <header class="ust-cubuk" id="ust-cubuk">
-    <button type="button" class="ikon-dugme" id="menu-ac" aria-label="Menüyü aç" aria-expanded="false" aria-controls="menu">
+    <button type="button" class="ikon-dugme" id="menu-ac" aria-label="Menüyü aç<?= (int) $bildirimVerisi['okunmamis'] > 0 ? ', ' . (int) $bildirimVerisi['okunmamis'] . ' okunmamış bildirim' : '' ?>" aria-expanded="false" aria-controls="menu">
         <?= ikon('menu', 24) ?>
+        <?php $uN = (int) $bildirimVerisi['okunmamis']; ?>
+        <span class="menu__rozet menu__rozet--ust" id="ust-rozet" aria-hidden="true"<?= $uN > 0 ? '' : ' hidden' ?>><?= $uN > 99 ? '99+' : $uN ?></span>
     </button>
     <span class="ust-cubuk__baslik"><?= e($baslik) ?></span>
 </header>

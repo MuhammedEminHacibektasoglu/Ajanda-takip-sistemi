@@ -1,10 +1,12 @@
-/* Yeni Not: geniş, sade sayfa; ortada ~720px sütun. */
+/* Yeni Görev: yatayda ortalı kart; başlık, eklentiler, altta yuvarlak ikon düğmeli araç çubuğu. */
 .yeni-not { max-width: 720px; margin: 0 auto; }
-.yeni-not__ust { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--b-2); min-height: var(--dokunma); margin-bottom: var(--b-6); }
-.yeni-not__bildirim { flex: 1 1 240px; min-width: 0; }
-.yeni-not__bildirim .bildirim { margin: 0; padding: var(--b-2) var(--b-3); }
+.yeni-not__kart { padding: var(--b-6); border-radius: var(--kose-kart); background: var(--yuzey); box-shadow: var(--ic-cizgi-guclu); }
 
 .yeni-not__baslik-sarma { position: relative; }
+/* §8 istisnası: bu girdide odak çerçevesi yok, imleç odağı gösterir */
+.yeni-not__baslik, .yeni-not__baslik:focus, .yeni-not__baslik:focus-visible {
+    outline: none; box-shadow: none;
+}
 .yeni-not__baslik {
     width: 100%; min-height: 64px; padding: var(--b-2) 0; border: 0; background: transparent;
     font-size: var(--boyut-3xl); font-weight: 600; letter-spacing: -0.02em; line-height: 1.2;
@@ -13,17 +15,37 @@
 .yeni-not__baslik[aria-invalid="true"] { box-shadow: 0 2px 0 var(--hata); }
 .yeni-not__sayac { position: absolute; right: 0; bottom: calc(-1 * var(--b-4)); font-size: var(--boyut-xs); color: var(--metin-soluk); }
 
-.yeni-not__meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--b-2); margin: var(--b-4) 0 var(--b-6); }
-.yeni-not__meta .girdi { width: auto; min-width: 140px; }
-.yeni-not__eklentiler { padding-top: var(--b-4); border-top: 1px solid var(--cizgi); }
-.yeni-not__ipucu { margin: var(--b-4) 0 0; font-size: var(--boyut-sm); }
-.yeni-not__ipucu kbd {
-    padding: 0 var(--b-1); border-radius: var(--b-1); background: var(--hover); font-family: var(--yazi-mono);
+.yeni-not__eklentiler { margin-top: var(--b-4); }
+.yeni-not__eklentiler[hidden] { display: none; }
+
+.yeni-not__bildirim:not(:empty) { margin-top: var(--b-3); }
+.yeni-not__bildirim .bildirim { margin: 0; padding: var(--b-2) var(--b-3); }
+
+.yeni-not__arac { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--b-3); margin-top: var(--b-6); }
+.yeni-not__dugmeler { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--b-2); margin-left: auto; }
+
+/* Yuvarlak ikon düğmesi (liste, önem, eklenti ekle) */
+.yn-yuvarlak, .onemli-dugme.yn-yuvarlak {
+    display: inline-flex; align-items: center; justify-content: center; gap: 2px;
+    min-width: var(--dokunma); min-height: var(--dokunma); width: var(--dokunma); height: var(--dokunma); padding: 0;
+    border: 0; border-radius: var(--kose-etiket); background: transparent; color: var(--metin);
+    box-shadow: var(--ic-cizgi-guclu); cursor: pointer; font-size: var(--boyut-sm);
 }
+.yn-yuvarlak:hover { background: var(--hover); }
+.onemli-dugme.yn-yuvarlak[class*="onem-"] { background: var(--rozet-zemin); color: var(--rozet-metin); font-weight: var(--agirlik-baslik); }
+.yn-yuvarlak .liste-kutu { border-radius: var(--kose-etiket); width: 32px; height: 32px; }
+
+/* Liste seçici açılır menüsü: liste başlıkları + bölüm öğeleri */
+.yn-liste-menu { max-height: min(60vh, 420px); overflow-y: auto; min-width: 240px; }
+.yn-liste-menu__baslik { display: flex; align-items: center; gap: var(--b-2); padding: var(--b-2) var(--b-3) var(--b-1); font-weight: 600; font-size: var(--boyut-sm); color: var(--metin-soluk); }
+.yn-liste-menu__oge { padding-left: var(--b-6); }
+.yn-liste-menu__oge--liste { padding-left: var(--b-3); }
+.yn-liste-menu__oge[aria-checked="true"] { background: var(--secili); font-weight: 600; }
 
 @media (max-width: 720px) {
+    .yeni-not__kart { padding: var(--b-4); }
     .yeni-not__baslik { font-size: var(--boyut-2xl); min-height: 56px; }
-    .yeni-not__ust > .dugme { flex: 1; }
-    .yeni-not__bildirim { flex-basis: 100%; order: -1; }
-    .yeni-not__bildirim:empty { display: none; }
+    .yeni-not__asistan { order: 2; }
+    .yeni-not__dugmeler { width: 100%; }
+    .yeni-not__dugmeler .dugme--birincil { margin-left: auto; }
 }

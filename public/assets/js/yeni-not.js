@@ -1,4 +1,4 @@
-/* Yeni Not sayfası: başlık, liste/bölüm, önem (0-5), eklentiler; tek API çağrısıyla kaydeder, sayfa yenilenmez. */
+/* Yeni Görev sayfası: başlık, liste/bölüm, önem (0-5), eklentiler; tek API çağrısıyla kaydeder, sayfa yenilenmez. */
 (function () {
     'use strict';
 
@@ -15,31 +15,103 @@
     var baslik = document.getElementById('yn-baslik');
     var baslikHata = document.getElementById('yn-baslik-hata');
     var sayac = document.getElementById('yn-sayac');
-    var listeSec = document.getElementById('yn-liste');
-    var bolumSec = document.getElementById('yn-bolum');
+    var listeDugme = document.getElementById('yn-liste');
     var onemli = document.getElementById('yn-onemli');
     var ekleDugme = document.getElementById('yn-eklenti-ekle');
     var kaydetDugme = document.getElementById('yn-kaydet');
     var bildirim = document.getElementById('yn-bildirim');
+    var eklentiBolumu = document.querySelector('.yeni-not__eklentiler');
+    var eklentiUl = document.getElementById('yn-eklentiler');
     var kaydediyor = false;
 
-    // ---------- Liste ve bölüm seçicileri ----------
-    listeler.forEach(function (l) {
-        listeSec.appendChild(el('option', { value: l.id }, l.ad));
-    });
-    listeSec.value = String(veri.varsayilanListe);
+    // ---------- Liste ve bölüm seçici (tek düğme + açılır menü) ----------
+    var secili = { liste: null, bolum: null };
 
-    function bolumleriDoldur() {
-        var liste = listeler.filter(function (l) { return String(l.id) === listeSec.value; })[0];
-        bolumSec.replaceChildren();
-        (liste ? liste.bolumler : []).forEach(function (b) { bolumSec.appendChild(el('option', { value: b.id }, b.ad)); });
+    function listeBul(id) { return listeler.filter(function (l) { return l.id === id; })[0]; }
+    function seciliAyarla(l, b) {
+        secili = { liste: l, bolum: b };
+        var etiket = 'Liste: ' + l.ad + ' / ' + b.ad;
+        listeDugme.setAttribute('aria-label', etiket);
+        listeDugme.title = etiket;
+        var kutu = el('span', { 'class': 'liste-kutu', 'data-renk': l.renk }, Ajanda.ikon(l.ikon, 18));
+        listeDugme.replaceChildren(kutu);
     }
-    listeSec.addEventListener('change', bolumleriDoldur);
-    bolumleriDoldur();
+    var varsayilan = listeBul(veri.varsayilanListe) || listeler[0];
+    seciliAyarla(varsayilan, varsayilan.bolumler[0]);
 
+    var acikListeMenusu = null;
+    function listeMenusuAc() {
+        if (acikListeMenusu) { acikListeMenusu(true); return; }
+        var kutu = el('div', { 'class': 'acilir-menu yn-liste-menu', role: 'menu', 'aria-label': 'Liste ve bölüm seç' });
+        var dugmeler = [];
+        function oge(l, b, etiket, ekSinif) {
+            var d = el('button', { type: 'button', role: 'menuitemradio', tabindex: '-1',
+                'aria-checked': (secili.bolum && secili.bolum.id === b.id) ? 'true' : 'false',
+                'class': 'acilir-menu__oge yn-liste-menu__oge' + ekSinif }, el('span', null, etiket));
+            d.addEventListener('click', function () { seciliAyarla(l, b); kapat(true); });
+            dugmeler.push(d);
+            return d;
+        }
+        listeler.forEach(function (l) {
+            var grup = el('div', { role: 'group', 'aria-label': l.ad });
+            if (l.bolumler.length === 1) {
+                // Tek bölümlü liste doğrudan seçilir
+                var tek = oge(l, l.bolumler[0], l.ad, ' yn-liste-menu__oge--liste');
+                tek.insertBefore(el('span', { 'class': 'liste-kutu', 'data-renk': l.renk }, Ajanda.ikon(l.ikon, 16)), tek.firstChild);
+                grup.appendChild(tek);
+            } else {
+                grup.appendChild(el('div', { 'class': 'yn-liste-menu__baslik', 'aria-hidden': 'true' },
+                    el('span', { 'class': 'liste-kutu', 'data-renk': l.renk }, Ajanda.ikon(l.ikon, 16)), el('span', null, l.ad)));
+                l.bolumler.forEach(function (b) { grup.appendChild(oge(l, b, b.ad, '')); });
+            }
+            kutu.appendChild(grup);
+        });
+        function kapat(odakDon) {
+            document.removeEventListener('mousedown', disariTikla, true);
+            document.removeEventListener('keydown', tus, true);
+            window.removeEventListener('resize', kapatSessiz);
+            kutu.remove();
+            listeDugme.setAttribute('aria-expanded', 'false');
+            acikListeMenusu = null;
+            if (odakDon) listeDugme.focus();
+        }
+        function kapatSessiz() { kapat(false); }
+        function disariTikla(o) { if (!kutu.contains(o.target) && !listeDugme.contains(o.target)) kapat(false); }
+        function tus(o) {
+            var i = dugmeler.indexOf(document.activeElement);
+            if (o.key === 'Escape') { o.preventDefault(); o.stopPropagation(); kapat(true); }
+            else if (o.key === 'ArrowDown') { o.preventDefault(); dugmeler[(i + 1) % dugmeler.length].focus(); }
+            else if (o.key === 'ArrowUp') { o.preventDefault(); dugmeler[(i - 1 + dugmeler.length) % dugmeler.length].focus(); }
+            else if (o.key === 'Home') { o.preventDefault(); dugmeler[0].focus(); }
+            else if (o.key === 'End') { o.preventDefault(); dugmeler[dugmeler.length - 1].focus(); }
+            else if (o.key === 'Tab') kapat(false);
+        }
+        document.body.appendChild(kutu);
+        var k = listeDugme.getBoundingClientRect();
+        var g = kutu.offsetWidth, y = kutu.offsetHeight;
+        kutu.style.left = Math.max(8, Math.min(k.left, window.innerWidth - g - 8)) + 'px';
+        kutu.style.top = (k.bottom + 4 + y > window.innerHeight ? Math.max(8, k.top - y - 4) : k.bottom + 4) + 'px';
+        listeDugme.setAttribute('aria-expanded', 'true');
+        document.addEventListener('mousedown', disariTikla, true);
+        document.addEventListener('keydown', tus, true);
+        window.addEventListener('resize', kapatSessiz);
+        acikListeMenusu = kapat;
+        var secilen = dugmeler.filter(function (d) { return d.getAttribute('aria-checked') === 'true'; })[0] || dugmeler[0];
+        secilen.focus();
+    }
+    listeDugme.addEventListener('click', listeMenusuAc);
+
+    // Önem düğmesi yuvarlak: yalnızca simge + sayı (ad aria-label ve title'da)
+    function onemCiz(n) {
+        Ajanda.onemDugmesiniCiz(onemli, n);
+        onemli.removeChild(onemli.lastChild); // "Önem yok" / sayı metni
+        if (n) onemli.appendChild(document.createTextNode(String(n)));
+        onemli.title = n ? 'Önem: ' + n + ' / 5' : 'Önem yok';
+    }
+    onemCiz(0);
     onemli.addEventListener('click', function () {
         var yeni = (Number(onemli.dataset.onem) + 1) % 6; // 0→1→…→5→0
-        Ajanda.onemDugmesiniCiz(onemli, yeni);
+        onemCiz(yeni);
         bildirim.replaceChildren(el('p', { 'class': 'gorsel-gizli' }, yeni ? 'Önem: ' + yeni + ' / 5.' : 'Önem yok.')); // role=status: sesli duyurulur
     });
 
@@ -70,6 +142,9 @@
             ekleDugme.focus();
         }
     });
+
+    // Eklenti yoksa bölüm hiç görünmez (boş durum yazısı yok)
+    new MutationObserver(function () { eklentiBolumu.hidden = !eklentiUl.children.length; }).observe(eklentiUl, { childList: true });
 
     function eklentiEkle(tur) {
         var satir = liste.ekle(tur, null);
@@ -104,7 +179,7 @@
             kaydet();
         }
     });
-    document.querySelector('.yeni-not__eklentiler').addEventListener('keydown', function (o) {
+    eklentiBolumu.addEventListener('keydown', function (o) {
         var hedef = o.target;
         var yazmaAlani = hedef.matches('input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), textarea, select');
         if (o.key === '/' && !yazmaAlani && !o.isComposing && !o.ctrlKey && !o.metaKey && !o.altKey) {
@@ -130,7 +205,7 @@
         baslik.value = '';
         sayac.hidden = true;
         liste.temizle();
-        Ajanda.onemDugmesiniCiz(onemli, 0);
+        onemCiz(0);
         // Liste ve bölüm seçimi kalır: art arda aynı yere not eklemek kolay olsun
         baslik.focus();
     }
@@ -165,7 +240,7 @@
         Ajanda.api('/api/notlar', {
             yontem: 'POST',
             govde: {
-                baslik: metin, liste_id: Number(listeSec.value), bolum_id: Number(bolumSec.value),
+                baslik: metin, liste_id: secili.liste.id, bolum_id: secili.bolum.id,
                 onem: Number(onemli.dataset.onem), eklentiler: kalemler
             }
         }).then(function (y) {

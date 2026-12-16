@@ -4,7 +4,7 @@ Kısa görevler alıp onları listelerde, takvimde ve günlük ajandada takip et
 
 > **Bu bir üniversite ders projesidir, gerçek bir hizmet değildir.** Sitede verilerin güvenliği ve gizliliği garanti edilmez; önemli ya da hassas bilgi girmeyin.
 
-Canlı adres: **https://hacibektasoglukouprojeleri.store** (yayına alınma aşamasında)
+Canlı adres: **https://hacibektasoglukouprojeleri.store**
 
 ## Ne yapar?
 

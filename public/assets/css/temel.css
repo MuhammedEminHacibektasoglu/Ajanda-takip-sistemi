@@ -147,3 +147,6 @@ button, input, select, textarea { font: inherit; color: inherit; }
 @media (prefers-reduced-motion: reduce) {
     * { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
 }
+/* Mobil üst çubuktaki menü düğmesinin üstünde okunmamış bildirim sayısı */
+#menu-ac { position: relative; }
+.menu__rozet--ust { position: absolute; top: 4px; right: 2px; margin-left: 0; min-width: 18px; height: 18px; }

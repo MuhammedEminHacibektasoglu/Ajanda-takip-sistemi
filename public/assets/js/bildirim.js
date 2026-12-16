@@ -13,6 +13,8 @@
     var Ajanda = window.Ajanda;
     var el = Ajanda.el;
     var rozet = document.getElementById('menu-rozet');
+    var ustRozet = document.getElementById('ust-rozet');     // mobil üst çubuktaki menü düğmesinin rozeti
+    var menuAc = document.getElementById('menu-ac');
     var duyuru = document.getElementById('bildirim-duyuru');
     // Gelen Kutusu'ndaki katlanır bölüm (başka sayfalarda yoktur)
     var dugme = document.getElementById('bildirim-dugme');
@@ -32,6 +34,8 @@
     var bilinen = {};         // görülmüş bildirim id'leri (yoklama ile yükleme yarışında aynı bildirim iki kez işlenmesin)
     var istekSirasi = 0;      // en son başlatılan istek; daha eski bir yanıt sayacı geri almasın
     var uygulananSira = 0;
+    var bekleyenOkundu = 0;   // yanıtı gelmemiş okundu istekleri: bu sürede sunucudan gelen sayı yerel sayıyı ezmesin
+    var sonImza = '';         // en son çizilen listenin özeti; değişmediyse yeniden çizilmez (odak ve kaydırma korunur)
 
     function adres(b) {
         if (b.tur === 'periyodik_soru') return '/gelen-kutusu'; // bekleyen soru kartı Gelen Kutusu'nda
@@ -58,11 +62,22 @@
                 el('span', { 'class': 'gorsel-gizli' }, ' okunmamış bildirim')
             );
         }
+        if (ustRozet) {
+            ustRozet.hidden = okunmamis <= 0;
+            ustRozet.textContent = okunmamis > 99 ? '99+' : String(okunmamis);
+        }
+        if (menuAc) menuAc.setAttribute('aria-label', 'Menüyü aç' + (okunmamis > 0 ? ', ' + okunmamis + ' okunmamış bildirim' : ''));
         if (sayiMetni) sayiMetni.textContent = okunmamis > 0 ? ' · ' + okunmamis + ' yeni' : '';
     }
 
     function listeCiz() {
         if (!liste) return;
+        var imza = okunmamis + '|' + ogeler.map(function (b) { return b.id + (b.okundu ? 'o' : 'y'); }).join(',');
+        if (imza === sonImza) return;
+        sonImza = imza;
+        // Yeniden çizimde odaktaki öğe ve kaydırma konumu korunur
+        var odakId = document.activeElement && liste.contains(document.activeElement) ? document.activeElement.getAttribute('data-bildirim') : null;
+        var kaydirma = liste.scrollTop;
         liste.replaceChildren();
         bosP.hidden = ogeler.length > 0;
         hepsiD.hidden = ogeler.length === 0;
@@ -79,9 +94,12 @@
             var oge = href ? el('a', { 'class': sinif, href: href, 'data-bildirim': b.id })
                 : el('button', { type: 'button', 'class': sinif, 'data-bildirim': b.id });
             if (href && b.not_id && b.tur !== 'periyodik_soru') oge.setAttribute('data-not', b.not_id);
+            if (b.tur === 'periyodik_soru') oge.setAttribute('data-soru', '1');
             ic.forEach(function (c) { if (c) oge.appendChild(c); });
             liste.appendChild(el('li', null, oge));
         });
+        liste.scrollTop = kaydirma;
+        if (odakId) { var odakOge = liste.querySelector('[data-bildirim="' + odakId + '"]'); if (odakOge) odakOge.focus(); }
     }
 
     // ---------- Bölümü aç/kapa (Gelen Kutusu) ----------
@@ -99,7 +117,7 @@
         return Ajanda.api('/api/bildirimler').then(function (y) {
             if (!y.tamam) return;
             var yeni = sira > uygulananSira;
-            if (yeni) { uygulananSira = sira; okunmamis = y.veri.okunmamis; }
+            if (yeni) { uygulananSira = sira; if (!bekleyenOkundu) okunmamis = y.veri.okunmamis; }
             tarayici = !!y.veri.tarayici;
             if (yeni || !alindi) ogeler = y.veri.bildirimler;
             y.veri.bildirimler.forEach(function (b) { bilinen[b.id] = true; if (b.id > sonId) sonId = b.id; });
@@ -121,17 +139,24 @@
             okunmamis = Math.max(0, okunmamis - 1);
             rozetGuncelle();
             // Sayfa değişirken de gitsin diye keepalive; gezinme normal sürer
-            Ajanda.api('/api/bildirimler/' + id + '/okundu', { yontem: 'POST', govde: {}, keepalive: true });
+            bekleyenOkundu++;
+            var bitti = function () { bekleyenOkundu--; };
+            Ajanda.api('/api/bildirimler/' + id + '/okundu', { yontem: 'POST', govde: {}, keepalive: true }).then(bitti, bitti);
         }
-        // Gelen Kutusu'nda görev sayfadan ayrılmadan ayrıntı panelinde açılır (liste yeniden çizilir, odak yeni öğeye döner)
+        // Gelen Kutusu'nda görev sayfadan ayrılmadan ayrıntı panelinde açılır (liste yeniden çizilir, odak yeni öğeye döner);
+        // periyodik soru bildirimi sayfayı yenilemek yerine bekleyen soru kartlarına götürür. Ctrl/Cmd/Shift/orta tık: bağlantı normal açılır.
         var notId = a.getAttribute('data-not');
         var gk = Ajanda.gelenKutusu;
-        var panelde = o.type === 'click' && notId && gk && gk.notAc;
-        if (panelde) o.preventDefault();
-        if (panelde || a.tagName === 'BUTTON') {
+        var duz = o.type === 'click' && o.button === 0 && !o.ctrlKey && !o.metaKey && !o.shiftKey && !o.altKey;
+        var panelde = duz && notId && gk && gk.notAc;
+        var soruda = duz && a.hasAttribute('data-soru') && gk && gk.sorularKap && !gk.sorularKap.hidden;
+        if (panelde || soruda) o.preventDefault();
+        if (panelde || soruda || a.tagName === 'BUTTON') {
             listeCiz();
             a = liste.querySelector('[data-bildirim="' + id + '"]');
-            if (panelde) gk.notAc(Number(notId), a); else if (a) a.focus();
+            if (panelde) gk.notAc(Number(notId), a);
+            else if (soruda) { gk.sorularKap.setAttribute('tabindex', '-1'); gk.sorularKap.scrollIntoView({ block: 'start' }); gk.sorularKap.focus(); }
+            else if (a) a.focus();
         }
     }
     if (liste) {
@@ -140,14 +165,16 @@
         liste.addEventListener('auxclick', function (o) { if (o.button === 1) okunduYap(o); });
         hepsiD.addEventListener('click', function () {
             hepsiD.disabled = true;
+            bekleyenOkundu++;
             Ajanda.api('/api/bildirimler/okundu', { yontem: 'POST', govde: {} }).then(function (y) {
+                bekleyenOkundu--;
                 if (!y.tamam) { hepsiD.disabled = false; duyuru.textContent = 'Okundu işaretlenemedi: ' + y.hata; return; }
                 ogeler.forEach(function (b) { b.okundu = true; });
                 okunmamis = 0;
                 rozetGuncelle();
                 listeCiz();
                 duyuru.textContent = 'Tüm bildirimler okundu olarak işaretlendi.';
-                hepsiD.focus();
+                dugme.focus();   // düğme devre dışı kaldı: odak bölüm başlığına gider
             });
         });
     }
@@ -175,7 +202,7 @@
         return Ajanda.api('/api/bildirimler?sonra=' + sonId).then(function (y) {
             if (!y.tamam) return;
             tarayici = !!y.veri.tarayici;
-            if (sira > uygulananSira) { uygulananSira = sira; okunmamis = y.veri.okunmamis; }
+            if (sira > uygulananSira) { uygulananSira = sira; if (!bekleyenOkundu) okunmamis = y.veri.okunmamis; }
             // Yükleme ile yarışta aynı bildirim ikinci kez gelirse (id'ye göre) yok sayılır: ne eklenir ne duyurulur
             var yeniler = y.veri.bildirimler.filter(function (b) { return !bilinen[b.id]; });   // en yeni üstte
             y.veri.bildirimler.forEach(function (b) { if (b.id > sonId) sonId = b.id; });
@@ -186,7 +213,7 @@
                 tarayiciBildirimi(yeniler.slice().reverse());
             }
             rozetGuncelle();
-            if (alindi) listeCiz();
+            if (alindi) listeCiz();   // özet değişmediyse çizim atlanır
         });
     }
     setInterval(yokla, YOKLAMA_MS);

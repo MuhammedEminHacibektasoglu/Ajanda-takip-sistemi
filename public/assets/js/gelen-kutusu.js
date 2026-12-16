@@ -289,6 +289,7 @@
 
     // ---------- Not ayrıntı paneli ----------
     var panel = Ajanda.notPaneli.kur({
+        sabit: true,
         turler: sayfa.turler,
         listeler: listeler,
         // Panelde yapılan her kayıt görünümü tazeler (tarih, tamamlama, önemli, liste…); art arda değişiklikler tek istekte toplanır

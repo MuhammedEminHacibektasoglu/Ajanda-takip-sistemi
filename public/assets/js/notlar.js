@@ -34,6 +34,7 @@
 
     // ---------- Panel ----------
     var panel = Ajanda.notPaneli.kur({
+        sabit: true,
         turler: veri.turler,
         listeler: listeler,
         onDegisti: notDegisti,

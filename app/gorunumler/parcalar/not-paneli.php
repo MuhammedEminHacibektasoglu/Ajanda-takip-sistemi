@@ -1,5 +1,6 @@
 <?php
 // Not ayrıntı paneli kabuğu (sağdan açılan). Doldurma ve kaydetme public/assets/js/not-paneli.js'tedir.
+// Sabit kipte (kur({sabit:true}), ≥1280px) panel sağda hep görünür, rol 'complementary' olur; seçili görev yokken #np-bos görünür.
 // JS bu kabuğu <body>'nin sonuna taşır: açıkken ana yerleşim (menü + içerik) inert yapılabilsin diye.
 ?>
 <aside class="np" id="not-paneli" role="dialog" aria-modal="false" aria-labelledby="np-ust-baslik" tabindex="-1" hidden>
@@ -9,6 +10,9 @@
     </header>
 
     <div class="np__govde">
+        <div id="np-bos" class="bos-durum np__bos" hidden>
+            <p>Ayrıntılarını görmek için bir görev seçin.</p>
+        </div>
         <p id="np-yukleniyor" class="soluk">Yükleniyor…</p>
         <p id="np-hata" class="bildirim bildirim--hata" role="alert" hidden></p>
 

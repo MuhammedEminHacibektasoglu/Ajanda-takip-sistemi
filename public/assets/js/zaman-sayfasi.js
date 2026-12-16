@@ -158,6 +158,7 @@
 
     // ---------- Çizelge ----------
     var panel = Ajanda.notPaneli.kur({
+        sabit: true,
         turler: veri.turler,
         listeler: listeler,
         onDegisti: function (not) { ogeYaz(not.id, notuOgeye(not)); ciz(); },

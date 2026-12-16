@@ -126,7 +126,7 @@ CREATE TABLE notlar (
     baslik         VARCHAR(120) NOT NULL,
     liste_id       INT UNSIGNED NOT NULL,
     bolum_id       INT UNSIGNED NOT NULL,
-    onemli         TINYINT(1)   NOT NULL DEFAULT 0,
+    onem           TINYINT UNSIGNED NOT NULL DEFAULT 0, -- 0 = yok, 1-5
     tamamlandi_at  DATETIME     NULL,           -- NULL = tamamlanmadı
     silindi_at     DATETIME     NULL,           -- NULL = çöpte değil
     sira           INT          NOT NULL DEFAULT 0,
@@ -134,7 +134,7 @@ CREATE TABLE notlar (
     guncelleme     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
     KEY ix_not_liste (kullanici_id, silindi_at, liste_id, bolum_id, sira),
-    KEY ix_not_onemli (kullanici_id, onemli, silindi_at),
+    KEY ix_not_onem (kullanici_id, onem, silindi_at),
     KEY ix_not_liste_id (liste_id),
     KEY ix_not_bolum_id (bolum_id),
     CONSTRAINT fk_not_kullanici FOREIGN KEY (kullanici_id) REFERENCES kullanicilar (id) ON DELETE CASCADE,

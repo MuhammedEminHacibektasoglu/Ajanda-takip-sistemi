@@ -1,5 +1,5 @@
 <?php
-// Not çekirdeği: başlık + düzen bilgisi (liste, bölüm, önemli, tamamlandı, çöp, sıra). Başka içerik eklentidedir.
+// Not çekirdeği: başlık + düzen bilgisi (liste, bölüm, önem (0-5), tamamlandı, çöp, sıra). Başka içerik eklentidedir.
 // Her sorgu kullanici_id ile süzülür: başkasının notuna id tahminiyle erişilemez.
 
 class Not
@@ -9,7 +9,7 @@ class Not
 
     /**
      * Notu ve eklentilerini tek transaction'da oluşturur.
-     * @param array $girdi baslik, liste_id?, bolum_id?, onemli?, eklentiler? [{tur_id, deger, ana_tarih?}]
+     * @param array $girdi baslik, liste_id?, bolum_id?, onem? (0-5), eklentiler? [{tur_id, deger, ana_tarih?}]
      * @return array not nesnesi (nesne())
      * @throws DogrulamaHatasi alanlar: baslik, liste_id, 'eklentiler.<sıra>'
      */
@@ -49,8 +49,8 @@ class Not
             Kota::notDenetle($kullaniciId);
             Kota::metinDenetle($kullaniciId, array_sum(array_map(fn(array $h) => strlen((string) $h['sutunlar']['deger_metin']), $hazirlar)));
             self::listeDoluysaReddet($kullaniciId, $listeId);
-            $pdo->prepare('INSERT INTO notlar (kullanici_id, baslik, liste_id, bolum_id, onemli, sira) VALUES (?, ?, ?, ?, ?, ?)')
-                ->execute([$kullaniciId, $baslik, $listeId, $bolumId, self::mantiksal($girdi['onemli'] ?? false) ? 1 : 0, self::sonSira($bolumId)]);
+            $pdo->prepare('INSERT INTO notlar (kullanici_id, baslik, liste_id, bolum_id, onem, sira) VALUES (?, ?, ?, ?, ?, ?)')
+                ->execute([$kullaniciId, $baslik, $listeId, $bolumId, self::onemDerecesi($girdi['onem'] ?? 0), self::sonSira($bolumId)]);
             $id = (int) $pdo->lastInsertId();
             foreach ($hazirlar as $i => $hazir) {
                 try {
@@ -138,7 +138,7 @@ class Not
             'liste_ad' => $n['liste_ad'],
             'bolum_id' => (int) $n['bolum_id'],
             'bolum_ad' => $n['bolum_ad'],
-            'onemli' => (int) $n['onemli'] === 1,
+            'onem' => (int) $n['onem'],
             'tamamlandi' => $n['tamamlandi_at'] !== null,
             'tamamlandi_at' => $iso($n['tamamlandi_at']),
             'silindi' => $n['silindi_at'] !== null,
@@ -151,7 +151,7 @@ class Not
     }
 
     /**
-     * Notun çekirdek alanlarını kısmen günceller: baslik, liste_id, bolum_id, onemli, tamamlandi.
+     * Notun çekirdek alanlarını kısmen günceller: baslik, liste_id, bolum_id, onem (0-5), tamamlandi.
      * Gelmeyen alana dokunulmaz. Çöpteki not güncellenmez (409). Not kullanıcının değilse null.
      */
     public static function guncelle(int $id, int $kullaniciId, string $tz, array $girdi): ?array
@@ -183,9 +183,9 @@ class Not
                     array_push($deger, $listeId, $bolumId, self::sonSira($bolumId));
                 }
             }
-            if (array_key_exists('onemli', $girdi)) {
-                $set[] = 'onemli = ?';
-                $deger[] = self::mantiksal($girdi['onemli']) ? 1 : 0;
+            if (array_key_exists('onem', $girdi)) {
+                $set[] = 'onem = ?';
+                $deger[] = self::onemDerecesi($girdi['onem']);
             }
             if (array_key_exists('tamamlandi', $girdi)) {
                 $bitti = self::mantiksal($girdi['tamamlandi']);
@@ -398,6 +398,18 @@ class Not
         $s = Veritabani::baglan()->prepare('SELECT COALESCE(MAX(sira), 0) + 1 FROM notlar WHERE bolum_id = ?');
         $s->execute([$bolumId]);
         return (int) $s->fetchColumn();
+    }
+
+    /** Önem derecesi: 0 (yok) – 5 arası tam sayı; başka her şey 422. */
+    private static function onemDerecesi(mixed $d): int
+    {
+        if (is_string($d) && preg_match('/^[0-5]$/', $d) === 1) {
+            $d = (int) $d;
+        }
+        if (!is_int($d) || $d < 0 || $d > 5) {
+            throw new DogrulamaHatasi('Önem 0 ile 5 arasında bir sayı olmalı.', ['onem' => 'Önem 0 ile 5 arasında olmalı.']);
+        }
+        return $d;
     }
 
     private static function mantiksal(mixed $d): bool

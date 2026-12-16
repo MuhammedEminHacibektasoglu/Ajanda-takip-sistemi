@@ -125,17 +125,17 @@ class GelenKutusu
     }
 
     /**
-     * Önemli işaretli, tamamlanmamış, çöpte olmayan notlar (tarihsiz ya da gösterilen aralığın dışındakiler).
+     * Önemi 3 ve üstü, tamamlanmamış, çöpte olmayan notlar (tarihsiz ya da gösterilen aralığın dışındakiler).
      * @param array $gosterilen id => (herhangi); bunlar atlanır
      */
     private static function onemliler(int $kullaniciId, string $tz, array $gosterilen): array
     {
         $s = Veritabani::baglan()->prepare(
-            'SELECT n.id, n.baslik, n.liste_id, n.onemli, n.tamamlandi_at, l.ad AS liste_ad, l.renk AS liste_renk,
+            'SELECT n.id, n.baslik, n.liste_id, n.onem, n.tamamlandi_at, l.ad AS liste_ad, l.renk AS liste_renk,
                     e.id AS eklenti_id, e.deger_tarih, e.deger_bitis, e.saat_var
              FROM notlar n JOIN listeler l ON l.id = n.liste_id
              LEFT JOIN not_eklentileri e ON e.not_id = n.id AND e.ana_tarih = 1
-             WHERE n.kullanici_id = ? AND n.onemli = 1 AND n.silindi_at IS NULL AND n.tamamlandi_at IS NULL
+             WHERE n.kullanici_id = ? AND n.onem >= 3 AND n.silindi_at IS NULL AND n.tamamlandi_at IS NULL
              ORDER BY e.deger_tarih IS NULL, e.deger_tarih, n.id LIMIT ' . (self::ONEMLI_SINIRI + count($gosterilen))
         );
         $s->execute([$kullaniciId]);
@@ -147,7 +147,7 @@ class GelenKutusu
                 : EklentiBicim::deger('tarih', $r, $tz);
             return [
                 'id' => (int) $r['id'], 'baslik' => $r['baslik'], 'liste_id' => (int) $r['liste_id'], 'liste_ad' => $r['liste_ad'],
-                'liste_renk' => $r['liste_renk'], 'onemli' => true, 'tamamlandi' => false,
+                'liste_renk' => $r['liste_renk'], 'onem' => (int) $r['onem'], 'tamamlandi' => false,
                 'eklenti_id' => $r['eklenti_id'] === null ? null : (int) $r['eklenti_id'],
                 'tarih' => $t['tarih'], 'saat' => $t['saat'], 'bitis_tarih' => $t['bitis_tarih'], 'bitis_saat' => $t['bitis_saat'],
                 'eklenti_ozeti' => $ozetler[(int) $r['id']] ?? '',

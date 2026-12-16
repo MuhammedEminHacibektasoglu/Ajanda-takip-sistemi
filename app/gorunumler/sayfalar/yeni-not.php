@@ -21,7 +21,7 @@
         <select id="yn-liste" class="girdi" aria-label="Liste"></select>
         <label class="gorsel-gizli" for="yn-bolum">Bölüm</label>
         <select id="yn-bolum" class="girdi" aria-label="Bölüm"></select>
-        <button type="button" id="yn-onemli" class="onemli-dugme" aria-pressed="false"><?= ikon('yildiz') ?><span>Önemli</span></button>
+        <button type="button" id="yn-onemli" class="onemli-dugme" data-onem="0" aria-label="Önem yok. Değiştirmek için basın"><?= ikon('bayrak', 18) ?>Önem yok</button>
     </div>
 
     <section class="yeni-not__eklentiler" aria-labelledby="yn-eklentiler-baslik">

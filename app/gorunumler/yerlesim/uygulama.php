@@ -5,6 +5,7 @@ $menuOgeleri = [
     ['yeni-not',      '/yeni-gorev',    'Yeni Görev',    'arti'],
     ['gelen-kutusu',  '/gelen-kutusu',  'Gelen Kutusu',  'gelen-kutusu'],
     ['takvim',        '/takvim',        'Takvim',        'takvim'],
+    ['zaman-cizelgesi', '/zaman-cizelgesi', 'Zaman çizelgesi', 'gorunum-zaman'],
     ['ara',           '/ara',           'Ara',           'ara'],
     ['asistan',       '/asistan',       'Asistan',       'asistan'],
 ];

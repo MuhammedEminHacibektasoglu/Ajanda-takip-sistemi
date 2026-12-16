@@ -4,7 +4,7 @@ $ozellikler = [
     ['ek',             'Kısa görevler, eklentiler', 'Görev yalnızca bir başlıktır. Tarih, ders, para, belge, bağlantı gibi her ayrıntı istediğin zaman eklenti olarak eklenir.'],
     ['asistan',        'Asistan',                  'Ödev gibi tekrar eden görevler için şablon seç; asistan soruları sorsun, görev kendiliğinden oluşsun.'],
     ['gelen-kutusu',   'Gelen Kutusu',             'Bugünün ve yaklaşan günlerin görevleri tek ekranda, gün gün ajanda düzeninde.'],
-    ['gorunum-kanban', 'Liste, Kanban, Zaman çizelgesi', 'Aynı görevler üç görünümde: bölümlere ayır, sütunlar arasında taşı ya da günlere yayılan çubuklar olarak gör.'],
+    ['gorunum-kanban', 'Liste, Kanban, Zaman çizelgesi', 'Görevleri bölümlere ayır, sütunlar arasında taşı; tarihli olanları Zaman çizelgesi sekmesinde günlere yayılan çubuklar olarak gör.'],
     ['takvim',         'Takvim',                   'Gün, hafta, ay ve yıl görünümleri. Güne ya da saate tıklayıp görevi doğrudan o tarihe ekle.'],
     ['zil',            'Hatırlatma ve e-posta özeti', 'Görevin zamanından önce bildirim al; istersen günlük ya da haftalık özet e-postası gelsin.'],
 ];

@@ -1,5 +1,5 @@
 /*
- * Bir listenin sayfası: Liste · Kanban · Zaman çizelgesi. Üç görünüm aynı not dizisini (notlar) paylaşır;
+ * Bir listenin sayfası: Liste · Kanban. İki görünüm aynı not dizisini (notlar) paylaşır;
  * görünüm seçici sayfayı yenilemez. Sunucudaki her değişiklikten sonra durum güncellenir ve görünüm yeniden çizilir
  * (odak data-odak anahtarıyla korunur). Sıra değişen işlemlerde (taşıma, bölüm silme) not listesi sunucudan yeniden okunur.
  */
@@ -31,7 +31,6 @@
     var kapali = {};          // kapalı bölümler (Liste görünümü): bolumId -> true
     var ekleDurumu = null;    // açık bölüm ekleme formu: {bolumId, deger}
     var suruklenen = null;    // sürüklenen notun id'si
-    var zaman = null;         // zaman çizelgesi örneği (ilk kullanımda kurulur)
 
     // ---------- Panel ----------
     var panel = Ajanda.notPaneli.kur({
@@ -151,12 +150,7 @@
         govde.setAttribute('data-gorunum', gorunum);
         hizliForm.hidden = gorunum !== 'liste';
         segmentler.forEach(function (d) { d.setAttribute('aria-pressed', d.getAttribute('data-gorunum') === gorunum ? 'true' : 'false'); });
-        if (gorunum === 'zaman') {
-            zaman = zaman || Ajanda.zamanCizelgesi.olustur({ bugun: bugun, notAc: notAc, ekle: tarihliEkle });
-            zaman.ciz(govde, notlar);
-        } else {
-            govde.replaceChildren(gorunum === 'kanban' ? kanbanCiz() : listeCiz());
-        }
+        govde.replaceChildren(gorunum === 'kanban' ? kanbanCiz() : listeCiz());
         if (odak) odakKoru(odak);
     }
 
@@ -396,17 +390,6 @@
         });
     });
     hizliGirdi.addEventListener('input', function () { hizliHata.hidden = true; });
-
-    /** Zaman çizelgesinden: ana tarihli (saatsiz, "Tarih" hazır türü) not ekler. */
-    function tarihliEkle(baslik, tarih) {
-        var tur = veri.turler.filter(function (t) { return t.hazir && t.tip === 'tarih' && t.ad === 'Tarih'; })[0]
-            || veri.turler.filter(function (t) { return t.tip === 'tarih'; })[0];
-        if (!tur) return Promise.resolve({ tamam: false, hata: 'Tarih türü bulunamadı.' });
-        return notEkle(baslik, liste.bolumler[0].id, [{ tur_id: tur.id, deger: { tarih: tarih }, ana_tarih: true }]).then(function (y) {
-            if (y.tamam) { bildir('“' + y.veri.baslik + '” eklendi.'); ciz(); }
-            return y;
-        });
-    }
 
     // ---------- Bölüm yönetimi ----------
     function adPenceresi(baslik, ilk, eylem, gonder, kapaninca) {

@@ -10,7 +10,7 @@ Canlı adres: **https://hacibektasoglukouprojeleri.store**
 
 - **Kısa görevler, eklentiler:** Görev yalnızca bir başlıktır ("Mat101 ödev"). Tarih, açıklama, konum, harcama, süre, dosya, bağlantı gibi her şey göreve **eklenti** olarak eklenir. Kullanıcı kendi eklenti türlerini de oluşturabilir.
 - **Gelen Kutusu:** Bugünün ve önümüzdeki günlerin görevleri ajanda düzeninde, gün ya da hafta görünümüyle.
-- **Görevler:** Aynı listeyi üç biçimde görme: **Liste**, **Kanban** (bölümler sütun olur, sürükle-bırak) ve **Zaman çizelgesi**.
+- **Görevler:** Aynı listeyi iki biçimde görme: **Liste** ve **Kanban** (bölümler sütun olur, sürükle-bırak). Ayrı sekme **Zaman çizelgesi** tüm listelerin tarihli görevlerini günler boyunca çubuk olarak gösterir.
 - **Takvim:** Gün, hafta, ay ve yıl görünümleri; güne ya da saate tıklayarak hızlı görev ekleme.
 - **Asistan:** Hazır ya da kullanıcının oluşturduğu şablonlarla soru sorarak görev oluşturur (ör. "Ödev hangi dersin? Son teslim tarihi ne?"). Periyodik şablonlar (haftalık harcama, uyku düzeni) belirlenen zamanda soru gönderir.
 - **Bildirimler:** Site içi bildirim zili, tarayıcı bildirimi, göreve özel hatırlatıcılar ve e-posta özeti.

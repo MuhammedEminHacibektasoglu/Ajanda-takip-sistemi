@@ -128,3 +128,7 @@
 .ls-bolum__ac--sabit { margin: 0; font-size: inherit; cursor: default; }
 .ls-bolum__ac--sabit:hover { background: transparent; }
 .ls--cop .ls__baslik, .ls--cop .ls__yer, .ls--cop .cop-eylem { padding-left: var(--b-3); }
+
+/* ---------- Zaman çizelgesi sayfası: solda liste süzgeci (düzen .tk ızgarasından; dar ekranda süzgeç üstte) ---------- */
+.zs__yan { position: sticky; top: var(--b-5); max-height: calc(100vh - 40px); overflow-y: auto; }
+@media (max-width: 999px) { .zs__yan { position: static; max-height: none; margin-bottom: var(--b-3); } }

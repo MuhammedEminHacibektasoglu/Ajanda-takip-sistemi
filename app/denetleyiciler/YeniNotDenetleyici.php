@@ -7,7 +7,7 @@ class YeniNotDenetleyici
     {
         $kid = (int) Oturum::kullanici()['id'];
         Yanit::html(Gorunum::cizdir('yeni-not', [
-            'baslik' => 'Yeni Not',
+            'baslik' => 'Yeni Görev',
             'kimlik' => 'yeni-not',
             'css'    => ['eklentiler', 'yeni-not'],
             'js'     => ['eklentiler', 'yeni-not'],

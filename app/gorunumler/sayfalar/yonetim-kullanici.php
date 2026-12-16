@@ -29,7 +29,7 @@ $boyut = $ist['yukleme_bayt'] >= 1048576 ? number_format($ist['yukleme_bayt'] / 
 <section class="kart" aria-labelledby="yk-ist">
     <h2 id="yk-ist">Kullanım</h2>
     <dl class="bilgi-liste">
-        <dt>Not</dt><dd><?= (int) $ist['notlar'] ?><?= $ist['copte'] ? ' (+ ' . (int) $ist['copte'] . ' çöpte)' : '' ?></dd>
+        <dt>Görev</dt><dd><?= (int) $ist['notlar'] ?><?= $ist['copte'] ? ' (+ ' . (int) $ist['copte'] . ' çöpte)' : '' ?></dd>
         <dt>Liste</dt><dd><?= (int) $ist['listeler'] ?></dd>
         <dt>Asistan şablonu</dt><dd><?= (int) $ist['sablonlar'] ?></dd>
         <dt>Yüklenen dosya</dt><dd><?= (int) $ist['yuklemeler'] ?> (<?= e($boyut) ?>)</dd>
@@ -120,6 +120,6 @@ $pencere('pencere-yetkiyi-al', 'Yönetici yetkisini al', 'yetkiyi-al', 'Yetkiyi 
 $pencere('pencere-dogrulama', 'Doğrulama e-postasını yeniden gönder', 'dogrulama-gonder', 'Gönder',
     '<p><strong>' . $kisa . '</strong> adresine yeni bir doğrulama bağlantısı gönderilir.</p>');
 $pencere('pencere-sil', 'Hesabı kalıcı olarak sil', 'sil', 'Evet, kalıcı sil',
-    '<p>Hesap; tüm notları, listeleri, şablonları ve yüklenen dosyalarıyla <strong>geri alınamaz</strong> biçimde silinir.</p>'
+    '<p>Hesap; tüm görevleri, listeleri, şablonları ve yüklenen dosyalarıyla <strong>geri alınamaz</strong> biçimde silinir.</p>'
     . '<div class="alan"><label for="onay-eposta">Onaylamak için hesabın e-posta adresini yazın: <strong data-onay-hedef>' . $kisa . '</strong></label>'
     . '<input class="girdi" type="text" id="onay-eposta" name="onay_eposta" autocomplete="off" spellcheck="false" autocapitalize="none" data-onay-girdi></div>', 'dugme--tehlike-dolu');

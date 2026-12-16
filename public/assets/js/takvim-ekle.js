@@ -94,12 +94,12 @@
         var iptal = el('button', { type: 'button', 'class': 'dugme dugme--ikincil' }, 'Vazgeç');
         var ekle = el('button', { type: 'submit', 'class': 'dugme dugme--birincil' }, 'Ekle');
         var form = el('form', { 'class': 'tk-pop__form', novalidate: '' },
-            el('label', { 'class': 'gorsel-gizli', 'for': 'tk-e-baslik-' + n }, 'Not başlığı'),
+            el('label', { 'class': 'gorsel-gizli', 'for': 'tk-e-baslik-' + n }, 'Görev başlığı'),
             baslik,
             el('div', { 'class': 'tk-pop__satir' }, liste, saat),
             hata,
             el('div', { 'class': 'tk-pop__eylem' }, iptal, ekle));
-        var kutu = el('div', { 'class': 'tk-pop', role: 'dialog', 'aria-modal': 'true', tabindex: '-1', 'aria-label': 'Hızlı not ekle: ' + T.uzunGun(sec.gun) }, tarihSatiri, form);
+        var kutu = el('div', { 'class': 'tk-pop', role: 'dialog', 'aria-modal': 'true', tabindex: '-1', 'aria-label': 'Hızlı görev ekle: ' + T.uzunGun(sec.gun) }, tarihSatiri, form);
         var kapat = ac(kutu, sec.ankraj, sec.tetikleyici, baslik);
 
         iptal.addEventListener('click', function () { kapat(true); });

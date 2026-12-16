@@ -23,7 +23,7 @@ class NotApiDenetleyici extends ApiDenetleyici
 
     public function getir(array $p): void
     {
-        $this->yap(fn() => Not::nesne($this->id($p), $this->kullaniciId(), $this->saatDilimi()) ?? throw $this->bulunamadi('Not'));
+        $this->yap(fn() => Not::nesne($this->id($p), $this->kullaniciId(), $this->saatDilimi()) ?? throw $this->bulunamadi('Görev'));
     }
 
     public function guncelle(array $p): void
@@ -31,7 +31,7 @@ class NotApiDenetleyici extends ApiDenetleyici
         $this->yap(function () use ($p) {
             $g = $this->govde();
             $this->metinAlani($g, 'baslik');
-            return Not::guncelle($this->id($p), $this->kullaniciId(), $this->saatDilimi(), $g) ?? throw $this->bulunamadi('Not');
+            return Not::guncelle($this->id($p), $this->kullaniciId(), $this->saatDilimi(), $g) ?? throw $this->bulunamadi('Görev');
         });
     }
 
@@ -40,7 +40,7 @@ class NotApiDenetleyici extends ApiDenetleyici
         $this->yap(function () use ($p) {
             $id = $this->id($p);
             if (!Not::copeAt($id, $this->kullaniciId())) {
-                throw $this->bulunamadi('Not');
+                throw $this->bulunamadi('Görev');
             }
             return Not::nesne($id, $this->kullaniciId(), $this->saatDilimi());
         });
@@ -51,7 +51,7 @@ class NotApiDenetleyici extends ApiDenetleyici
         $this->yap(function () use ($p) {
             $id = $this->id($p);
             if (!Not::geriAl($id, $this->kullaniciId())) {
-                throw $this->bulunamadi('Not');
+                throw $this->bulunamadi('Görev');
             }
             return Not::nesne($id, $this->kullaniciId(), $this->saatDilimi());
         });
@@ -64,7 +64,7 @@ class NotApiDenetleyici extends ApiDenetleyici
             foreach (['liste_id', 'bolum_id', 'sira'] as $alan) {
                 $this->tamSayiAlani($g, $alan);
             }
-            return Not::tasi($this->id($p), $this->kullaniciId(), $this->saatDilimi(), $g) ?? throw $this->bulunamadi('Not');
+            return Not::tasi($this->id($p), $this->kullaniciId(), $this->saatDilimi(), $g) ?? throw $this->bulunamadi('Görev');
         });
     }
 
@@ -79,7 +79,7 @@ class NotApiDenetleyici extends ApiDenetleyici
                 throw new DogrulamaHatasi('Geçerli bir gün girin (GGGG-AA-GG).', ['tarih' => 'Geçersiz tarih.'], 422);
             }
             NotEklentisi::anaTarihiTasi($id, $this->kullaniciId(), $this->saatDilimi(), $gun);
-            return Not::nesne($id, $this->kullaniciId(), $this->saatDilimi()) ?? throw $this->bulunamadi('Not');
+            return Not::nesne($id, $this->kullaniciId(), $this->saatDilimi()) ?? throw $this->bulunamadi('Görev');
         });
     }
 
@@ -90,21 +90,21 @@ class NotApiDenetleyici extends ApiDenetleyici
             $id = $this->id($p);
             $g = $this->govde();
             Hatirlatici::kaydet($id, $this->kullaniciId(), $g['once_dk'] ?? null);
-            return Not::nesne($id, $this->kullaniciId(), $this->saatDilimi()) ?? throw $this->bulunamadi('Not');
+            return Not::nesne($id, $this->kullaniciId(), $this->saatDilimi()) ?? throw $this->bulunamadi('Görev');
         });
     }
 
     /** POST /api/notlar/{id}/sablon-taslagi: notun eklentilerinden asistan şablonu taslağı üretir (kaydetmez). */
     public function sablonTaslagi(array $p): void
     {
-        $this->yap(fn() => AsistanNotu::taslak($this->id($p), $this->kullaniciId(), $this->saatDilimi()) ?? throw $this->bulunamadi('Not'));
+        $this->yap(fn() => AsistanNotu::taslak($this->id($p), $this->kullaniciId(), $this->saatDilimi()) ?? throw $this->bulunamadi('Görev'));
     }
 
     public function kaliciSil(array $p): void
     {
         $this->yap(function () use ($p) {
             if (!Not::kaliciSil($this->id($p), $this->kullaniciId())) {
-                throw $this->bulunamadi('Not');
+                throw $this->bulunamadi('Görev');
             }
             return null;
         });

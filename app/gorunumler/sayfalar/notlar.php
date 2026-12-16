@@ -15,12 +15,12 @@ $gorunumler = ['liste' => 'Liste', 'kanban' => 'Kanban', 'zaman' => 'Zaman çize
         </div>
     </header>
     <?php if (!empty($sayfaVerisi['kirpildi'])): ?>
-        <p class="soluk" id="kirpildi-uyari" role="note">İlk <?= (int) Not::LISTE_SINIRI ?> not gösteriliyor; daha fazlası var.</p>
+        <p class="soluk" id="kirpildi-uyari" role="note">İlk <?= (int) Not::LISTE_SINIRI ?> görev gösteriliyor; daha fazlası var.</p>
     <?php endif; ?>
     <p id="notlar-bildirim" class="nsayfa__bildirim" role="status" aria-live="polite"></p>
     <form id="hizli-ekle" class="hizli-ekle" autocomplete="off" hidden>
-        <label class="gorsel-gizli" for="hizli-ekle-girdi">Yeni not başlığı</label>
-        <input type="text" id="hizli-ekle-girdi" class="girdi hizli-ekle__girdi" maxlength="120" placeholder="+ Not ekle">
+        <label class="gorsel-gizli" for="hizli-ekle-girdi">Yeni görev başlığı</label>
+        <input type="text" id="hizli-ekle-girdi" class="girdi hizli-ekle__girdi" maxlength="120" placeholder="+ Görev ekle">
         <button type="submit" class="dugme dugme--birincil">Ekle</button>
     </form>
     <p id="hizli-ekle-hata" class="alan__hata" role="alert" hidden></p>

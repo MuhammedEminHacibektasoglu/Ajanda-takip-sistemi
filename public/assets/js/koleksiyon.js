@@ -44,9 +44,9 @@
         var sira = gorunenSira();
         if (!sira.length) {
             kap.appendChild(el('div', { 'class': 'kbos' },
-                el('p', null, mod === 'cop' ? 'Çöp kutusu boş.' : 'Henüz tamamlanmış not yok.'),
-                el('p', { 'class': 'soluk' }, mod === 'cop' ? 'Çöpe attığınız notlar burada görünür.' : 'Bir notun kutusunu işaretlediğinizde burada görünür.'),
-                el('a', { 'class': 'dugme dugme--ikincil', href: '/notlar' }, 'Notlara dön')));
+                el('p', null, mod === 'cop' ? 'Çöp kutusu boş.' : 'Henüz tamamlanmış görev yok.'),
+                el('p', { 'class': 'soluk' }, mod === 'cop' ? 'Çöpe attığınız görevler burada görünür.' : 'Bir görevin kutusunu işaretlediğinizde burada görünür.'),
+                el('a', { 'class': 'dugme dugme--ikincil', href: '/gorevler' }, 'Görevlere dön')));
         }
         listeler.forEach(function (l) {
             var grup = notlar.filter(function (n) { return n.liste_id === l.id; });
@@ -54,7 +54,7 @@
             var bolum = el('section', { 'class': 'kgrup', 'aria-labelledby': 'kgrup-' + l.id });
             bolum.appendChild(el('h2', { 'class': 'kgrup__ust', id: 'kgrup-' + l.id },
                 el('span', { 'class': 'liste-kutu', 'data-renk': l.renk }, Ajanda.ikon(l.ikon, 16)), el('span', null, l.ad),
-                el('span', { 'class': 'kgrup__sayi' }, String(grup.length), el('span', { 'class': 'gorsel-gizli' }, ' not'))));
+                el('span', { 'class': 'kgrup__sayi' }, String(grup.length), el('span', { 'class': 'gorsel-gizli' }, ' görev'))));
             var ul = el('ul', { 'class': 'ls-notlar' });
             grup.forEach(function (n) { ul.appendChild(mod === 'cop' ? copSatiri(n) : tamamlananSatiri(n)); });
             bolum.appendChild(ul);
@@ -112,9 +112,9 @@
             eylem.append(el('p', { role: 'alert' }, '“' + n.baslik + '” kalıcı olarak silinecek. Bu işlem geri alınamaz.'), vazgec, evet);
         } else {
             var geri = el('button', { type: 'button', 'class': 'dugme dugme--ikincil', 'data-odak': 'not-' + n.id + '-geri',
-                'aria-label': '“' + n.baslik + '” notunu geri al' }, Ajanda.ikon('geri-al', 18), el('span', null, 'Geri al'));
+                'aria-label': '“' + n.baslik + '” görevini geri al' }, Ajanda.ikon('geri-al', 18), el('span', null, 'Geri al'));
             var sil = el('button', { type: 'button', 'class': 'dugme dugme--tehlike', 'data-odak': 'not-' + n.id + '-kalici',
-                'aria-label': '“' + n.baslik + '” notunu kalıcı sil' }, Ajanda.ikon('cop', 18), el('span', null, 'Kalıcı sil'));
+                'aria-label': '“' + n.baslik + '” görevini kalıcı sil' }, Ajanda.ikon('cop', 18), el('span', null, 'Kalıcı sil'));
             geri.addEventListener('click', function () { geriAl(n); });
             sil.addEventListener('click', function () { onaydaki = n.id; ciz(); O.odakGeri(govde, ['not-' + n.id + '-vazgec']); });
             eylem.append(geri, sil);

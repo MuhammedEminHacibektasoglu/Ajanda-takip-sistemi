@@ -4,7 +4,7 @@
  * Yoklama: GET /api/bildirimler?sonra=<son id> (sekme gizliyken durur, görününce hemen yoklar).
  * Yeni bildirim gelince kibar (aria-live="polite") duyuru yapılır; Ayarlar'da tarayıcı bildirimi açıksa ve izin verilmişse
  * new Notification(...) gösterilir (tıklayınca ilgili not açılır). İzin burada İSTENMEZ: yalnızca Ayarlar'daki düğme ister.
- * Bildirim, bağlandığı notun sayfasını açar: /notlar/{liste}?not={id}.
+ * Bildirim, bağlandığı notun sayfasını açar: /gorevler/{liste}?not={id}.
  */
 (function () {
     'use strict';
@@ -36,7 +36,7 @@
 
     function adres(b) {
         if (b.tur === 'periyodik_soru') return '/gelen-kutusu'; // bekleyen soru kartı Gelen Kutusu'nda
-        return b.not_id && b.liste_id ? '/notlar/' + b.liste_id + '?not=' + b.not_id : null;
+        return b.not_id && b.liste_id ? '/gorevler/' + b.liste_id + '?not=' + b.not_id : null;
     }
 
     /** "az önce", "5 dk önce", "3 sa önce", "dün", "9 Ara". */

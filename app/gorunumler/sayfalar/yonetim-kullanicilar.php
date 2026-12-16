@@ -69,7 +69,7 @@ $filtreVar = $suz['q'] !== '' || $suz['rol'] !== '' || $suz['durum'] !== '';
                 <th scope="col">E-posta doğrulandı</th>
                 <th scope="col" aria-sort="<?= $ariaSirala('kayit') ?>"><?= $sirali('kayit', 'Kayıt tarihi') ?></th>
                 <th scope="col" aria-sort="<?= $ariaSirala('giris') ?>"><?= $sirali('giris', 'Son giriş') ?></th>
-                <th scope="col" class="tablo__sayi">Not</th>
+                <th scope="col" class="tablo__sayi">Görev</th>
             </tr>
         </thead>
         <tbody>

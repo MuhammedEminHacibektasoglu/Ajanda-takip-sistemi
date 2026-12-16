@@ -14,6 +14,7 @@ Göçler `sema.sql` kurulu bir veritabanına sonradan uygulanır; numara sıras�
 5. `004-oturum-surumu.sql` (mysql ile): `kullanicilar.oturum_surumu` (şifre değişince diğer oturumları düşürür). Açık oturumlar bir kez düşer.
 6. `005-asistan-kopya-tekil.sql` (mysql ile): aynı hazır periyodik şablonun yinelenen kullanıcı kopyalarını temizler (en eskisi kalır; diğerlerinin bekleyenleri "kaçırıldı", kendileri silinir) ve `UNIQUE (kullanici_id, kaynak_sablon_id)` ekler. Bir kez çalıştırın.
 7. `006-hiz-kayitlari.sql` (mysql ile): IP başına hız sınırı için `hiz_kayitlari` tablosu. Yeni config anahtarları (`hiz_siniri`, `guvenilir_vekiller`) isteğe bağlıdır; yoksa varsayılanlar geçerlidir.
+8. `007-sistem-listesi-gorevlerim.sql` (mysql ile): sistem listesinin adını "Notlar" -> "Görevlerim" yapar; aynı adlı sıradan kullanıcı listesi önce "Görevlerim (<id>)" olur. Bir kez çalıştırın (tekrarı zararsızdır). `sema.sql`'de ad yoktur (ad kodda atanır).
 
 ### Mevcut kurulumlar için hazır veri ("Uyku kalitesi" türü, Uyku düzeni 2. sorusu)
 Hazır tür "Uyku kalitesi" ve "Uyku düzeni" şablonunun 2. sorusu Aşama 7 sırasında eklendi. `veritabani/ornek-veri.sql` **tekrar çalıştırılabilir**

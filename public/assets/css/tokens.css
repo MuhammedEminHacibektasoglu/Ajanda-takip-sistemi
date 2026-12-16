@@ -89,6 +89,7 @@
     --ayrinti-genislik: 360px;   /* sağdaki not ayrıntı paneli */
     --cekmece-genislik: 280px;   /* mobil çekmece menü */
     --ust-cubuk-yukseklik: 56px; /* mobil üst çubuk */
+    --menu-liste-yukseklik: 40vh; /* sol menüde liste alanı; fazlası kaydırılır */
     --dokunma: 44px;       /* en küçük dokunma hedefi */
     --sutun-genislik: 272px;     /* Kanban sütunu */
     --zaman-satir: 52px;         /* zaman çizelgesinde bir çubuk satırı */

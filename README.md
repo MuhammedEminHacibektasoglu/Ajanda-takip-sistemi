@@ -1,6 +1,6 @@
 # Günlük Ajanda Takip Sistemi
 
-Kısa notlar alıp onları listelerde, takvimde ve günlük ajandada takip etmeye yarayan bir web uygulaması.
+Kısa görevler alıp onları listelerde, takvimde ve günlük ajandada takip etmeye yarayan bir web uygulaması.
 
 > **Bu bir üniversite ders projesidir, gerçek bir hizmet değildir.** Sitede verilerin güvenliği ve gizliliği garanti edilmez; önemli ya da hassas bilgi girmeyin.
 
@@ -8,12 +8,12 @@ Canlı adres: **https://hacibektasoglukouprojeleri.store** (yayına alınma aşa
 
 ## Ne yapar?
 
-- **Kısa notlar, eklentiler:** Not yalnızca bir başlıktır ("Mat101 ödev"). Tarih, açıklama, konum, harcama, süre, dosya, bağlantı gibi her şey nota **eklenti** olarak eklenir. Kullanıcı kendi eklenti türlerini de oluşturabilir.
-- **Gelen Kutusu:** Bugünün ve önümüzdeki günlerin notları ajanda düzeninde, gün ya da hafta görünümüyle.
-- **Notlar:** Aynı listeyi üç biçimde görme: **Liste**, **Kanban** (bölümler sütun olur, sürükle-bırak) ve **Zaman çizelgesi**.
-- **Takvim:** Gün, hafta, ay ve yıl görünümleri; güne ya da saate tıklayarak hızlı not ekleme.
-- **Asistan:** Hazır ya da kullanıcının oluşturduğu şablonlarla soru sorarak not oluşturur (ör. "Ödev hangi dersin? Son teslim tarihi ne?"). Periyodik şablonlar (haftalık harcama, uyku düzeni) belirlenen zamanda soru gönderir.
-- **Bildirimler:** Site içi bildirim zili, tarayıcı bildirimi, nota özel hatırlatıcılar ve e-posta özeti.
+- **Kısa görevler, eklentiler:** Görev yalnızca bir başlıktır ("Mat101 ödev"). Tarih, açıklama, konum, harcama, süre, dosya, bağlantı gibi her şey göreve **eklenti** olarak eklenir. Kullanıcı kendi eklenti türlerini de oluşturabilir.
+- **Gelen Kutusu:** Bugünün ve önümüzdeki günlerin görevleri ajanda düzeninde, gün ya da hafta görünümüyle.
+- **Görevler:** Aynı listeyi üç biçimde görme: **Liste**, **Kanban** (bölümler sütun olur, sürükle-bırak) ve **Zaman çizelgesi**.
+- **Takvim:** Gün, hafta, ay ve yıl görünümleri; güne ya da saate tıklayarak hızlı görev ekleme.
+- **Asistan:** Hazır ya da kullanıcının oluşturduğu şablonlarla soru sorarak görev oluşturur (ör. "Ödev hangi dersin? Son teslim tarihi ne?"). Periyodik şablonlar (haftalık harcama, uyku düzeni) belirlenen zamanda soru gönderir.
+- **Bildirimler:** Site içi bildirim zili, tarayıcı bildirimi, göreve özel hatırlatıcılar ve e-posta özeti.
 - **Arama:** Başlıklarda ve metin eklentilerinde Türkçe karakter duyarsız arama.
 - **Hesap:** Kayıt, e-posta doğrulama, şifre sıfırlama, ayarlar, hesabı silme.
 - **Yönetim paneli:** Kullanıcıları listeleme, askıya alma, yönetici yetkisi verme, silme ve işlem kayıtları.

@@ -267,7 +267,7 @@
     function uyariCiz() {
         var kes = durum.gorunum !== 'yil' && !!yukluAna && yukluAna.kesildi && kapsar(yukluAna, T.aralik(durum.gorunum, durum.ref));
         uyariP.hidden = !kes;
-        uyariP.textContent = kes ? 'Bu aralıkta çok fazla not var: ilk ' + SINIR + ' not gösteriliyor. Aralığı daraltmak için Gün ya da Hafta görünümüne geçin.' : '';
+        uyariP.textContent = kes ? 'Bu aralıkta çok fazla görev var: ilk ' + SINIR + ' görev gösteriliyor. Aralığı daraltmak için Gün ya da Hafta görünümüne geçin.' : '';
     }
 
     function ciz(odak) {        var anahtar = odak || odakAnahtari();

@@ -14,7 +14,7 @@ if ($sonuc !== null) {
     <h1 class="sayfa-baslik" id="ara-baslik" tabindex="-1">Ara</h1>
     <form class="ara__form" id="ara-form" method="get" action="/ara" role="search" novalidate>
         <div class="alan ara__kutu">
-            <label for="ara-q">Notlarda ara</label>
+            <label for="ara-q">Görevlerde ara</label>
             <input class="girdi ara__girdi" type="search" id="ara-q" name="q" value="<?= e($filtre['q']) ?>" autocomplete="off" autofocus
                    maxlength="<?= (int) Arama::EN_COK_KARAKTER ?>" spellcheck="false" aria-describedby="ara-yardim<?= $tanim('q') ? ' ' . $tanim('q') : '' ?>"
                    <?= $hata('q') ? 'aria-invalid="true"' : '' ?>>
@@ -54,7 +54,7 @@ if ($sonuc !== null) {
             <?= Gorunum::parca('ara-sonucu', ['sonuc' => $s]) ?>
         <?php endforeach; endif; ?>
     </ul>
-    <p class="ara__bos soluk" id="ara-bos" <?= $sonuc !== null && $sonuc['toplam'] === 0 ? '' : 'hidden' ?>>Bu aramayla eşleşen not yok. Başka bir kelime dene, süzgeçleri gevşet ya da "Tamamlananları da göster"i aç. Çöpteki notlar aranmaz.</p>
+    <p class="ara__bos soluk" id="ara-bos" <?= $sonuc !== null && $sonuc['toplam'] === 0 ? '' : 'hidden' ?>>Bu aramayla eşleşen görev yok. Başka bir kelime dene, süzgeçleri gevşet ya da "Tamamlananları da göster"i aç. Çöpteki görevler aranmaz.</p>
     <p class="ara__bos soluk" id="ara-ilk" <?= $sonuc === null && !$hata('q') ? '' : 'hidden' ?>>Aramak için en az <?= (int) Arama::EN_AZ_KARAKTER ?> karakter yaz.</p>
     <?php $sonrakiVar = $sonuc !== null && $goruntulenen < $sonuc['toplam']; ?>
     <?php

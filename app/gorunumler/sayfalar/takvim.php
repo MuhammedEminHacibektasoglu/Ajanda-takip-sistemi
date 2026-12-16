@@ -28,7 +28,7 @@ $gorunumler = ['gun' => 'Gün', 'hafta' => 'Hafta', 'ay' => 'Ay', 'yil' => 'Yıl
                 <?php endforeach; ?>
             </div>
             <button type="button" class="dugme dugme--birincil tk__ekle" id="tk-ekle" aria-haspopup="dialog">
-                <?= ikon('arti', 18) ?><span>Not ekle</span>
+                <?= ikon('arti', 18) ?><span>Görev ekle</span>
             </button>
         </header>
         <p class="gorsel-gizli" id="tk-kisayol-ipucu">Kısayollar: T bugün, G gün, H hafta, A ay, Y yıl görünümü.</p>

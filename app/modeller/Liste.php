@@ -10,27 +10,27 @@ class Liste
     // kod => arayüzdeki ad. Renk kodları tokens.css'teki --liste-<kod> değişkenleridir; simgeler ikon.php'dedir.
     public const RENKLER = ['adacayi' => 'Adaçayı', 'kraft' => 'Kraft', 'hardal' => 'Hardal', 'zeytin' => 'Zeytin', 'mavi' => 'Mavi', 'gul' => 'Gül'];
     public const IKONLAR = [
-        'notlar' => 'Not', 'ev' => 'Ev', 'kitap' => 'Kitap', 'is' => 'İş', 'alisveris' => 'Alışveriş',
+        'notlar' => 'Görev', 'ev' => 'Ev', 'kitap' => 'Kitap', 'is' => 'İş', 'alisveris' => 'Alışveriş',
         'kalp' => 'Kalp', 'hedef' => 'Hedef', 'bayrak' => 'Bayrak', 'okul' => 'Okul', 'gezi' => 'Gezi',
     ];
     public const GORUNUMLER = ['liste', 'kanban', 'zaman'];
 
     /**
-     * Yeni kullanıcının silinemez "Notlar" listesini ve tek "Genel" bölümünü açar.
+     * Yeni kullanıcının silinemez "Görevlerim" listesini ve tek "Genel" bölümünü açar.
      * Çağıran, kendi transaction'ının içinde kullanır.
      */
     public static function sistemListesiKur(int $kullaniciId): int
     {
         $pdo = Veritabani::baglan();
         $pdo->prepare('INSERT INTO listeler (kullanici_id, ad, renk, ikon, sistem, sira) VALUES (?, ?, ?, ?, 1, 0)')
-            ->execute([$kullaniciId, 'Notlar', 'adacayi', 'notlar']);
+            ->execute([$kullaniciId, 'Görevlerim', 'adacayi', 'notlar']);
         $listeId = (int) $pdo->lastInsertId();
         $pdo->prepare('INSERT INTO bolumler (kullanici_id, liste_id, ad, sira) VALUES (?, ?, ?, 0)')
             ->execute([$kullaniciId, $listeId, 'Genel']);
         return $listeId;
     }
 
-    /** Kullanıcının silinemez "Notlar" listesinin id'si. */
+    /** Kullanıcının silinemez "Görevlerim" listesinin id'si. */
     public static function sistemListesiId(int $kullaniciId): int
     {
         $s = Veritabani::baglan()->prepare('SELECT id FROM listeler WHERE kullanici_id = ? AND sistem = 1');
@@ -150,7 +150,7 @@ class Liste
             if (array_key_exists('ad', $girdi)) {
                 $ad = self::adTemizle($girdi['ad'], 'ad', 'Liste');
                 if ((int) $liste['sistem'] === 1 && $ad !== $liste['ad']) {
-                    throw new DogrulamaHatasi('"Notlar" listesinin adı değiştirilemez.', ['ad' => 'Bu listenin adı değiştirilemez.'], 409);
+                    throw new DogrulamaHatasi('"Görevlerim" listesinin adı değiştirilemez.', ['ad' => 'Bu listenin adı değiştirilemez.'], 409);
                 }
                 if ($ad !== $liste['ad']) {
                     self::adBostaMi($kullaniciId, $ad, $id);
@@ -181,7 +181,7 @@ class Liste
     }
 
     /**
-     * Listeyi siler; bütün notları (çöptekiler dahil) "Notlar" listesinin ilk bölümüne taşınır, sonra liste gider.
+     * Listeyi siler; bütün notları (çöptekiler dahil) "Görevlerim" listesinin ilk bölümüne taşınır, sonra liste gider.
      * Sistem listesi silinemez (409).
      * @return array|null {tasinan, hedef_liste_id, hedef_bolum_id}; kullanıcının değilse null
      */
@@ -193,7 +193,7 @@ class Liste
                 return null;
             }
             if ((int) $liste['sistem'] === 1) {
-                throw new DogrulamaHatasi('"Notlar" listesi silinemez.', [], 409);
+                throw new DogrulamaHatasi('"Görevlerim" listesi silinemez.', [], 409);
             }
             $pdo = Veritabani::baglan();
             $hedefListe = self::sistemListesiId($kullaniciId);
@@ -212,7 +212,7 @@ class Liste
             $kalan = $pdo->prepare('SELECT COUNT(*) FROM notlar WHERE liste_id = ?');
             $kalan->execute([$id]);
             if ((int) $kalan->fetchColumn() !== 0) {
-                throw new DogrulamaHatasi('Notlar taşınamadı, liste silinmedi.', [], 500);
+                throw new DogrulamaHatasi('Görevler taşınamadı, liste silinmedi.', [], 500);
             }
             $pdo->prepare('DELETE FROM listeler WHERE id = ? AND kullanici_id = ?')->execute([$id, $kullaniciId]);
             return ['tasinan' => $tasinan, 'hedef_liste_id' => $hedefListe, 'hedef_bolum_id' => $hedefBolum];
@@ -298,7 +298,7 @@ class Liste
             $notlar = $s->fetchAll(PDO::FETCH_COLUMN);
             $hedef = null;
             if ($notlar || $hedefGirdi !== null) {
-                $hata = ['hedef_bolum_id' => 'Notların taşınacağı bir bölüm seçin.'];
+                $hata = ['hedef_bolum_id' => 'Görevlerin taşınacağı bir bölüm seçin.'];
                 if (!is_int($hedefGirdi) || $hedefGirdi === $bolumId || self::bolumunListesi($kullaniciId, $hedefGirdi) !== $listeId) {
                     throw new DogrulamaHatasi($hata['hedef_bolum_id'], $hata);
                 }

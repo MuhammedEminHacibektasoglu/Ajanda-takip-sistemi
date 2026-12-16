@@ -6,7 +6,7 @@
     <p class="soluk">Son güncelleme: <?= e($guncelleme) ?></p>
 
     <h2>1. Taraflar ve kapsam</h2>
-    <p>Bu şartlar, Günlük Ajanda uygulamasını ("Hizmet") kullanan kişi ("Kullanıcı") ile Hizmeti işleten <?= e($sorumlu) ?> ("İşletmeci") arasındadır. Hizmet; kısa notlar almanızı, bunları listelerde toplamanızı, takvimde ve gelen kutusunda görmenizi, hatırlatıcı ve bildirim almanızı sağlar. Hesap açarak bu şartları kabul etmiş olursunuz.</p>
+    <p>Bu şartlar, Günlük Ajanda uygulamasını ("Hizmet") kullanan kişi ("Kullanıcı") ile Hizmeti işleten <?= e($sorumlu) ?> ("İşletmeci") arasındadır. Hizmet; kısa görevler almanızı, bunları listelerde toplamanızı, takvimde ve gelen kutusunda görmenizi, hatırlatıcı ve bildirim almanızı sağlar. Hesap açarak bu şartları kabul etmiş olursunuz.</p>
 
     <h2>2. Hizmetin niteliği ve garanti reddi</h2>
     <p>Hizmet bir üniversite ders projesi kapsamında geliştirilmiştir; ticari ya da gerçek bir hizmet değildir. Bu nedenle:</p>
@@ -40,7 +40,7 @@
     <p>Bu kuralların ihlali hâlinde İşletmeci hesabı askıya alabilir veya kapatabilir.</p>
 
     <h2>5. İçeriğiniz</h2>
-    <p>Hizmete yazdığınız notlar, eklentiler ve yüklediğiniz dosyalar size aittir. İşletmeci bunları yalnızca Hizmeti sunmak, yedeklemek ve güvenliği sağlamak için işler; sizin adınıza başkalarıyla paylaşmaz. İçeriğinizin yasal sorumluluğu size aittir.</p>
+    <p>Hizmete yazdığınız görevler, eklentiler ve yüklediğiniz dosyalar size aittir. İşletmeci bunları yalnızca Hizmeti sunmak, yedeklemek ve güvenliği sağlamak için işler; sizin adınıza başkalarıyla paylaşmaz. İçeriğinizin yasal sorumluluğu size aittir.</p>
 
     <h2>6. Sorumluluk sınırı</h2>
     <p>Hizmetin niteliği ve garanti reddi için 2. bölüme bakınız. Yürürlükteki mevzuatın izin verdiği ölçüde İşletmeci, Hizmetin kullanımından veya kullanılamamasından doğan dolaylı zararlardan sorumlu değildir.</p>

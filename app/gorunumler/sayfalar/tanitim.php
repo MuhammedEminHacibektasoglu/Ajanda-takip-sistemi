@@ -1,24 +1,24 @@
 <?php
 // Herkese açık tanıtım sayfası. Beklenen: $markaAd, $depo (['sahip','ad','adres'] ya da null), $yildiz (int ya da null)
 $ozellikler = [
-    ['ek',             'Kısa notlar, eklentiler', 'Not yalnızca bir başlıktır. Tarih, ders, para, belge, bağlantı gibi her ayrıntı istediğin zaman eklenti olarak eklenir.'],
-    ['asistan',        'Asistan',                  'Ödev gibi tekrar eden notlar için şablon seç; asistan soruları sorsun, not kendiliğinden oluşsun.'],
-    ['gelen-kutusu',   'Gelen Kutusu',             'Bugünün ve yaklaşan günlerin notları tek ekranda, gün gün ajanda düzeninde.'],
-    ['gorunum-kanban', 'Liste, Kanban, Zaman çizelgesi', 'Aynı notlar üç görünümde: bölümlere ayır, sütunlar arasında taşı ya da günlere yayılan çubuklar olarak gör.'],
-    ['takvim',         'Takvim',                   'Gün, hafta, ay ve yıl görünümleri. Güne ya da saate tıklayıp notu doğrudan o tarihe ekle.'],
-    ['zil',            'Hatırlatma ve e-posta özeti', 'Notun zamanından önce bildirim al; istersen günlük ya da haftalık özet e-postası gelsin.'],
+    ['ek',             'Kısa görevler, eklentiler', 'Görev yalnızca bir başlıktır. Tarih, ders, para, belge, bağlantı gibi her ayrıntı istediğin zaman eklenti olarak eklenir.'],
+    ['asistan',        'Asistan',                  'Ödev gibi tekrar eden görevler için şablon seç; asistan soruları sorsun, görev kendiliğinden oluşsun.'],
+    ['gelen-kutusu',   'Gelen Kutusu',             'Bugünün ve yaklaşan günlerin görevleri tek ekranda, gün gün ajanda düzeninde.'],
+    ['gorunum-kanban', 'Liste, Kanban, Zaman çizelgesi', 'Aynı görevler üç görünümde: bölümlere ayır, sütunlar arasında taşı ya da günlere yayılan çubuklar olarak gör.'],
+    ['takvim',         'Takvim',                   'Gün, hafta, ay ve yıl görünümleri. Güne ya da saate tıklayıp görevi doğrudan o tarihe ekle.'],
+    ['zil',            'Hatırlatma ve e-posta özeti', 'Görevin zamanından önce bildirim al; istersen günlük ya da haftalık özet e-postası gelsin.'],
 ];
 $adimlar = [
-    ['Notu yaz',                          'Aklına geleni başlık olarak kaydet. "Mat101 ödevi" yeter.'],
+    ['Görevi yaz',                       'Aklına geleni başlık olarak kaydet. "Mat101 ödevi" yeter.'],
     ['Eklenti ekle ya da asistana sor',   'Teslim tarihi, ders, belge gibi ayrıntıları ekle; ya da asistan soruları sorsun.'],
-    ['Gelen Kutusu hatırlatsın',          'Tarihi gelen notlar Gelen Kutusu\'nda, zili çalan bildirimlerde ve e-postanda olur.'],
+    ['Gelen Kutusu hatırlatsın',          'Tarihi gelen görevler Gelen Kutusu\'nda, zili çalan bildirimlerde ve e-postanda olur.'],
 ];
 ?>
 <section class="t-kahraman" aria-labelledby="t-baslik">
     <div class="t-kap t-kahraman__ic">
         <div class="t-kahraman__metin">
-            <h1 id="t-baslik">Kısa not al. Gerisini eklentiler hatırlasın.</h1>
-            <p class="t-kahraman__aciklama">Notun yalnızca başlığı olur; tarih, ders, para, belge gibi ayrıntılar eklenti olarak eklenir. Asistan soru sorarak not oluşturur, Gelen Kutusu bugünü ve yaklaşanları hatırlatır.</p>
+            <h1 id="t-baslik">Kısa görev al. Gerisini eklentiler hatırlasın.</h1>
+            <p class="t-kahraman__aciklama">Görevin yalnızca başlığı olur; tarih, ders, para, belge gibi ayrıntılar eklenti olarak eklenir. Asistan soru sorarak görev oluşturur, Gelen Kutusu bugünü ve yaklaşanları hatırlatır.</p>
             <div class="t-eylemler">
                 <a class="dugme dugme--birincil t-dugme-buyuk" href="/kayit">Ücretsiz hesap aç</a>
                 <?php if ($depo): ?>
@@ -26,9 +26,9 @@ $adimlar = [
                 <?php endif; ?>
             </div>
         </div>
-        <div class="t-taslak" role="img" aria-label="Örnek not: Mat101 ödevi. Eklentiler: Ders Mat101, Teslim tarihi 12 Ara (ana tarih), Döküman odev.pdf.">
+        <div class="t-taslak" role="img" aria-label="Örnek görev: Mat101 ödevi. Eklentiler: Ders Mat101, Teslim tarihi 12 Ara (ana tarih), Döküman odev.pdf.">
             <div class="t-taslak__kart" aria-hidden="true">
-                <p class="t-taslak__liste">Notlar</p>
+                <p class="t-taslak__liste">Görevlerim</p>
                 <p class="t-taslak__baslik">Mat101 ödevi</p>
                 <ul class="t-taslak__eklentiler">
                     <li><span class="t-taslak__ad">Ders</span><span class="t-taslak__deger">Mat101</span></li>
@@ -43,7 +43,7 @@ $adimlar = [
 
 <section class="t-bolum" id="ozellikler" aria-labelledby="t-ozellikler-baslik">
     <div class="t-kap">
-        <h2 id="t-ozellikler-baslik" class="t-bolum__baslik">Notu sade tut, ayrıntıyı sonra ekle</h2>
+        <h2 id="t-ozellikler-baslik" class="t-bolum__baslik">Görevi sade tut, ayrıntıyı sonra ekle</h2>
         <ul class="t-izgara">
             <?php foreach ($ozellikler as [$ozIkon, $ozBaslik, $ozMetin]): ?>
                 <li class="t-ozellik">
@@ -90,8 +90,8 @@ $adimlar = [
 
 <section class="t-bolum t-son" aria-labelledby="t-son-baslik">
     <div class="t-kap t-son__ic">
-        <h2 id="t-son-baslik" class="t-bolum__baslik">Notlarını toplamaya başla</h2>
+        <h2 id="t-son-baslik" class="t-bolum__baslik">Görevlerini toplamaya başla</h2>
         <a class="dugme dugme--birincil t-dugme-buyuk" href="/kayit">Hesap aç</a>
-        <p class="soluk">Notların yalnızca sana görünür; yine de hassas bilgi girme. <a href="/kvkk">KVKK aydınlatma metni</a></p>
+        <p class="soluk">Görevlerin yalnızca sana görünür; yine de hassas bilgi girme. <a href="/kvkk">KVKK aydınlatma metni</a></p>
     </div>
 </section>

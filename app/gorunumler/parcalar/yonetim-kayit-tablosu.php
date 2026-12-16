@@ -34,7 +34,7 @@ if (!$kayitlar): ?>
                     <?php
                     $parcalar = [];
                     if (!empty($a['gerekce'])) { $parcalar[] = 'Gerekçe: ' . $a['gerekce']; }
-                    if (isset($a['not_sayisi'])) { $parcalar[] = $a['not_sayisi'] . ' not, ' . ($a['yukleme_sayisi'] ?? 0) . ' dosya silindi'; }
+                    if (isset($a['not_sayisi'])) { $parcalar[] = $a['not_sayisi'] . ' görev, ' . ($a['yukleme_sayisi'] ?? 0) . ' dosya silindi'; }
                     if (array_key_exists('gitti', $a)) { $parcalar[] = $a['gitti'] ? 'Gönderildi' : 'Gönderilemedi'; }
                     echo $parcalar ? e(implode(' · ', $parcalar)) : '<span class="soluk">—</span>';
                     ?>

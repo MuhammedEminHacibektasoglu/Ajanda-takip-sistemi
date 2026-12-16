@@ -28,11 +28,24 @@ return function (Router $r): void {
     // Uygulama (giriş gerekir)
     // Yeni Not, not ayrıntısı, ayarlar
     $giris = ['giris_gerekli'];
-    $r->get('/yeni-not', [YeniNotDenetleyici::class, 'goster'], $giris);
-    $r->get('/notlar', [NotlarSayfasiDenetleyici::class, 'sistemListesi'], $giris);
-    $r->get('/notlar/tamamlananlar', [NotlarSayfasiDenetleyici::class, 'tamamlananlar'], $giris);
-    $r->get('/notlar/cop', [NotlarSayfasiDenetleyici::class, 'cop'], $giris);
-    $r->get('/notlar/{id}', [NotlarSayfasiDenetleyici::class, 'liste'], $giris);
+    $r->get('/yeni-gorev', [YeniNotDenetleyici::class, 'goster'], $giris);
+    $r->get('/gorevler', [NotlarSayfasiDenetleyici::class, 'sistemListesi'], $giris);
+    $r->get('/gorevler/tamamlananlar', [NotlarSayfasiDenetleyici::class, 'tamamlananlar'], $giris);
+    $r->get('/gorevler/cop', [NotlarSayfasiDenetleyici::class, 'cop'], $giris);
+    $r->get('/gorevler/{id}', [NotlarSayfasiDenetleyici::class, 'liste'], $giris);
+    // Eski adresler (sayfa adları değişti): sorgu dizgisi korunarak kalıcı yönlendirme
+    $eskiYol = function (string $yeni) {
+        return function (array $p) use ($yeni): void {
+            $sorgu = (string) ($_SERVER['QUERY_STRING'] ?? '');
+            $yeni = str_replace('{id}', rawurlencode($p['id'] ?? ''), $yeni);
+            Yanit::yonlendir($yeni . ($sorgu !== '' ? '?' . $sorgu : ''), 301);
+        };
+    };
+    $r->get('/yeni-not', $eskiYol('/yeni-gorev'));
+    $r->get('/notlar', $eskiYol('/gorevler'));
+    $r->get('/notlar/tamamlananlar', $eskiYol('/gorevler/tamamlananlar'));
+    $r->get('/notlar/cop', $eskiYol('/gorevler/cop'));
+    $r->get('/notlar/{id}', $eskiYol('/gorevler/{id}'));
     $r->get('/asistan', [AsistanSayfasiDenetleyici::class, 'liste'], $giris);
     $r->get('/asistan/sablon/yeni', [AsistanSayfasiDenetleyici::class, 'yeniSablon'], $giris);
     $r->get('/asistan/sablon/{id}', [AsistanSayfasiDenetleyici::class, 'sablon'], $giris);

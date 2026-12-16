@@ -205,26 +205,26 @@
             liste.appendChild(el('li', null, el('span', { 'class': 'ak__onizleme-ad' }, e.tur_ad), el('span', null, e.gosterim + (e.ana_tarih ? ' (ana tarih)' : ''))));
         });
         var atlananSayisi = n - o.eklentiler.length;
-        var olustur = dugme(bekleyenId ? 'Notu oluştur ve soruyu kapat' : 'Notu oluştur', 'dugme--birincil', function () { kaydet(baslik, olustur); });
+        var olustur = dugme(bekleyenId ? 'Görevi oluştur ve soruyu kapat' : 'Görevi oluştur', 'dugme--birincil', function () { kaydet(baslik, olustur); });
         kart.replaceChildren(
             ozet(), ilerleme(),
             el('div', { 'class': 'ak__soru', role: 'group', 'aria-labelledby': 'ak-onizleme-baslik' },
-                el('h2', { id: 'ak-onizleme-baslik', 'class': 'ak__soru-metin' }, 'Notu kontrol et'),
-                el('div', { 'class': 'alan' }, el('label', { 'for': 'ak-baslik' }, 'Not başlığı'), baslik, hataP),
+                el('h2', { id: 'ak-onizleme-baslik', 'class': 'ak__soru-metin' }, 'Görevi kontrol et'),
+                el('div', { 'class': 'alan' }, el('label', { 'for': 'ak-baslik' }, 'Görev başlığı'), baslik, hataP),
                 el('p', { 'class': 'ak__hedef' }, el('span', { 'class': 'soluk' }, 'Nereye eklenecek: '), o.hedef_ad),
                 o.eklentiler.length ? el('div', null, el('h3', { 'class': 'as__alt-baslik' }, 'Eklentiler'), liste) : el('p', { 'class': 'soluk' }, 'Hiç eklenti yok: tüm sorular atlandı.'),
                 atlananSayisi > 0 && o.eklentiler.length ? el('p', { 'class': 'soluk' }, atlananSayisi + ' soru atlandı, eklenti oluşmayacak.') : null),
             el('div', { 'class': 'ak__eylemler' }, dugme('Geri', 'dugme--ikincil', function () { git(n - 1); }), olustur)
         );
         baslik.addEventListener('input', function () { hataGoster(''); });
-        duyur('Önizleme. Not başlığı: ' + (o.baslik || 'boş') + '. ' + o.eklentiler.length + ' eklenti.');
+        duyur('Önizleme. Görev başlığı: ' + (o.baslik || 'boş') + '. ' + o.eklentiler.length + ' eklenti.');
         baslik.focus();
         baslik.select();
     }
 
     function kaydet(baslik, dugmeEl) {
         if (gonderiyor) return;
-        if (baslik.value.trim() === '') { hataGoster('Not için bir başlık yaz.'); baslik.focus(); return; }
+        if (baslik.value.trim() === '') { hataGoster('Görev için bir başlık yaz.'); baslik.focus(); return; }
         gonderiyor = true;
         dugmeEl.disabled = true;
         var govde = { cevaplar: cevaplar(), baslik: baslik.value.trim() };
@@ -237,24 +237,24 @@
             if (alanlar.baslik) { hataGoster(alanlar.baslik); baslik.focus(); return; }
             var cevapHatasi = Object.keys(alanlar).some(function (k) { return k.indexOf('cevaplar.') === 0; });
             if (cevapHatasi) { hataliCevaba(y); return; }
-            hataGoster(y.hata || 'Not oluşturulamadı.');
+            hataGoster(y.hata || 'Görev oluşturulamadı.');
         });
     }
 
     // ---------- Başarı ----------
     function basari(not) {
         var baglantilar = el('div', { 'class': 'ak__eylemler' },
-            el('a', { 'class': 'dugme dugme--birincil', href: '/notlar/' + not.liste_id + '?not=' + not.id }, 'Görüntüle'),
+            el('a', { 'class': 'dugme dugme--birincil', href: '/gorevler/' + not.liste_id + '?not=' + not.id }, 'Görüntüle'),
             bekleyenId
                 ? el('a', { 'class': 'dugme dugme--ikincil', href: '/gelen-kutusu' }, 'Gelen Kutusu’na dön')
-                : el('a', { 'class': 'dugme dugme--ikincil', href: '/asistan/kullan/' + sablon.id }, 'Aynı şablonla yeni not'),
+                : el('a', { 'class': 'dugme dugme--ikincil', href: '/asistan/kullan/' + sablon.id }, 'Aynı şablonla yeni görev'),
             bekleyenId ? null : el('a', { 'class': 'dugme dugme--ikincil', href: '/asistan' }, 'Asistan’a dön'));
-        var baslik = el('h2', { 'class': 'ak__soru-metin', tabindex: '-1', id: 'ak-basari' }, 'Not oluşturuldu');
+        var baslik = el('h2', { 'class': 'ak__soru-metin', tabindex: '-1', id: 'ak-basari' }, 'Görev oluşturuldu');
         kart.replaceChildren(
             baslik,
             el('p', null, '“' + not.baslik + '” ' + not.liste_ad + ' › ' + not.bolum_ad + ' bölümüne eklendi' + (not.eklentiler.length ? ' (' + not.eklentiler.length + ' eklenti).' : '.')),
             baglantilar);
-        duyur('Not oluşturuldu: ' + not.baslik);
+        duyur('Görev oluşturuldu: ' + not.baslik);
         baslik.focus();
     }
 

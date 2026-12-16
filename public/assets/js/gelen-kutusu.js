@@ -132,7 +132,7 @@
         var d = el('div', { 'class': 'gk-gun__bos' }, el('p', { 'class': 'gk-gun__bos-metin' }, bugunMu ? 'Bugün için planlanmış bir şey yok.' : 'Bu gün için planlanmış bir şey yok.'));
         if (tamamenBos) {
             d.appendChild(el('div', { 'class': 'gk-gun__bos-eylem' },
-                el('a', { 'class': 'dugme dugme--birincil', href: '/yeni-not' }, Ajanda.ikon('arti', 18), el('span', null, 'Yeni not')),
+                el('a', { 'class': 'dugme dugme--birincil', href: '/yeni-gorev' }, Ajanda.ikon('arti', 18), el('span', null, 'Yeni görev')),
                 el('a', { 'class': 'dugme dugme--ikincil', href: '/takvim?tarih=' + veri.tarih }, Ajanda.ikon('takvim', 18), el('span', null, 'Takvime git'))));
         }
         return d;
@@ -174,7 +174,7 @@
         var kaydirma = window.scrollY;
         var parcalar = [];
         // Aralıktaki not sayısı sunucu sınırını aştıysa liste eksik olabilir
-        if (veri.kesildi) parcalar.push(el('p', { 'class': 'gk__kesildi', role: 'status' }, 'Bu aralıkta çok fazla not var; liste eksik olabilir. Daha dar bir aralığa bakın.'));
+        if (veri.kesildi) parcalar.push(el('p', { 'class': 'gk__kesildi', role: 'status' }, 'Bu aralıkta çok fazla görev var; liste eksik olabilir. Daha dar bir aralığa bakın.'));
         if (veri.gecikenler.length) parcalar.push(gecikenGrubu());
         var tamamenBos = !veri.gecikenler.length && !veri.onemli.length && veri.gunler.every(function (g) { return g.notlar.length === 0; });
         var onceki = null;

@@ -165,7 +165,7 @@ class Not
                 return false;
             }
             if ($mevcut['silindi_at'] !== null) {
-                throw new DogrulamaHatasi('Çöpteki not düzenlenemez. Önce geri alın.', [], 409);
+                throw new DogrulamaHatasi('Çöpteki görev düzenlenemez. Önce geri alın.', [], 409);
             }
             $set = [];
             $deger = [];
@@ -242,7 +242,7 @@ class Not
                 return false;
             }
             if ($mevcut['silindi_at'] !== null) {
-                throw new DogrulamaHatasi('Çöpteki not taşınamaz. Önce geri alın.', [], 409);
+                throw new DogrulamaHatasi('Çöpteki görev taşınamaz. Önce geri alın.', [], 409);
             }
             if (!array_key_exists('bolum_id', $girdi)) {
                 throw new DogrulamaHatasi('Hedef bölümü seçin.', ['bolum_id' => 'Hedef bölümü seçin.']);
@@ -309,7 +309,7 @@ class Not
                 return null;
             }
             if ($not['silindi_at'] === null) {
-                throw new DogrulamaHatasi('Yalnızca çöpteki not kalıcı olarak silinebilir.', [], 409);
+                throw new DogrulamaHatasi('Yalnızca çöpteki görev kalıcı olarak silinebilir.', [], 409);
             }
             $e = $pdo->prepare('SELECT id FROM not_eklentileri WHERE not_id = ? AND kullanici_id = ?');
             $e->execute([$id, $kullaniciId]);
@@ -388,7 +388,7 @@ class Not
         $s = Veritabani::baglan()->prepare('SELECT COUNT(*) FROM notlar WHERE kullanici_id = ? AND liste_id = ?');
         $s->execute([$kullaniciId, $listeId]);
         if ((int) $s->fetchColumn() >= self::LISTE_SINIRI) {
-            $m = 'Bu liste dolu (en çok ' . self::LISTE_SINIRI . ' not).';
+            $m = 'Bu liste dolu (en çok ' . self::LISTE_SINIRI . ' görev).';
             throw new DogrulamaHatasi($m, ['liste_id' => $m], 422);
         }
     }

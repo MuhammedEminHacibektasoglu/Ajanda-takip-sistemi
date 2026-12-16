@@ -110,7 +110,7 @@ class Yukleme
         $s->execute([$kullaniciId]);
         $d = $s->fetch();
         if ((int) $d['bagsiz_adet'] + 1 > $bagsizDosya || (int) $d['bagsiz_toplam'] + $yeniBoyut > $bagsizBayt) {
-            throw new DogrulamaHatasi('Notlara henüz eklenmemiş çok fazla yüklenmiş dosya var. Önce notu kaydedin ya da kullanmadığınız dosyaları kaldırın.', [], 413);
+            throw new DogrulamaHatasi('Görevlere henüz eklenmemiş çok fazla yüklenmiş dosya var. Önce görevi kaydedin ya da kullanmadığınız dosyaları kaldırın.', [], 413);
         }
         if ((int) $d['toplam'] + $yeniBoyut > $kotaBayt) {
             throw new DogrulamaHatasi('Dosya kotanız doldu (' . (int) Yapilandirma::al('yukleme.kota_mb', 200) . ' MB). Eski dosyaları silerek yer açabilirsiniz.', [], 413);

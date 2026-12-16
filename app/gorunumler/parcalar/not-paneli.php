@@ -4,7 +4,7 @@
 ?>
 <aside class="np" id="not-paneli" role="dialog" aria-modal="false" aria-labelledby="np-ust-baslik" tabindex="-1" hidden>
     <header class="np__ust">
-        <h2 id="np-ust-baslik" class="np__etiket">Not ayrıntısı</h2>
+        <h2 id="np-ust-baslik" class="np__etiket">Görev Ayrıntısı</h2>
         <button type="button" class="ikon-dugme" id="np-kapat" aria-label="Paneli kapat"><?= ikon('kapat', 24) ?></button>
     </header>
 
@@ -48,7 +48,7 @@
 
             <p class="soluk np__olusturma">Oluşturulma: <span id="np-olusturma"></span></p>
             <div class="np__eylemler">
-                <a class="dugme dugme--ikincil" id="np-sablon-yap" href="/asistan/sablon/yeni">Bu notu şablon yap</a>
+                <a class="dugme dugme--ikincil" id="np-sablon-yap" href="/asistan/sablon/yeni">Bu görevi şablon yap</a>
                 <button type="button" id="np-cope-at" class="dugme dugme--tehlike"><?= ikon('cop', 18) ?><span>Çöpe at</span></button>
             </div>
         </div>

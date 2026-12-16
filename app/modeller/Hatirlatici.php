@@ -68,13 +68,13 @@ class Hatirlatici
             $n->execute([$notId, $kullaniciId]);
             $not = $n->fetch();
             if ($not === false) {
-                throw new DogrulamaHatasi('Not bulunamadı.', [], 404);
+                throw new DogrulamaHatasi('Görev bulunamadı.', [], 404);
             }
             if ($not['silindi_at'] !== null) {
-                throw new DogrulamaHatasi('Çöpteki not düzenlenemez.', [], 409);
+                throw new DogrulamaHatasi('Çöpteki görev düzenlenemez.', [], 409);
             }
             if ($liste && self::anaTarih($notId) === null) {
-                throw new DogrulamaHatasi('Hatırlatıcı için önce notun ana tarihini ekleyin.', ['once_dk' => 'Önce ana tarih ekleyin.'], 422);
+                throw new DogrulamaHatasi('Hatırlatıcı için önce görevin ana tarihini ekleyin.', ['once_dk' => 'Önce ana tarih ekleyin.'], 422);
             }
             $mevcut = $pdo->prepare('SELECT id, once_dakika FROM hatirlaticilar WHERE not_id = ? AND kullanici_id = ?');
             $mevcut->execute([$notId, $kullaniciId]);
@@ -340,7 +340,7 @@ class Hatirlatici
         }
         $liste = array_values(array_unique($girdi));
         if (count($liste) > self::EN_COK) {
-            $m = 'Bir notta en çok ' . self::EN_COK . ' hatırlatıcı olabilir.';
+            $m = 'Bir görevde en çok ' . self::EN_COK . ' hatırlatıcı olabilir.';
             throw new DogrulamaHatasi($m, ['once_dk' => $m], 422);
         }
         sort($liste);

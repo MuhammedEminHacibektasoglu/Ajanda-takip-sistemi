@@ -16,17 +16,17 @@
         <tbody>
             <tr><td>Kimlik ve iletişim</td><td>E-posta adresi, (isteğe bağlı) ad</td></tr>
             <tr><td>Hesap güvenliği</td><td>Şifrenin tek yönlü özeti (şifrenin kendisi saklanmaz), e-posta doğrulama ve şifre sıfırlama jetonlarının özetleri</td></tr>
-            <tr><td>İçerik</td><td>Oluşturduğunuz notlar, listeler, eklentiler (tarih, konum, açıklama, tutar vb.), hatırlatıcılar ve yüklediğiniz dosyalar</td></tr>
+            <tr><td>İçerik</td><td>Oluşturduğunuz görevler, listeler, eklentiler (tarih, konum, açıklama, tutar vb.), hatırlatıcılar ve yüklediğiniz dosyalar</td></tr>
             <tr><td>İşlem güvenliği</td><td>IP adresi, giriş denemeleri ve zamanları, son giriş zamanı, hata ve e-posta günlükleri</td></tr>
             <tr><td>Tercihler</td><td>Bildirim ve saat dilimi ayarları</td></tr>
         </tbody>
     </table>
-    <p>Notlarınıza özel nitelikli kişisel veri (ör. sağlık bilgisi) yazmamanızı öneririz; böyle bir içeriği yazmanız sizin tercihinizdir.</p>
+    <p>Görevlerinize özel nitelikli kişisel veri (ör. sağlık bilgisi) yazmamanızı öneririz; böyle bir içeriği yazmanız sizin tercihinizdir.</p>
 
     <h2>3. İşleme amaçları</h2>
     <ul>
         <li>Hesabınızı oluşturmak, kimliğinizi doğrulamak ve Hizmeti sunmak;</li>
-        <li>Notlarınızı saklamak, listelemek, takvimde ve gelen kutusunda göstermek;</li>
+        <li>Görevlerinizi saklamak, listelemek, takvimde ve gelen kutusunda göstermek;</li>
         <li>Hatırlatıcı, bildirim ve e-posta özetleri göndermek;</li>
         <li>Hesap ve bilgi güvenliğini sağlamak, kötüye kullanımı ve yetkisiz erişimi önlemek;</li>
         <li>Hukuki yükümlülükleri yerine getirmek.</li>

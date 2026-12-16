@@ -39,7 +39,7 @@ class EklentiApiDenetleyici extends ApiDenetleyici
             $notId = $this->id($p);
             $eklentiId = $this->tamSayiAlani($this->govde(), 'eklenti_id');
             if ($eklentiId === null || !NotEklentisi::anaTarihSec($notId, $this->kullaniciId(), $eklentiId)) {
-                throw new DogrulamaHatasi('Ana tarih olarak bu notun bir tarih eklentisi seçilmeli.', [], 422);
+                throw new DogrulamaHatasi('Ana tarih olarak bu görevin bir tarih eklentisi seçilmeli.', [], 422);
             }
             return $this->yanit($notId, $eklentiId);
         });
@@ -47,7 +47,7 @@ class EklentiApiDenetleyici extends ApiDenetleyici
 
     private function yanit(int $notId, ?int $eklentiId): array
     {
-        $not = Not::nesne($notId, $this->kullaniciId(), $this->saatDilimi()) ?? throw $this->bulunamadi('Not');
+        $not = Not::nesne($notId, $this->kullaniciId(), $this->saatDilimi()) ?? throw $this->bulunamadi('Görev');
         $eklenti = null;
         foreach ($not['eklentiler'] as $e) {
             if ($e['id'] === $eklentiId) {

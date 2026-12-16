@@ -7,11 +7,11 @@
     </header>
     <p class="soluk" id="koleksiyon-aciklama">
         <?= $mod === 'cop'
-            ? 'Çöpe atılan notlar burada durur. Geri alabilir ya da kalıcı olarak silebilirsiniz.'
-            : 'Tüm listelerde tamamladığınız notlar. Kutuyu kaldırırsanız not kendi listesine döner.' ?>
+            ? 'Çöpe atılan görevler burada durur. Geri alabilir ya da kalıcı olarak silebilirsiniz.'
+            : 'Tüm listelerde tamamladığınız görevler. Kutuyu kaldırırsanız görev kendi listesine döner.' ?>
     </p>
     <?php if (!empty($sayfaVerisi['kirpildi'])): ?>
-        <p class="soluk" id="kirpildi-uyari" role="note">İlk <?= (int) Not::LISTE_SINIRI ?> not gösteriliyor; daha fazlası var.</p>
+        <p class="soluk" id="kirpildi-uyari" role="note">İlk <?= (int) Not::LISTE_SINIRI ?> görev gösteriliyor; daha fazlası var.</p>
     <?php endif; ?>
     <p id="notlar-bildirim" class="nsayfa__bildirim" role="status" aria-live="polite"></p>
     <div id="notlar-govde"></div>

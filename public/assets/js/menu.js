@@ -1,5 +1,5 @@
 /*
- * Sol menüdeki liste yönetimi: "Liste ekle", her listede "…" (düzenle, sil) ve rozet sayıları.
+ * Sol menüdeki "Görevler" bölümünün aç/kapa durumu ve liste yönetimi: "Liste ekle", her listede "…" (düzenle, sil) ve rozet sayıları.
  * Menü sunucuda çizilir; ad/renk/simge değişince ya da liste eklenip silinince sayfa yeniden yüklenir
  * (bildirim Ajanda.sonrakiBildirim ile yeni sayfada gösterilir). Sayılar sayfa içinde Ajanda.menu ile güncellenir.
  */
@@ -25,6 +25,26 @@
             if (l) Ajanda.menu.sayiAyarla(listeId, l.acik_sayi + fark);
         }
     };
+    // ---------- "Görevler" bölümünü aç/kapat (durum localStorage'da; sayfa bölümün içindeyse hep açık) ----------
+    var bolumDugme = document.getElementById('menu-gorevler-dugme');
+    var bolumIcerik = document.getElementById('menu-gorevler');
+    if (bolumDugme && bolumIcerik) {
+        var ANAHTAR = 'menu-gorevler-acik';
+        var zorunluAcik = document.getElementById('menu-gorevler-bolum').getAttribute('data-icinde') === '1';
+        var bolumAyarla = function (acik) {
+            bolumDugme.setAttribute('aria-expanded', acik ? 'true' : 'false');
+            bolumIcerik.hidden = !acik;
+        };
+        var kayitli = true;
+        try { kayitli = window.localStorage.getItem(ANAHTAR) !== '0'; } catch (h) { /* depolama kapalı: açık kalır */ }
+        bolumAyarla(zorunluAcik || kayitli);
+        bolumDugme.addEventListener('click', function () {
+            var acik = bolumDugme.getAttribute('aria-expanded') !== 'true';
+            bolumAyarla(acik);
+            try { window.localStorage.setItem(ANAHTAR, acik ? '1' : '0'); } catch (h) { /* yok say */ }
+        });
+    }
+
     if (!kap || !ekleDugme) return;
 
     function listeBul(id) { return veri.listeler.filter(function (l) { return l.id === id; })[0]; }
@@ -80,7 +100,7 @@
                 kaydet.disabled = false;
                 if (y.tamam) {
                     Ajanda.sonrakiBildirim(mevcut ? 'Liste güncellendi.' : '“' + y.veri.ad + '” listesi oluşturuldu.');
-                    if (mevcut) window.location.reload(); else window.location.href = '/notlar/' + y.veri.id;
+                    if (mevcut) window.location.reload(); else window.location.href = '/gorevler/' + y.veri.id;
                     return;
                 }
                 var a = y.alanlar || {};
@@ -98,7 +118,7 @@
         var pencere = Ajanda.pencere('Listeyi sil', [
             genel,
             el('p', null, '“' + liste.ad + '” listesi silinecek.'),
-            el('p', { 'class': 'soluk' }, 'İçindeki notlar silinmez; “Notlar” listesine taşınır. Bölümler silinir.'),
+            el('p', { 'class': 'soluk' }, 'İçindeki görevler silinmez; “Görevlerim” listesine taşınır. Bölümler silinir.'),
             el('div', { 'class': 'pencere__eylemler' }, vazgec, onay)
         ]);
         vazgec.focus();
@@ -108,8 +128,8 @@
             Ajanda.api('/api/listeler/' + liste.id + '/sil', { yontem: 'POST', govde: {} }).then(function (y) {
                 if (!y.tamam) { onay.disabled = false; genel.textContent = y.hata || 'Silinemedi.'; genel.hidden = false; genel.focus(); return; }
                 var t = y.veri.tasinan;
-                Ajanda.sonrakiBildirim('“' + liste.ad + '” listesi silindi.' + (t ? ' ' + t + ' not “Notlar” listesine taşındı.' : ''));
-                if (suAnkiListe() === liste.id) window.location.href = '/notlar'; else window.location.reload();
+                Ajanda.sonrakiBildirim('“' + liste.ad + '” listesi silindi.' + (t ? ' ' + t + ' görev “Görevlerim” listesine taşındı.' : ''));
+                if (suAnkiListe() === liste.id) window.location.href = '/gorevler'; else window.location.reload();
             });
         });
     }

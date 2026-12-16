@@ -94,7 +94,7 @@
     --menu-genislik: 208px;
     --alt-cubuk-yukseklik: 72px;
     --ayrinti-genislik: 360px;   /* sağdaki not ayrıntı paneli */
-    --ayrinti-genislik-sabit: clamp(400px, calc(100vw - var(--menu-genislik) - 520px), 840px); /* sabit kip (≥1280px): içeriğe en az ~520px kalır */
+    --ayrinti-genislik-sabit: clamp(400px, calc(100vw - var(--menu-genislik) - 520px - var(--b-10) - var(--b-6)), 840px); /* sabit kip (≥1280px): içerik alanı = 100vw − menü − panel − sol dolgu 40 − aralık 24; ~520px kalır */
     --cekmece-genislik: 280px;   /* mobil çekmece menü */
     --ust-cubuk-yukseklik: 56px; /* mobil üst çubuk */
     --menu-liste-yukseklik: 40vh; /* sol menüde liste alanı; fazlası kaydırılır */

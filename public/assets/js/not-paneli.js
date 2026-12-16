@@ -496,9 +496,11 @@
                     bildir('Dosya yükleniyor, bitmesini bekleyin.', true);
                     return Promise.resolve(false);
                 }
+                var oncedenAcik = acik;
                 var once = acik ? hepsiniKaydet() : Promise.resolve();
                 return once.then(function () {
                     if (sira !== acSayaci) return false; // bu arada başka bir açma isteği geldi
+                    if (oncedenAcik && !acik) return false; // bu arada kullanıcı paneli kapattı: yeniden açılmaz
                     return ac2(notId, tetik, sira);
                 });
             }
@@ -517,6 +519,11 @@
                 if (!sabitMi()) {
                     document.body.classList.add('panel-acik');
                     requestAnimationFrame(function () { panel.classList.add('np--acik'); });
+                } else {
+                    // Sabit kipte açık görev adrese yazılır (derin bağlantı); açılır kipte adres değişmez
+                    var a = new URL(location.href);
+                    a.searchParams.set('not', notId);
+                    try { history.replaceState(null, '', a.pathname + a.search + a.hash); } catch (h) { /* adres güncellenemedi */ }
                 }
                 gorunumuUygula();
                 panel.focus();
@@ -567,7 +574,9 @@
                     bildir('Dosya yükleniyor, bitmesini bekleyin.', true);
                     return Promise.resolve();
                 }
+                var sira = acSayaci;
                 return hepsiniKaydet().then(function (sonuclar) {
+                    if (sira !== acSayaci) return; // bu arada başka görev açıldı: kapatma geçersiz
                     var basarisiz = sonuclar.some(function (y) { return y && y.tamam === false; });
                     if (basarisiz) {
                         bildir('Kaydedilemeyen değişiklikler var. Düzeltin ya da yeniden deneyin.', true);
@@ -618,10 +627,10 @@
             ortu.addEventListener('click', kapat);
             document.addEventListener('keydown', function (o) {
                 // Tür menüsü ve pencere (dialog) kendi Esc'lerini işler
-                if (o.key === 'Escape' && acik && !o.defaultPrevented && !document.querySelector('dialog[open]')) kapat();
+                if (o.key === 'Escape' && acik && !o.defaultPrevented && !(sabitMi() && !panel.contains(document.activeElement)) && !document.querySelector('dialog[open]')) kapat();
             });
 
-            return { ac: ac, kapat: kapat, guncelle: disaridanGuncelle, acikMi: function () { return acik; } };
+            return { ac: ac, kapat: kapat, guncelle: disaridanGuncelle, acikMi: function () { return acik; }, acikNot: function () { return acik && not ? not.id : null; }, sabitMi: sabitMi };
         }
     };
 })();

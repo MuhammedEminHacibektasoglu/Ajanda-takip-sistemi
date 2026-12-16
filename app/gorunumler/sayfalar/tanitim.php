@@ -17,7 +17,7 @@ $adimlar = [
 <section class="t-kahraman" aria-labelledby="t-baslik">
     <div class="t-kap t-kahraman__ic">
         <div class="t-kahraman__metin">
-            <h1 id="t-baslik">Kısa görev al. Gerisini eklentiler hatırlasın.</h1>
+            <h1 id="t-baslik">Görevini kısaca yaz. Gerisini eklentiler hatırlasın.</h1>
             <p class="t-kahraman__aciklama">Görevin yalnızca başlığı olur; tarih, ders, para, belge gibi ayrıntılar eklenti olarak eklenir. Asistan soru sorarak görev oluşturur, Gelen Kutusu bugünü ve yaklaşanları hatırlatır.</p>
             <div class="t-eylemler">
                 <a class="dugme dugme--birincil t-dugme-buyuk" href="/kayit">Ücretsiz hesap aç</a>

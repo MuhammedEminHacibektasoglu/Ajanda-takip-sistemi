@@ -525,7 +525,7 @@ class AsistanSablonu
             }
         }
 
-        // Hedef liste / bölüm (boş = kullanıcının "Notlar" listesi)
+        // Hedef liste / bölüm (boş = kullanıcının "Görevlerim" (sistem) listesi)
         $kimlik = fn($d) => $d === null || $d === '' ? null : (is_int($d) && $d > 0 ? $d : 0);
         $listeId = $kimlik($g['hedef_liste_id'] ?? null);
         $bolumId = $kimlik($g['hedef_bolum_id'] ?? null);

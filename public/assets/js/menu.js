@@ -41,6 +41,8 @@
         bolumDugme.addEventListener('click', function () {
             var acik = bolumDugme.getAttribute('aria-expanded') !== 'true';
             bolumAyarla(acik);
+            // Bölümün içindeki bir sayfada kapatmak yalnızca bu sayfa için; kalıcı tercih yazılmaz (sonraki sayfada yine açılır)
+            if (zorunluAcik) return;
             try { window.localStorage.setItem(ANAHTAR, acik ? '1' : '0'); } catch (h) { /* yok say */ }
         });
     }

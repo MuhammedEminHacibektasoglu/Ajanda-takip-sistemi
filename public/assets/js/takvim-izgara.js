@@ -198,7 +198,7 @@
                         var toplam = 0;
                         for (var g = ilk; g < ilk + T.ayGunSayisi(yil, ay); g++) toplam += sayim[g] || 0;
                         var ad = el('button', { type: 'button', 'class': 'yil__ay-ad', 'data-odak': 'yil-ay-' + ay,
-                            'aria-label': O.AY_ADLARI[ay] + ' ayını aç' + (toplam ? ', toplam ' + toplam + ' görev günü' : '') }, O.AY_ADLARI[ay]);
+                            'aria-label': O.AY_ADLARI[ay] + ' ayını aç' + (toplam ? ', ' + toplam + ' görevli gün' : '') }, O.AY_ADLARI[ay]);
                         ad.setAttribute('data-yogunluk-toplam', String(toplam));
                         ad.addEventListener('click', function () { ctx.ayAc(ilk); });
                         kok.appendChild(el('section', { 'class': 'yil__ay' }, ad,

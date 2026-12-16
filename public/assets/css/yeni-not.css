@@ -49,3 +49,4 @@
     .yeni-not__dugmeler { width: 100%; }
     .yeni-not__dugmeler .dugme--birincil { margin-left: auto; }
 }
+.onemli-dugme.yn-yuvarlak[class*="onem-"]:hover { background: var(--rozet-zemin); filter: brightness(0.92); box-shadow: var(--ic-cizgi-guclu); }

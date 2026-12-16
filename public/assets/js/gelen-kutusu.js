@@ -77,7 +77,7 @@
         onay.checked = bitti;
         onay.addEventListener('change', function () { tamamla(o, onay); });
 
-        var baslik = el('button', { type: 'button', 'class': 'gk-kart__baslik', 'data-odak': odakAnahtari('not', o, grup), 'aria-haspopup': 'dialog' }, o.baslik);
+        var baslik = el('button', { type: 'button', 'class': 'gk-kart__baslik', 'data-odak': odakAnahtari('not', o, grup), 'aria-haspopup': panel.sabitMi() ? null : 'dialog' }, o.baslik);
         baslik.addEventListener('click', function () { panel.ac(o.id, baslik); });
 
         var alt = el('p', { 'class': 'gk-kart__alt' },

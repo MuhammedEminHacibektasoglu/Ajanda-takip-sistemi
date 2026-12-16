@@ -470,6 +470,12 @@
                 var hedefAd = digerleri.filter(function (b) { return b.id === hedefId; })[0].ad;
                 pencere.close();
                 yenile().then(function () {
+                    // Açık görev yeni sıraya göre tazelenir; listede yoksa panel kapanır
+                    var acikId = panel.acikNot();
+                    if (acikId !== null) {
+                        var taze = notlar.filter(function (n) { return n.id === acikId; })[0];
+                        if (taze) panel.guncelle(taze); else panel.kapat();
+                    }
                     bildir('“' + bolum.ad + '” bölümü silindi.' + (y.veri.tasinan ? ' ' + y.veri.tasinan + ' görev “' + hedefAd + '” bölümüne taşındı.' : ''));
                     O.odakGeri(govde, ['bolum-' + hedefId + '-ac', 'bolum-' + hedefId + '-daha']);
                 });

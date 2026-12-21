@@ -37,9 +37,11 @@
 
             function vurguKaldir() { if (vurgulu) { vurgulu.classList.remove('tk-hedef'); vurgulu = null; } }
             function hareket(m) {
+                if (m.buttons === 0) { iptal(); return; }   // pointerup kaçtıysa düğmesiz hareket taşımayı sürdürmez
                 if (!basladi) {
                     if (Math.hypot(m.clientX - x0, m.clientY - y0) < 6) return;
                     basladi = true;
+                    window.getSelection().removeAllRanges();
                     hayalet = dugme.cloneNode(true);
                     hayalet.removeAttribute('data-odak');
                     hayalet.classList.add('tk-hayalet');
@@ -114,15 +116,17 @@
      */
     function secimKur(kok, ek) {
         kok.addEventListener('pointerdown', function (o) {
-            if (o.pointerType !== 'mouse' || o.button !== 0 || o.target.closest('button')) return;
+            if (o.pointerType !== 'mouse' || o.button !== 0 || o.target.closest('.tk-not, .ay__daha')) return;
             var a = ek.nokta(o.clientX, o.clientY);
             if (a === null) return;
             var x0 = o.clientX, y0 = o.clientY, b = a, basladi = false;
             function hareket(m) {
+                if (m.buttons === 0) { iptal(); return; }   // pointerup kaçtıysa düğmesiz hareket seçimi sürdürmez
                 if (!basladi) {
                     if (Math.hypot(m.clientX - x0, m.clientY - y0) < 6) return;
                     basladi = true;
                     document.body.classList.add('tk-secimde');
+                    window.getSelection().removeAllRanges();
                 }
                 if (ek.kaydirma) {
                     var r = ek.kaydirma.getBoundingClientRect();
@@ -144,9 +148,14 @@
             /** Seçimin ardından gelen tıklama (ortak atada) ikinci bir hızlı ekleme açmasın. */
             function tiklamayiYut(escIle) {
                 document.addEventListener('click', yut, true);
-                function kaldir() { document.removeEventListener('click', yut, true); document.removeEventListener('pointerup', yukseldi, true); }
+                function kaldir() {
+                    document.removeEventListener('click', yut, true);
+                    document.removeEventListener('pointerup', yukseldi, true);
+                    document.removeEventListener('pointerdown', kaldir, true);
+                }
                 function yukseldi() { setTimeout(kaldir, 0); }
-                if (escIle) document.addEventListener('pointerup', yukseldi, true); else setTimeout(kaldir, 0);
+                if (escIle) { document.addEventListener('pointerup', yukseldi, true); document.addEventListener('pointerdown', kaldir, true); }
+                else setTimeout(kaldir, 0);
             }
             function birak() {
                 var oldu = basladi;

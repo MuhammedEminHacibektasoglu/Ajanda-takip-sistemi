@@ -118,7 +118,7 @@
         if (gecersiz !== null) {
             alanHata(kalipG, kalipHata, 'Kalıptaki {' + gecersiz + '} geçersiz. Kullanılabilir yer tutucular: ' + adlar.concat(['tarih']).map(function (a) { return '{' + a + '}'; }).join(', ') + '.');
         } else if (/[{}]/.test(kalan)) {
-            alanHata(kalipG, kalipHata, 'Süslü parantezler eşleşmiyor. Yer tutucu {Ders} biçiminde yazılır.');
+            alanHata(kalipG, kalipHata, 'Süslü parantezler eşleşmiyor. Yer tutucu {Para} biçiminde yazılır.');
         } else {
             alanHata(kalipG, kalipHata, '');
         }
@@ -142,7 +142,7 @@
         var n = ++sayac;
         var satir = {};
         satir.baslik = el('h3', { 'class': 'sb-soru__baslik' });
-        satir.metin = el('input', { 'class': 'girdi', id: 'sb-soru-metin-' + n, type: 'text', maxlength: 200, autocomplete: 'off', placeholder: 'Örn. Ödev hangi dersin?' });
+        satir.metin = el('input', { 'class': 'girdi', id: 'sb-soru-metin-' + n, type: 'text', maxlength: 200, autocomplete: 'off', placeholder: 'Örn. Son teslim tarihi ne?' });
         satir.metinHata = el('p', { 'class': 'alan__hata', id: 'sb-soru-metin-hata-' + n, hidden: '' });
         satir.metin.setAttribute('aria-describedby', 'sb-soru-metin-hata-' + n);
         satir.tur = el('select', { 'class': 'girdi', id: 'sb-soru-tur-' + n });

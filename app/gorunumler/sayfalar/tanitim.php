@@ -1,7 +1,7 @@
 <?php
 // Herkese açık tanıtım sayfası. Beklenen: $markaAd, $depo (['sahip','ad','adres'] ya da null), $yildiz (int ya da null)
 $ozellikler = [
-    ['ek',             'Kısa görevler, eklentiler', 'Görev yalnızca bir başlıktır. Tarih, ders, para, belge, bağlantı gibi her ayrıntı istediğin zaman eklenti olarak eklenir.'],
+    ['ek',             'Kısa görevler, eklentiler', 'Görev yalnızca bir başlıktır. Tarih, zaman aralığı, açıklama, para, adres, dosya gibi her ayrıntı istediğin zaman eklenti olarak eklenir.'],
     ['asistan',        'Asistan',                  'Ödev gibi tekrar eden görevler için şablon seç; asistan soruları sorsun, görev kendiliğinden oluşsun.'],
     ['gelen-kutusu',   'Gelen Kutusu',             'Bugünün ve yaklaşan günlerin görevleri tek ekranda, gün gün ajanda düzeninde.'],
     ['gorunum-kanban', 'Liste, Kanban, Zaman çizelgesi', 'Görevleri bölümlere ayır, sütunlar arasında taşı; tarihli olanları Zaman çizelgesi sekmesinde günlere yayılan çubuklar olarak gör.'],
@@ -10,7 +10,7 @@ $ozellikler = [
 ];
 $adimlar = [
     ['Görevi yaz',                       'Aklına geleni başlık olarak kaydet. "Mat101 ödevi" yeter.'],
-    ['Eklenti ekle ya da asistana sor',   'Teslim tarihi, ders, belge gibi ayrıntıları ekle; ya da asistan soruları sorsun.'],
+    ['Eklenti ekle ya da asistana sor',   'Tarih, açıklama, dosya gibi ayrıntıları ekle; ya da asistan soruları sorsun.'],
     ['Gelen Kutusu hatırlatsın',          'Tarihi gelen görevler Gelen Kutusu\'nda, bildirimlerinde ve e-postanda olur.'],
 ];
 ?>
@@ -18,7 +18,7 @@ $adimlar = [
     <div class="t-kap t-kahraman__ic">
         <div class="t-kahraman__metin">
             <h1 id="t-baslik">Görevini kısaca yaz. Gerisini eklentiler hatırlasın.</h1>
-            <p class="t-kahraman__aciklama">Görevin yalnızca başlığı olur; tarih, ders, para, belge gibi ayrıntılar eklenti olarak eklenir. Asistan soru sorarak görev oluşturur, Gelen Kutusu bugünü ve yaklaşanları hatırlatır.</p>
+            <p class="t-kahraman__aciklama">Görevin yalnızca başlığı olur; tarih, açıklama, para, dosya gibi ayrıntılar eklenti olarak eklenir. Asistan soru sorarak görev oluşturur, Gelen Kutusu bugünü ve yaklaşanları hatırlatır.</p>
             <div class="t-eylemler">
                 <a class="dugme dugme--birincil t-dugme-buyuk" href="/kayit">Ücretsiz hesap aç</a>
                 <?php if ($depo): ?>
@@ -26,14 +26,14 @@ $adimlar = [
                 <?php endif; ?>
             </div>
         </div>
-        <div class="t-taslak" role="img" aria-label="Örnek görev: Mat101 ödevi. Eklentiler: Ders Mat101, Teslim tarihi 12 Ara (ana tarih), Döküman odev.pdf.">
+        <div class="t-taslak" role="img" aria-label="Örnek görev: Mat101 ödevi. Eklentiler: Tarih 12 Ara, Açıklama Ünite 3 soruları, Dosya odev.pdf.">
             <div class="t-taslak__kart" aria-hidden="true">
                 <p class="t-taslak__liste">Görevlerim</p>
                 <p class="t-taslak__baslik">Mat101 ödevi</p>
                 <ul class="t-taslak__eklentiler">
-                    <li><span class="t-taslak__ad">Ders</span><span class="t-taslak__deger">Mat101</span></li>
-                    <li><span class="t-taslak__ad">Teslim tarihi</span><span class="t-taslak__deger"><?= ikon('takvim', 16) ?>12 Ara <span class="rozet">Ana tarih</span></span></li>
-                    <li><span class="t-taslak__ad">Döküman</span><span class="t-taslak__deger"><?= ikon('ek', 16) ?>odev.pdf</span></li>
+                    <li><span class="t-taslak__ad">Tarih</span><span class="t-taslak__deger"><?= ikon('takvim', 16) ?>12 Ara</span></li>
+                    <li><span class="t-taslak__ad">Açıklama</span><span class="t-taslak__deger">Ünite 3 soruları</span></li>
+                    <li><span class="t-taslak__ad">Dosya</span><span class="t-taslak__deger"><?= ikon('ek', 16) ?>odev.pdf</span></li>
                 </ul>
                 <p class="t-taslak__ek"><?= ikon('arti', 16) ?>Eklenti ekle</p>
             </div>

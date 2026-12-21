@@ -64,6 +64,8 @@ select.girdi { padding-right: var(--b-2); }
 .tur-menusu__oge--devre { flex-wrap: wrap; padding-top: var(--b-2); padding-bottom: var(--b-2); color: var(--metin-soluk); cursor: not-allowed; }
 .tur-menusu__neden { flex-basis: 100%; font-size: var(--boyut-sm); }
 .tur-menusu__bos { padding: var(--b-3); }
+.tur-menusu__durum { margin: var(--b-1) 0 0; padding: 0 var(--b-3); font-size: var(--boyut-sm); }
+.tur-menusu__durum:empty { display: none; }
 
 /* ---------- Tür oluştur / düzenle penceresi ---------- */
 .tur-dialog {

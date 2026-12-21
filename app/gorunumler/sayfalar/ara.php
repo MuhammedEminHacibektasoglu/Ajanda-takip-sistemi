@@ -18,7 +18,7 @@ if ($sonuc !== null) {
             <input class="girdi ara__girdi" type="search" id="ara-q" name="q" value="<?= e($filtre['q']) ?>" autocomplete="off" autofocus
                    maxlength="<?= (int) Arama::EN_COK_KARAKTER ?>" spellcheck="false" aria-describedby="ara-yardim<?= $tanim('q') ? ' ' . $tanim('q') : '' ?>"
                    <?= $hata('q') ? 'aria-invalid="true"' : '' ?>>
-            <p class="alan__yardim" id="ara-yardim">Başlıkta, açıklama, konum ve benzeri metin eklentilerinde ve eklenti adlarında arar. Birden çok kelime yazarsan hepsi geçmeli. Her sayfada <kbd>/</kbd> tuşu arama kutusuna götürür.</p>
+            <p class="alan__yardim" id="ara-yardim">Başlıkta, açıklama, adres ve benzeri metin eklentilerinde ve eklenti adlarında arar. Birden çok kelime yazarsan hepsi geçmeli. Her sayfada <kbd>/</kbd> tuşu arama kutusuna götürür.</p>
             <p class="alan__hata" id="ara-hata-q" <?= $hata('q') ? '' : 'hidden' ?>><?= e($hata('q') ?? '') ?></p>
         </div>
 
@@ -34,12 +34,12 @@ if ($sonuc !== null) {
                 <p class="alan__hata" id="ara-hata-liste" <?= $hata('liste') ? '' : 'hidden' ?>><?= e($hata('liste') ?? '') ?></p>
             </div>
             <div class="alan">
-                <label for="ara-bas">Ana tarih: en erken</label>
+                <label for="ara-bas">Tarih: en erken</label>
                 <input class="girdi" type="date" id="ara-bas" name="baslangic" value="<?= e($filtre['baslangic'] ?? '') ?>" <?= $hata('baslangic') ? 'aria-invalid="true" aria-describedby="ara-hata-baslangic"' : '' ?>>
                 <p class="alan__hata" id="ara-hata-baslangic" <?= $hata('baslangic') ? '' : 'hidden' ?>><?= e($hata('baslangic') ?? '') ?></p>
             </div>
             <div class="alan">
-                <label for="ara-bit">Ana tarih: en geç</label>
+                <label for="ara-bit">Tarih: en geç</label>
                 <input class="girdi" type="date" id="ara-bit" name="bitis" value="<?= e($filtre['bitis'] ?? '') ?>" <?= $hata('bitis') ? 'aria-invalid="true" aria-describedby="ara-hata-bitis"' : '' ?>>
                 <p class="alan__hata" id="ara-hata-bitis" <?= $hata('bitis') ? '' : 'hidden' ?>><?= e($hata('bitis') ?? '') ?></p>
             </div>

@@ -66,7 +66,6 @@
             function sabitMi() { return !!genis && genis.matches; }
 
             var eklentiler = E.liste(document.getElementById('np-eklentiler'), {
-                grup: 'np',
                 degisti: function (satir) {
                     satir.anahtar = satir.anahtar || 'e' + (++satirSayaci);
                     planla(satir.anahtar, BEKLEME, function () { eklentiKaydet(satir); });
@@ -319,10 +318,10 @@
             function eklentiDene(satir) {
                 var d = satir.oku();
                 var notId = satir.notId;
-                var istemciHatasi = d === null ? null : satir.istemciHatasi();
+                var istemciHatasi = satir.istemciHatasi();
                 if (istemciHatasi) {   // örn. Zaman aralığında bitiş günü boş: kaydedilmez, alanda gösterilir (kullanıcı tamamlayınca gider)
                     satir.hataGoster(istemciHatasi);
-                    return Promise.resolve({ tamam: true });
+                    return Promise.resolve({ tamam: false, hata: istemciHatasi });   // kapatma/geçiş "kaydedilemeyen değişiklik" yolunu izler
                 }
                 if (satir.id === null) {
                     // Taslak: değer girilince ilk kez kaydedilir
@@ -430,7 +429,10 @@
                 var notId = not.id;
                 if (yuklemeSuruyor()) { copeDugme.disabled = false; bildir('Dosya yükleniyor, bitmesini bekleyin.', true); return; }
                 // Önce bekleyen düzenlemeler gider (çöpteki not düzenlenemez)
-                hepsiniKaydet().then(function () { return istek('/api/notlar/' + notId + '/cope-at'); }).then(function (y) {
+                hepsiniKaydet().then(function (sonuclar) {
+                    if (sonuclar.some(function (y) { return y && y.tamam === false; })) return { tamam: false, hata: 'önce kaydedilemeyen değişiklikleri düzeltin.' };
+                    return istek('/api/notlar/' + notId + '/cope-at');
+                }).then(function (y) {
                     copeDugme.disabled = false;
                     if (!y.tamam) { bildir('Çöpe atılamadı: ' + y.hata, true); return; }
                     guncelle(y.veri);
@@ -488,8 +490,12 @@
                 }
                 var oncedenAcik = acik;
                 var once = acik ? hepsiniKaydet() : Promise.resolve();
-                return once.then(function () {
+                return once.then(function (sonuclar) {
                     if (sira !== acSayaci) return false; // bu arada başka bir açma isteği geldi
+                    if (oncedenAcik && sonuclar && sonuclar.some(function (y) { return y && y.tamam === false; })) {
+                        bildir('Kaydedilemeyen değişiklikler var. Düzeltin ya da yeniden deneyin.', true);
+                        return false;   // geçersiz düzenleme sessizce kaybolmasın: açık görevde kalınır
+                    }
                     if (oncedenAcik && !acik) return false; // bu arada kullanıcı paneli kapattı: yeniden açılmaz
                     return ac2(notId, tetik, sira);
                 });

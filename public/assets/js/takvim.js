@@ -432,7 +432,7 @@
         if (!tur) return Promise.resolve({ tamam: false, hata: 'Tarih türü bulunamadı.' });
         var deger = { tarih: O.gunMetni(gun) };
         if (saat) deger.saat = saat;   // Tarih türünde bitiş yok (saatli görev bir andır); aralık Faz 3'te
-        return Ajanda.api('/api/notlar', { yontem: 'POST', govde: { baslik: baslik, liste_id: listeId, eklentiler: [{ tur_id: tur.id, ana_tarih: true, deger: deger }] } })
+        return Ajanda.api('/api/notlar', { yontem: 'POST', govde: { baslik: baslik, liste_id: listeId, eklentiler: [{ tur_id: tur.id, deger: deger }] } })
             .then(function (y) {
                 if (y.tamam) eklendi(y.veri);
                 return y;

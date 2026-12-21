@@ -183,7 +183,7 @@
     function tarihliEkle(baslik, tarih) {
         var tur = veri.turler.filter(function (t) { return t.hazir && t.tip === 'tarih' && t.ad === 'Tarih'; })[0];
         if (!tur) return Promise.resolve({ tamam: false, hata: 'Tarih türü bulunamadı.' });
-        return Ajanda.api('/api/notlar', { yontem: 'POST', govde: { baslik: baslik, liste_id: veri.sistem_liste_id, eklentiler: [{ tur_id: tur.id, ana_tarih: true, deger: { tarih: tarih } }] } })
+        return Ajanda.api('/api/notlar', { yontem: 'POST', govde: { baslik: baslik, liste_id: veri.sistem_liste_id, eklentiler: [{ tur_id: tur.id, deger: { tarih: tarih } }] } })
             .then(function (y) {
                 if (y.tamam) {
                     ogeYaz(y.veri.id, notuOgeye(y.veri));

@@ -20,7 +20,6 @@
     var E = (Ajanda.eklentiler = {});
     var sayac = 0;
 
-    E.TIP_ADLARI = { tarih: 'Tarih', uzun_metin: 'Açıklama', sayi: 'Sayı', para: 'Para', konum: 'Adres', dosya: 'Dosya' };
     /** Türün kısa açıklaması (menüde ve Ayarlar'da gösterilir). */
     E.turAciklamasi = function (tur) {
         var ay = tur.ayarlar || {};
@@ -60,7 +59,7 @@
     function bos() { return function () {}; }
 
     /** Tek alanlı girdiler: konum, uzun metin, sayı. */
-    function tekAlan(etiket, oz, tur, baslangic, olaylar) {
+    function tekAlan(etiket, oz, tur, olaylar) {
         var girdi = el(etiket, Object.assign({ 'class': 'girdi', 'aria-label': tur.ad }, oz));
         girdi.addEventListener('input', olaylar.degisti);
         return {
@@ -73,8 +72,8 @@
     }
 
     /** Sayı ve para: Türkçe ondalık virgüllü metin girdisi; önüne/arkasına birim yazısı konabilir. */
-    function sayisal(tur, b, o, yerTutucu, on, son) {
-        var g = tekAlan('input', { type: 'text', inputmode: 'decimal', placeholder: yerTutucu, 'aria-label': tur.ad + (son ? ', birim ' + son : '') }, tur, b, o);
+    function sayisal(tur, o, yerTutucu, on, son) {
+        var g = tekAlan('input', { type: 'text', inputmode: 'decimal', placeholder: yerTutucu, 'aria-label': tur.ad + (son ? ', birim ' + son : '') }, tur, o);
         var yaz = g.yaz;
         g.yaz = function (d) { yaz(typeof d === 'number' ? String(d).replace('.', ',') : d); };
         if (on || son) {
@@ -88,10 +87,10 @@
     }
 
     var YAPICILAR = {
-        konum: function (t, b, o) { return tekAlan('input', { type: 'text', maxlength: 250, placeholder: 'Yer ya da adres' }, t, b, o); },
-        uzun_metin: function (t, b, o) { return tekAlan('textarea', { rows: 3, maxlength: 5000 }, t, b, o); },
-        sayi: function (t, b, o) { return sayisal(t, b, o, '0', null, (t.ayarlar && t.ayarlar.birim) || null); },
-        para: function (t, b, o) { return sayisal(t, b, o, '0,00', '₺', null); },
+        konum: function (t, b, o) { return tekAlan('input', { type: 'text', maxlength: 250, placeholder: 'Yer ya da adres' }, t, o); },
+        uzun_metin: function (t, b, o) { return tekAlan('textarea', { rows: 3, maxlength: 5000 }, t, o); },
+        sayi: function (t, b, o) { return sayisal(t, o, '0', null, (t.ayarlar && t.ayarlar.birim) || null); },
+        para: function (t, b, o) { return sayisal(t, o, '0,00', '₺', null); },
 
         /** Tarih: gün + isteğe bağlı saat. Zaman aralığı (ayarlar.bitis): bitiş günü zorunlu + isteğe bağlı saat + zamansal güvence. */
         tarih: function (tur, baslangic, olaylar) {
@@ -122,9 +121,10 @@
             return {
                 eleman: el.apply(null, ['div', { 'class': 'tarih-girdi' }].concat(satirlar)),
                 oku: function () {
-                    if (!tarih.value) return null;
+                    // Tümüyle boşsa null; yarım doldurulmuş (gün yok ama saat/bitiş var) satır atılmasın, hata() bildirsin
+                    if (!tarih.value && !saat.value && !bitisTarih.value && !bitisSaat.value) return null;
                     return {
-                        tarih: tarih.value, saat: saat.value || null,
+                        tarih: tarih.value || null, saat: saat.value || null,
                         bitis_tarih: aralik ? (bitisTarih.value || null) : null,
                         bitis_saat: aralik ? (bitisSaat.value || null) : null,
                         guvence: aralik && guvence.checked
@@ -139,7 +139,8 @@
                 },
                 /** Sunucudaki kurallarla aynı: bitiş günü zorunlu, bitiş başlangıçtan önce olamaz. */
                 hata: function () {
-                    if (!aralik || !tarih.value) return null;
+                    if (!tarih.value) return (saat.value || bitisTarih.value || bitisSaat.value) ? (aralik ? 'Başlangıç gününü girin.' : 'Günü girin.') : null;
+                    if (!aralik) return null;
                     if (!bitisTarih.value) return 'Bitiş gününü girin.';
                     if (bitisSaat.value && !saat.value) return 'Bitiş saati için başlangıç saatini de girin.';
                     var bas = tarih.value + ' ' + (saat.value || '00:00');
@@ -227,7 +228,7 @@
 
     /**
      * ul içindeki eklenti satırlarını yönetir.
-     * secenekler: { grup, degisti(satir), kaldirIstegi(satir) }
+     * secenekler: { degisti(satir), kaldirIstegi(satir) }
      * Görevde en çok bir tarih-tipli eklenti olur (Tarih ya da Zaman aralığı): engel(tur) menüde devre dışı nedenini verir.
      */
     E.liste = function (ul, secenekler) {
@@ -243,7 +244,8 @@
 
             /** Yeni satır ekler. kimlik: sunucudaki eklenti id'si (kaydedilmişse). */
             ekle: function (tur, deger, kimlik) {
-                var hataP = el('p', { 'class': 'eklenti-satir__hata', role: 'alert', hidden: '' });
+                var hataId = 'es-hata-' + (++sayac);
+                var hataP = el('p', { 'class': 'eklenti-satir__hata', id: hataId, role: 'alert', hidden: '' });
                 var satir = { tur: tur, id: kimlik || null, sonDeger: deger == null ? null : deger };
                 satir.girdi = E.girdi(tur, deger, {
                     degisti: function () { satir.hataTemizle(); if (secenekler.degisti) secenekler.degisti(satir); },
@@ -260,8 +262,23 @@
                 satir.oku = function () { return satir.girdi.oku(); };
                 satir.mesgul = function () { return satir.girdi.mesgul(); };
                 satir.istemciHatasi = function () { return satir.girdi.hata(); };
-                satir.hataGoster = function (m) { hataP.textContent = m; hataP.hidden = false; };
-                satir.hataTemizle = function () { hataP.hidden = true; hataP.textContent = ''; };
+                function alanlar() { return satir.girdi.eleman.querySelectorAll('input:not([type="file"]), textarea, select'); }
+                satir.hataGoster = function (m) {
+                    hataP.textContent = m; hataP.hidden = false;
+                    Array.prototype.forEach.call(alanlar(), function (a) {
+                        a.setAttribute('aria-invalid', 'true');
+                        var d = (a.getAttribute('aria-describedby') || '').split(' ').filter(Boolean);
+                        if (d.indexOf(hataId) < 0) a.setAttribute('aria-describedby', d.concat(hataId).join(' '));
+                    });
+                };
+                satir.hataTemizle = function () {
+                    hataP.hidden = true; hataP.textContent = '';
+                    Array.prototype.forEach.call(alanlar(), function (a) {
+                        a.removeAttribute('aria-invalid');
+                        var d = (a.getAttribute('aria-describedby') || '').split(' ').filter(function (x) { return x && x !== hataId; });
+                        if (d.length) a.setAttribute('aria-describedby', d.join(' ')); else a.removeAttribute('aria-describedby');
+                    });
+                };
                 satir.odakla = function () { satir.girdi.odakla(); };
                 satir.kaldirDugmesi = kaldir;
                 ul.appendChild(satir.eleman);
@@ -304,7 +321,8 @@
         var arama = el('input', { type: 'text', 'class': 'girdi tur-menusu__arama', role: 'combobox', 'aria-expanded': 'true',
             'aria-controls': kimlik, 'aria-autocomplete': 'list', 'aria-label': 'Eklenti türü ara', placeholder: 'Eklenti türü ara…', autocomplete: 'off' });
         var liste = el('ul', { 'class': 'tur-menusu__liste', role: 'listbox', id: kimlik, 'aria-label': 'Eklenti türleri' });
-        var kutu = el('div', { 'class': 'tur-menusu' }, arama, liste);
+        var durum = el('p', { 'class': 'tur-menusu__durum soluk', role: 'status' });
+        var kutu = el('div', { 'class': 'tur-menusu' }, arama, liste, durum);
         var secenekler_ = [];   // görünen seçenekler: {eleman, tur|null}
         var aktif = 0;
 
@@ -323,7 +341,7 @@
                     oge.setAttribute('aria-disabled', 'true');
                     oge.appendChild(el('span', { 'class': 'tur-menusu__neden soluk' }, neden));
                 }
-                secenekler_.push({ tur: tur, eleman: oge, devre: !!neden });
+                secenekler_.push({ tur: tur, eleman: oge, devre: !!neden, neden: neden ? tur.ad + ': ' + neden + '.' : '' });
             });
             if (!secenekler_.length) liste.appendChild(el('li', { 'class': 'tur-menusu__bos soluk', role: 'presentation' }, 'Eşleşen tür yok.'));
             secenekler_.push({ tur: null, eleman: el('li', { role: 'option', id: kimlik + '-' + secenekler_.length, 'class': 'tur-menusu__oge tur-menusu__oge--yeni' },
@@ -359,7 +377,9 @@
         function disTikla(o) { if (!kutu.contains(o.target)) kapat(false); }
         function sec(i) {
             var s = secenekler_[i];
-            if (!s || s.devre) return;   // devre dışı seçenek menüyü kapatmaz
+            if (!s) return;
+            if (s.devre) { durum.textContent = ''; window.setTimeout(function () { durum.textContent = s.neden; }, 30); return; }   // devre dışı seçenek menüyü kapatmaz, nedeni söylenir
+            durum.textContent = '';
             kapat(false);
             if (s.tur) secenekler.secildi(s.tur); else secenekler.yeniTur();
         }

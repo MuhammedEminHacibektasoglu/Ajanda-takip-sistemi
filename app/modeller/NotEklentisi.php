@@ -3,7 +3,7 @@
 // ana tarih kuralı ve dosya bağlama vardır.
 //
 // Zaman eklentisi kuralı (değişmez): bir görevde en çok BİR tarih-tipli eklenti (Tarih ya da Zaman aralığı) olur ve o
-// kendiliğinden ana tarihtir (ana_tarih = 1; UNIQUE(not_id, ana_tarih) tekliği veritabanında da zorlar).
+// zaman eklentisidir (ana_tarih = 1 ile işaretlenir; UNIQUE(not_id, ana_tarih) tekliği veritabanında da zorlar).
 //   - ana_tarih sütunu yalnızca 1 ya da NULL'dır (0 yazılmaz; bkz. sema.sql); tarih-tipli olmayan eklentide NULL'dır.
 
 class NotEklentisi
@@ -172,7 +172,7 @@ class NotEklentisi
         if ($ana === false) {
             $var = Veritabani::baglan()->prepare('SELECT 1 FROM notlar WHERE id = ? AND kullanici_id = ?');
             $var->execute([$notId, $kullaniciId]);
-            throw $var->fetchColumn() ? new DogrulamaHatasi('Görevin ana tarihi yok.', [], 422) : new DogrulamaHatasi('Görev bulunamadı.', [], 404);
+            throw $var->fetchColumn() ? new DogrulamaHatasi('Görevde tarih ya da zaman aralığı yok.', [], 422) : new DogrulamaHatasi('Görev bulunamadı.', [], 404);
         }
         $d = EklentiBicim::deger('tarih', $ana, $tz);
         $fark = (new DateTimeImmutable($d['tarih'], new DateTimeZone('UTC')))->diff(new DateTimeImmutable($yeniGun, new DateTimeZone('UTC')));

@@ -155,7 +155,7 @@
                 if (!tarihli.length) {
                     parcalar.push(el('div', { 'class': 'zc-bos' },
                         el('p', null, 'Bu aralıkta tarihli görev yok.'),
-                        el('p', { 'class': 'soluk' }, 'Bir görevin ana tarihini ayrıntı panelinden belirleyin ya da yukarıdan tarihli görev ekleyin; çizelgede burada görünür.')));
+                        el('p', { 'class': 'soluk' }, 'Görevlere ayrıntı panelinden tarih ya da zaman aralığı ekleyin ya da yukarıdan tarihli görev ekleyin; çizelgede burada görünür.')));
                 }
                 parcalar.push(pano);
                 kap.replaceChildren.apply(kap, parcalar);

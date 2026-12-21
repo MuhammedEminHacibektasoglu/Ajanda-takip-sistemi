@@ -135,7 +135,6 @@
 
     // ---------- Eklentiler ----------
     var liste = E.liste(document.getElementById('yn-eklentiler'), {
-        grup: 'yn',
         kaldirIstegi: function (satir) {
             // Yüklenmiş ama notla birlikte hiç kaydedilmeyecek dosya sunucuda yetim kalmasın
             if (satir.tur.tip === 'dosya') {

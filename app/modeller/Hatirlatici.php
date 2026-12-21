@@ -74,7 +74,7 @@ class Hatirlatici
                 throw new DogrulamaHatasi('Çöpteki görev düzenlenemez.', [], 409);
             }
             if ($liste && self::anaTarih($notId) === null) {
-                throw new DogrulamaHatasi('Hatırlatıcı için önce görevin ana tarihini ekleyin.', ['once_dk' => 'Önce ana tarih ekleyin.'], 422);
+                throw new DogrulamaHatasi('Hatırlatıcı için önce göreve tarih ya da zaman aralığı ekleyin.', ['once_dk' => 'Önce tarih ya da zaman aralığı ekleyin.'], 422);
             }
             $mevcut = $pdo->prepare('SELECT id, once_dakika FROM hatirlaticilar WHERE not_id = ? AND kullanici_id = ?');
             $mevcut->execute([$notId, $kullaniciId]);

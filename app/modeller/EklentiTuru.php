@@ -123,7 +123,7 @@ class EklentiTuru
             $silinen = Veritabani::islem(function () use ($id, $kullaniciId, &$dosyalar): int {
                 $pdo = Veritabani::baglan();
                 // Etkilenen notlar önce (id sırasıyla, kilitlenme olmasın) kilitlenir: aynı notlara eş zamanlı
-                // eklenti ekleme/silme işlemleri sıraya girer, ana tarih kuralı bozulmaz.
+                // eklenti ekleme/silme işlemleri sıraya girer, tek zaman eklentisi kuralı bozulmaz.
                 $kilit = $pdo->prepare(
                     'SELECT n.id FROM notlar n
                      WHERE n.kullanici_id = ? AND n.id IN (SELECT e.not_id FROM not_eklentileri e WHERE e.tur_id = ? AND e.kullanici_id = ?)

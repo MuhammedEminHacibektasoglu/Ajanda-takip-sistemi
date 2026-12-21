@@ -25,7 +25,7 @@ $yeni = $sablon === null;
 
     <div class="alan">
         <label for="sb-kalip">Başlık kalıbı</label>
-        <p class="alan__yardim" id="sb-kalip-yardim">Süslü parantez içine bir sorunun eklenti türünün adını yaz: <code>{Ders} ödevi</code>. <code>{tarih}</code> görevin oluşturulduğu günü verir (<?= e($bugunMetni) ?>). Boş bırakırsan görevin başlığını oluştururken sen yazarsın<span id="sb-kalip-periyodik-not" hidden>; takip sorusunda boş kalırsa “şablon adı · {tarih}” kullanılır</span>.</p>
+        <p class="alan__yardim" id="sb-kalip-yardim">Süslü parantez içine bir sorunun eklenti türünün adını yaz: <code>{Okunan sayfa} sayfa okundu</code>. <code>{tarih}</code> görevin oluşturulduğu günü verir (<?= e($bugunMetni) ?>). Boş bırakırsan görevin başlığını oluştururken sen yazarsın<span id="sb-kalip-periyodik-not" hidden>; takip sorusunda boş kalırsa “şablon adı · {tarih}” kullanılır</span>.</p>
         <input class="girdi" id="sb-kalip" type="text" maxlength="120" autocomplete="off" spellcheck="false" aria-describedby="sb-kalip-yardim sb-kalip-hata sb-onizleme">
         <p class="alan__hata" id="sb-kalip-hata" hidden></p>
         <div class="sb__yer-tutucular" id="sb-yer-tutucular" role="group" aria-label="Yer tutucu ekle"></div>

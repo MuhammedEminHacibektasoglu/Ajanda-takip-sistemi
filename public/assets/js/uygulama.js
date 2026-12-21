@@ -47,7 +47,7 @@
                 // çağıran yine çakışma hatası yanıtını (tamam:false, cakisma:true) alır ve işlemi geri alır / mesaj gösterir.
                 if (y.tamam || !y.cakisma || !secenekler.govde || secenekler.govde.onayla) return y;
                 return Ajanda.cakismaOnayi(y).then(function (evet) {
-                    if (!evet) return y;
+                    if (!evet) return Object.assign({}, y, { vazgecildi: true });   // çağıranlar hata tonu göstermez
                     var yeni = Object.assign({}, secenekler);
                     yeni.govde = Object.assign({}, secenekler.govde, { onayla: true });
                     return Ajanda.api(adres, yeni);
@@ -56,7 +56,13 @@
     };
 
     /** Çakışma uyarısı: yanıttaki çakışan görevleri listeler; Promise<bool> ("Yine de kaydet" = true; Vazgeç/Esc = false). */
+    var cakismaSirasi = Promise.resolve();   // eşzamanlı ikinci çakışma, açık pencere kapanana kadar bekler
     Ajanda.cakismaOnayi = function (yanit) {
+        var sonuc = cakismaSirasi.then(function () { return cakismaPenceresi(yanit); });
+        cakismaSirasi = sonuc;
+        return sonuc;
+    };
+    function cakismaPenceresi(yanit) {
         return new Promise(function (coz) {
             var sonuc = false;
             var cakismalar = yanit.cakismalar || [];
@@ -78,7 +84,7 @@
             yine.addEventListener('click', function () { sonuc = true; pencere.close(); });
             vazgec.focus();
         });
-    };
+    }
 
     /* ---------- Ortak veri, ikon, pencere, açılır menü ---------- */
     var uygulamaVerisi = null;
@@ -191,8 +197,9 @@
             acikAcilirMenu = null;
             if (odakDon) ankraj.focus();
         }
-        function disariTikla(o) { if (!kutu.contains(o.target) && !ankraj.contains(o.target)) kapat(false); }
+        function disariTikla(o) { var d = document.querySelector('dialog[open]'); if (d && !d.contains(kutu)) return; if (!kutu.contains(o.target) && !ankraj.contains(o.target)) kapat(false); }
         function tus(o) {
+            var d = document.querySelector('dialog[open]'); if (d && !d.contains(kutu)) return; 
             var i = dugmeler.indexOf(document.activeElement);
             if (o.key === 'Escape') { o.preventDefault(); o.stopPropagation(); kapat(true); }
             else if (o.key === 'ArrowDown') { o.preventDefault(); dugmeler[(i + 1) % dugmeler.length].focus(); }

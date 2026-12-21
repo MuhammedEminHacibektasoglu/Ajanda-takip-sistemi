@@ -79,8 +79,9 @@
         }
         function kapatSessiz() { kapat(false); }
         function kaydirildi(o) { if (!kutu.contains(o.target)) kapat(false); } // menünün kendi kaydırması kapatmaz
-        function disariTikla(o) { if (!kutu.contains(o.target) && !listeDugme.contains(o.target)) kapat(false); }
+        function disariTikla(o) { var d = document.querySelector('dialog[open]'); if (d && !d.contains(kutu)) return; if (!kutu.contains(o.target) && !listeDugme.contains(o.target)) kapat(false); }
         function tus(o) {
+            var d = document.querySelector('dialog[open]'); if (d && !d.contains(kutu)) return; 
             var i = dugmeler.indexOf(document.activeElement);
             if (o.key === 'Escape') { o.preventDefault(); o.stopPropagation(); kapat(true); }
             else if (o.key === 'ArrowDown') { o.preventDefault(); dugmeler[(i + 1) % dugmeler.length].focus(); }
@@ -268,6 +269,7 @@
                 sifirla();
                 return;
             }
+            if (y.vazgecildi) { bildir('bilgi', 'Çakışma nedeniyle kaydedilmedi. Görev olduğu gibi duruyor.'); return; }
             var a = y.alanlar || {};
             var ilkHata = null;
             if (a.baslik) { baslikHataGoster(a.baslik); ilkHata = baslik; }

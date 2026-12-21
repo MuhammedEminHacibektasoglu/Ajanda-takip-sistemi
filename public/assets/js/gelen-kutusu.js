@@ -276,6 +276,7 @@
 
     function ertele(o, gunNo) {
         Ajanda.api('/api/notlar/' + o.id + '/ertele', { yontem: 'POST', govde: { tarih: O.gunMetni(gunNo) } }).then(function (y) {
+            if (y.vazgecildi) { bildir('“' + o.baslik + '” ertelenmedi (çakışma nedeniyle vazgeçildi).'); dugmeyeDon(o); return; }
             if (!y.tamam) { bildir('Ertelenemedi: ' + y.hata, true); dugmeyeDon(o); return; }
             bildir('“' + o.baslik + '” ' + kisaGun(O.gunMetni(gunNo)) + ' gününe ertelendi.');
             panel.guncelle(y.veri);

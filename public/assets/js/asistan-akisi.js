@@ -237,7 +237,7 @@
             if (alanlar.baslik) { hataGoster(alanlar.baslik); baslik.focus(); return; }
             var cevapHatasi = Object.keys(alanlar).some(function (k) { return k.indexOf('cevaplar.') === 0; });
             if (cevapHatasi) { hataliCevaba(y); return; }
-            hataGoster(y.hata || 'Görev oluşturulamadı.');
+            hataGoster(y.vazgecildi ? 'Çakışma nedeniyle oluşturulmadı.' : (y.hata || 'Görev oluşturulamadı.'));
         });
     }
 

@@ -331,7 +331,7 @@
                     return istek('/api/notlar/' + notId + '/eklentiler', { tur_id: satir.tur.id, deger: d }, true)
                         .then(function (y) {
                             if (!y.tamam) {
-                                if (!satir.beklemede) satir.hataGoster(y.hata);
+                                if (!satir.beklemede) satir.hataGoster(y.vazgecildi ? 'Çakışma nedeniyle kaydedilmedi.' : y.hata);
                                 return y;
                             }
                             satir.id = y.veri.eklenti.id;
@@ -362,6 +362,7 @@
                     }
                     if (satir.beklemede) return y; // daha yeni bir değer yeniden denenecek; kullanıcının yazdığı silinmez
                     satir.girdi.yaz(satir.sonDeger); // geri al
+                    if (y.vazgecildi) { satir.hataGoster('Çakışma nedeniyle kaydedilmedi. Eski değer geri yüklendi.'); bildir('Çakışma nedeniyle kaydedilmedi.'); return y; }
                     satir.hataGoster(y.hata + ' Eski değer geri yüklendi.');
                     bildir('Kaydedilemedi: ' + y.hata, true);
                     return y;

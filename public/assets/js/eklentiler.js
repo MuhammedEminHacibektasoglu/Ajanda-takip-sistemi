@@ -374,7 +374,7 @@
             if (odakDon && secenekler.odakDon) secenekler.odakDon.focus();
         }
         function kapatSessiz() { kapat(false); }
-        function disTikla(o) { if (!kutu.contains(o.target)) kapat(false); }
+        function disTikla(o) { var d = document.querySelector('dialog[open]'); if (d && !d.contains(kutu)) return; if (!kutu.contains(o.target)) kapat(false); }
         function sec(i) {
             var s = secenekler_[i];
             if (!s) return;

@@ -49,8 +49,10 @@
             if (odakDon && t && document.body.contains(t)) t.focus();
             if (kapandi) kapandi();
         }
-        function disari(o) { if (!kutu.contains(o.target)) kapat(false); }
+        // Dışarıdaki bir pencere (ör. çakışma onayı) açıkken onun olayları "dışarı" sayılmaz
+        function disari(o) { var d = document.querySelector('dialog[open]'); if (d && !d.contains(kutu)) return; if (!kutu.contains(o.target)) kapat(false); }
         function tus(o) {
+            var d = document.querySelector('dialog[open]'); if (d && !d.contains(kutu)) return; 
             if (o.key === 'Escape') { o.preventDefault(); o.stopPropagation(); kapat(true); return; }
             if (o.key !== 'Tab') return;
             // Tab döngüsü: kutudaki odaklanabilir öğeler arasında dönülür; odak kutunun dışındaysa kutuya alınır
@@ -162,7 +164,7 @@
                 ekle.disabled = false;
                 form.removeAttribute('aria-busy');
                 if (y.tamam) { kapat(false); return; }
-                hata.textContent = (y.alanlar && (y.alanlar.baslik || y.alanlar['eklentiler.0'])) || y.hata;
+                hata.textContent = y.vazgecildi ? 'Çakışma nedeniyle kaydedilmedi.' : (y.alanlar && (y.alanlar.baslik || y.alanlar['eklentiler.0'])) || y.hata;
                 hata.hidden = false;
                 baslik.focus();
             });

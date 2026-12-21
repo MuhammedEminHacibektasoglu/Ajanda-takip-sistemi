@@ -30,6 +30,7 @@ abstract class ApiDenetleyici
         if (!is_array($veri) || array_is_list($veri) && $veri !== []) {
             throw new DogrulamaHatasi('Geçersiz istek gövdesi.', [], 400);
         }
+        NotEklentisi::$cakismaOnayli = ($veri['onayla'] ?? false) === true;   // zamansal güvence çakışmasına kullanıcı onayı
         return $veri;
     }
 
@@ -108,7 +109,8 @@ abstract class ApiDenetleyici
             }
             Yanit::json($veri, $kod);
         } catch (DogrulamaHatasi $h) {
-            Yanit::jsonHata($h->getMessage(), $h->http, $h->alanlar);
+            $ek = $h instanceof CakismaHatasi ? ['cakisma' => true, 'cakismalar' => $h->cakismalar, 'toplam' => $h->toplam] : [];
+            Yanit::jsonHata($h->getMessage(), $h->http, $h->alanlar, $ek);
         }
     }
 }

@@ -26,10 +26,10 @@ class Yanit
         self::jsonGonder(['tamam' => true, 'veri' => $veri], $kod);
     }
 
-    /** API hatası: {"tamam": false, "hata": "…", "alanlar": {…}} */
-    public static function jsonHata(string $mesaj, int $kod = 400, array $alanlar = []): void
+    /** API hatası: {"tamam": false, "hata": "…", "alanlar": {…}}; $ek ek üst düzey alanlar (çakışma: cakisma, cakismalar) */
+    public static function jsonHata(string $mesaj, int $kod = 400, array $alanlar = [], array $ek = []): void
     {
-        $govde = ['tamam' => false, 'hata' => $mesaj];
+        $govde = ['tamam' => false, 'hata' => $mesaj] + $ek;
         if ($alanlar) {
             $govde['alanlar'] = $alanlar;
         }

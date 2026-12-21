@@ -123,6 +123,8 @@
 .pencere h2 { font-size: var(--boyut-xl); margin-bottom: var(--b-4); }
 .pencere p { overflow-wrap: anywhere; }
 .pencere .girdi { width: 100%; }
+.cakisma-liste { margin: 0 0 var(--b-3); padding-left: var(--b-4); overflow-wrap: anywhere; }
+.cakisma-liste li + li { margin-top: var(--b-1); }
 .pencere__eylemler { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: var(--b-2); margin-top: var(--b-4); }
 fieldset.alan { border: 0; padding: 0; min-width: 0; }
 fieldset.alan > legend { padding: 0; margin-bottom: var(--b-1); font-weight: 600; font-size: var(--boyut-sm); }

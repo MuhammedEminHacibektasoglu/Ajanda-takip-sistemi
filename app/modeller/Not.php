@@ -40,13 +40,16 @@ class Not
             throw new DogrulamaHatasi('Bazı eklentiler geçersiz.', $hatalar);
         }
 
-        $notId = Veritabani::islem(function () use ($kullaniciId, $baslik, $listeId, $bolumId, $girdi, $hazirlar): int {
+        $notId = Veritabani::islem(function () use ($kullaniciId, $tz, $baslik, $listeId, $bolumId, $girdi, $hazirlar): int {
             $pdo = Veritabani::baglan();
             // Kota denetimleri kullanıcı satırı kilitliyken: eş zamanlı istekler sınırı aşamaz
             Kota::kilitle($kullaniciId);
             Kota::notDenetle($kullaniciId);
             Kota::metinDenetle($kullaniciId, array_sum(array_map(fn(array $h) => strlen((string) $h['sutunlar']['deger_metin']), $hazirlar)));
             self::listeDoluysaReddet($kullaniciId, $listeId);
+            foreach ($hazirlar as $hazir) {
+                NotEklentisi::cakismaDenetle($kullaniciId, 0, $hazir['tur']['tip'], $hazir['sutunlar'], $tz);
+            }
             $pdo->prepare('INSERT INTO notlar (kullanici_id, baslik, liste_id, bolum_id, onem, sira) VALUES (?, ?, ?, ?, ?, ?)')
                 ->execute([$kullaniciId, $baslik, $listeId, $bolumId, self::onemDerecesi($girdi['onem'] ?? null), self::sonSira($bolumId)]);
             $id = (int) $pdo->lastInsertId();

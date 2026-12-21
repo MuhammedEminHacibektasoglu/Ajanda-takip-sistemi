@@ -8,6 +8,9 @@
 
 class NotEklentisi
 {
+    /** İstek gövdesinde `onayla: true` varsa çakışma denetimi atlanır (ApiDenetleyici::govde() ayarlar; istek başına bir kez). */
+    public static bool $cakismaOnayli = false;
+
     public const IKINCI_ZAMAN = 'Bu görevde zaten bir tarih ya da zaman aralığı var.';
 
     /**
@@ -84,6 +87,7 @@ class NotEklentisi
             $hazir = self::hazirla($kullaniciId, $tz, $girdi);
             Kota::notEklentiDenetle($notId, 1);
             Kota::metinDenetle($kullaniciId, strlen((string) $hazir['sutunlar']['deger_metin']));
+            self::cakismaDenetle($kullaniciId, $notId, $hazir['tur']['tip'], $hazir['sutunlar'], $tz);
             return self::ekleIci($notId, $kullaniciId, $hazir);
         });
     }
@@ -109,6 +113,7 @@ class NotEklentisi
             }
             $s = EklentiBicim::sutunlar($eklenti['tip'], $ayarlar, $deger, $tz);
             Kota::metinDenetle($kullaniciId, strlen((string) $s['deger_metin']) - strlen((string) $eklenti['deger_metin']));
+            self::cakismaDenetle($kullaniciId, $notId, $eklenti['tip'], $s, $tz);
             $yeniYuklemeId = null;
             if ($eklenti['tip'] === 'dosya') {
                 $yeniYuklemeId = EklentiBicim::yuklemeId($deger);
@@ -182,6 +187,57 @@ class NotEklentisi
             $d['bitis_tarih'] = (new DateTimeImmutable($d['bitis_tarih'], new DateTimeZone('UTC')))->modify($gun)->format('Y-m-d');
         }
         self::guncelle((int) $ana['id'], $kullaniciId, $tz, $d);
+    }
+
+    /**
+     * Zamansal güvence: güvenceli bir Zaman aralığı yazılacaksa, aynı kullanıcının başka, açık (tamamlanmamış, çöpte olmayan)
+     * ve güvenceli görevlerinin aralıklarıyla KESİN çakışıp çakışmadığına bakar (uç uca değmek çakışma değildir); çakışırsa
+     * CakismaHatasi (409) atar. $notId 0 = henüz oluşmamış görev. Yazmadan önce, kullanıcı satırı kilitliyken çağrılır.
+     * Bilinçli: çöpten geri alma ve tamamlanmayı kaldırma denetlenmez.
+     * Saatli aralık UTC'dir; saatsiz aralık kullanıcının saat diliminde başlangıç günü 00:00'dan bitiş gününü izleyen 00:00'a sürer.
+     * @throws CakismaHatasi
+     */
+    public static function cakismaDenetle(int $kullaniciId, int $notId, string $tip, array $sutunlar, string $tz): void
+    {
+        if (self::$cakismaOnayli || $tip !== 'tarih' || (int) $sutunlar['guvence'] !== 1) {
+            return;
+        }
+        [$bas, $bit] = self::aralikSaniye($sutunlar, $tz);
+        // Kaba süzgeç (SQL): saatsiz değerler yerel gün olarak saklandığından iki gün pay bırakılır; kesin karşılaştırma PHP'de
+        $pay = 2 * 86400;
+        $s = Veritabani::baglan()->prepare(
+            'SELECT n.id AS not_id, n.baslik, e.deger_tarih, e.deger_bitis, e.saat_var, e.guvence
+             FROM not_eklentileri e JOIN notlar n ON n.id = e.not_id AND n.kullanici_id = e.kullanici_id
+             WHERE e.kullanici_id = ? AND e.guvence = 1 AND e.ana_tarih = 1 AND n.id <> ?
+               AND n.tamamlandi_at IS NULL AND n.silindi_at IS NULL
+               AND e.deger_tarih < ? AND COALESCE(e.deger_bitis, e.deger_tarih) > ?
+             ORDER BY e.deger_tarih, n.id'
+        );
+        $s->execute([$kullaniciId, $notId, gmdate('Y-m-d H:i:s', $bit + $pay), gmdate('Y-m-d H:i:s', $bas - $pay)]);
+        $bulunan = [];
+        foreach ($s->fetchAll() as $satir) {
+            [$b, $e] = self::aralikSaniye($satir, $tz);
+            if ($bas < $e && $b < $bit) {
+                $bulunan[] = ['id' => (int) $satir['not_id'], 'baslik' => $satir['baslik'],
+                    'aralik' => EklentiBicim::gosterim('tarih', EklentiBicim::deger('tarih', $satir, $tz))];
+            }
+        }
+        if ($bulunan) {
+            throw new CakismaHatasi(array_slice($bulunan, 0, 5), count($bulunan));
+        }
+    }
+
+    /** Tarih sütunlarından [başlangıç, bitiş) UNIX saniyesi. */
+    private static function aralikSaniye(array $s, string $tz): array
+    {
+        if ((int) $s['saat_var'] === 1) {
+            $bas = (new DateTimeImmutable($s['deger_tarih'], new DateTimeZone('UTC')))->getTimestamp();
+            return [$bas, $s['deger_bitis'] === null ? $bas : (new DateTimeImmutable($s['deger_bitis'], new DateTimeZone('UTC')))->getTimestamp()];
+        }
+        $yerel = new DateTimeZone($tz);
+        $b = new DateTimeImmutable(substr($s['deger_tarih'], 0, 10), $yerel);
+        $e = new DateTimeImmutable(substr($s['deger_bitis'] ?? $s['deger_tarih'], 0, 10), $yerel);
+        return [$b->setTime(0, 0)->getTimestamp(), $e->setTime(0, 0)->modify('+1 day')->getTimestamp()];
     }
 
     /**

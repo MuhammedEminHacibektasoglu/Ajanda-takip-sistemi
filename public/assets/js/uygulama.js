@@ -41,7 +41,43 @@
         }
         return fetch(adres, istek)
             .then(function (yanit) { return yanit.json(); })
-            .catch(function () { return { tamam: false, hata: 'Sunucuya ulaşılamadı. Bağlantınızı kontrol edin.' }; });
+            .catch(function () { return { tamam: false, hata: 'Sunucuya ulaşılamadı. Bağlantınızı kontrol edin.' }; })
+            .then(function (y) {
+                // Zamansal güvence çakışması (409): kullanıcı onaylarsa aynı istek `onayla: true` ile yinelenir; vazgeçerse
+                // çağıran yine çakışma hatası yanıtını (tamam:false, cakisma:true) alır ve işlemi geri alır / mesaj gösterir.
+                if (y.tamam || !y.cakisma || !secenekler.govde || secenekler.govde.onayla) return y;
+                return Ajanda.cakismaOnayi(y).then(function (evet) {
+                    if (!evet) return y;
+                    var yeni = Object.assign({}, secenekler);
+                    yeni.govde = Object.assign({}, secenekler.govde, { onayla: true });
+                    return Ajanda.api(adres, yeni);
+                });
+            });
+    };
+
+    /** Çakışma uyarısı: yanıttaki çakışan görevleri listeler; Promise<bool> ("Yine de kaydet" = true; Vazgeç/Esc = false). */
+    Ajanda.cakismaOnayi = function (yanit) {
+        return new Promise(function (coz) {
+            var sonuc = false;
+            var cakismalar = yanit.cakismalar || [];
+            var liste = Ajanda.el('ul', { 'class': 'cakisma-liste' });
+            cakismalar.forEach(function (c) {
+                liste.appendChild(Ajanda.el('li', null, Ajanda.el('strong', null, c.baslik), ' · ' + c.aralik));
+            });
+            var fazla = (yanit.toplam || cakismalar.length) - cakismalar.length;
+            var vazgec = Ajanda.el('button', { type: 'button', 'class': 'dugme dugme--ikincil' }, 'Vazgeç');
+            var yine = Ajanda.el('button', { type: 'button', 'class': 'dugme dugme--birincil' }, 'Yine de kaydet');
+            var pencere = Ajanda.pencere('Zaman çakışması', [
+                Ajanda.el('p', null, yanit.hata || 'Bu zaman aralığı güvenceli başka görevlerle çakışıyor.'),
+                liste,
+                fazla > 0 ? Ajanda.el('p', null, 've ' + fazla + ' görev daha.') : null,
+                Ajanda.el('p', null, 'Yine de kaydedilsin mi?'),
+                Ajanda.el('div', { 'class': 'pencere__eylemler' }, vazgec, yine)
+            ].filter(Boolean), { kapandi: function () { coz(sonuc); } });
+            vazgec.addEventListener('click', function () { pencere.close(); });
+            yine.addEventListener('click', function () { sonuc = true; pencere.close(); });
+            vazgec.focus();
+        });
     };
 
     /* ---------- Ortak veri, ikon, pencere, açılır menü ---------- */

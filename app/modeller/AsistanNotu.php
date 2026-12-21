@@ -52,6 +52,8 @@ class AsistanNotu
                     'liste_id' => $sablon['hedef_liste_id'], 'bolum_id' => $sablon['hedef_bolum_id'],
                     'eklentiler' => $h['kalemler'],
                 ]);
+            } catch (CakismaHatasi $e) {
+                throw $e;   // çakışma onayı istemciye aynen gider
             } catch (DogrulamaHatasi $e) {
                 // "eklentiler.<sıra>" hatalarını ilgili sorunun adına çevir
                 $alanlar = [];

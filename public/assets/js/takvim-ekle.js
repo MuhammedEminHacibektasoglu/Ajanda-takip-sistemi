@@ -1,6 +1,6 @@
 /*
  * Takvimin küçük açılır kutuları: hızlı ekleme kutusu ve "+N daha" gün listesi.
- *   Ajanda.takvimEkle.ekleKutusu({ gun, saat, ankraj, tetikleyici, bugunNo, listeler, ekle(baslik, listeId, saat) → Promise })
+ *   Ajanda.takvimEkle.ekleKutusu({ gun, saat, bitisGun, bitisSaat, ankraj, tetikleyici, kapandi, bugunNo, listeler, ekle({baslik, listeId, saat, bitisTarih, bitisSaat, guvence}) → Promise })
  *   Ajanda.takvimEkle.gunListesi({ baslik, ogeler, ankraj, tetikleyici, ac(oge, tetik) })
  *   Ajanda.takvimEkle.acikMi()
  * Kutu, ankrajın (DOMRect benzeri {left,right,top,bottom}) yanına açılır; kenara sığmazsa ters yöne açılır.
@@ -77,10 +77,20 @@
     E.acikMi = function () { return !!acik; };
     E.kapat = function () { if (acik) acik.kapat(false); };
 
-    /** Hızlı ekleme kutusu. sec.saat: "HH:MM" | null. */
+    /**
+     * Hızlı ekleme kutusu. sec.gun: başlangıç gün numarası; sec.saat: "HH:MM" | null; sec.bitisGun (gün numarası) / sec.bitisSaat:
+     * sürükleme seçiminden gelen bitiş (yoksa null). sec.ekle({baslik, listeId, saat, bitisTarih ("Y-m-d"|null), bitisSaat, guvence}) → Promise.
+     * Bitiş boşsa Tarih, doluysa Zaman aralığı eklenir; "Zamansal güvence" yalnızca bitiş doluyken görünür.
+     */
     E.ekleKutusu = function (sec) {
         var n = ++sayac;
-        var tarihSatiri = el('p', { 'class': 'tk-pop__tarih' }, T.goreli(sec.gun, sec.bugunNo));
+        var O = Ajanda.notlarOrtak;
+        var gunMetni = O.gunMetni(sec.gun);
+        var aralikli = sec.bitisGun !== null && sec.bitisGun !== undefined && sec.bitisGun !== sec.gun;
+        var ayniGunSaatli = !aralikli && sec.bitisGun === sec.gun;   // aynı gün içi saat aralığı: yalnızca başlangıç günü yazılır
+        var tarihSatiri = el('p', { 'class': 'tk-pop__tarih' }, aralikli
+            ? T.goreli(sec.gun, sec.bugunNo) + ' → ' + T.goreli(sec.bitisGun, sec.bugunNo)
+            : T.goreli(sec.gun, sec.bugunNo));
         var baslik = el('input', { type: 'text', id: 'tk-e-baslik-' + n, 'class': 'girdi tk-pop__baslik', maxlength: 120, autocomplete: 'off',
             placeholder: 'Ne yapmak istiyorsunuz?', 'aria-describedby': 'tk-e-hata-' + n });
         var liste = el('select', { id: 'tk-e-liste-' + n, 'class': 'girdi', 'aria-label': 'Liste' });
@@ -88,35 +98,66 @@
         var varsayilan = sonListe !== null && sec.listeler.some(function (l) { return l.id === sonListe; })
             ? sonListe : (sec.listeler.filter(function (l) { return l.sistem; })[0] || sec.listeler[0]).id;
         liste.value = String(varsayilan);
-        var saat = el('input', { type: 'time', id: 'tk-e-saat-' + n, 'class': 'girdi', 'aria-label': 'Saat (isteğe bağlı)' });
+        var saat = el('input', { type: 'time', id: 'tk-e-saat-' + n, 'class': 'girdi', 'aria-label': 'Başlangıç saati (isteğe bağlı)' });
         if (sec.saat) saat.value = sec.saat;
+        var bitisGun = el('input', { type: 'date', id: 'tk-e-bgun-' + n, 'class': 'girdi', 'aria-label': 'Bitiş günü (isteğe bağlı)', min: gunMetni, max: '2100-12-31',
+            'aria-describedby': 'tk-e-bhata-' + n });
+        var bitisSaat = el('input', { type: 'time', id: 'tk-e-bsaat-' + n, 'class': 'girdi', 'aria-label': 'Bitiş saati (isteğe bağlı)', 'aria-describedby': 'tk-e-bhata-' + n });
+        if (aralikli || ayniGunSaatli) bitisGun.value = O.gunMetni(sec.bitisGun);
+        if (sec.bitisSaat) bitisSaat.value = sec.bitisSaat;
+        var guvence = el('input', { type: 'checkbox', id: 'tk-e-guvence-' + n });
+        var guvenceSatiri = el('label', { 'class': 'onay-satir', 'for': 'tk-e-guvence-' + n, hidden: '' }, guvence, el('span', null, 'Zamansal güvence'));
+        function guvenceGoster() { guvenceSatiri.hidden = !(bitisGun.value || bitisSaat.value); if (guvenceSatiri.hidden) guvence.checked = false; }
+        [bitisGun, bitisSaat].forEach(function (g) { g.addEventListener('input', guvenceGoster); g.addEventListener('change', guvenceGoster); });
+        guvenceGoster();
         var hata = el('p', { 'class': 'alan__hata', id: 'tk-e-hata-' + n, role: 'alert', hidden: '' });
+        var bitisHata = el('p', { 'class': 'alan__hata', id: 'tk-e-bhata-' + n, role: 'alert', hidden: '' });
         var iptal = el('button', { type: 'button', 'class': 'dugme dugme--ikincil' }, 'Vazgeç');
         var ekle = el('button', { type: 'submit', 'class': 'dugme dugme--birincil' }, 'Ekle');
         var form = el('form', { 'class': 'tk-pop__form', novalidate: '' },
             el('label', { 'class': 'gorsel-gizli', 'for': 'tk-e-baslik-' + n }, 'Görev başlığı'),
             baslik,
             el('div', { 'class': 'tk-pop__satir' }, liste, saat),
+            el('p', { 'class': 'tk-pop__etiket', 'aria-hidden': 'true' }, 'Bitiş (isteğe bağlı)'),
+            el('div', { 'class': 'tk-pop__satir tk-pop__satir--bitis' }, bitisGun, bitisSaat),
+            bitisHata,
+            guvenceSatiri,
             hata,
             el('div', { 'class': 'tk-pop__eylem' }, iptal, ekle));
-        var kutu = el('div', { 'class': 'tk-pop', role: 'dialog', 'aria-modal': 'true', tabindex: '-1', 'aria-label': 'Hızlı görev ekle: ' + T.uzunGun(sec.gun) }, tarihSatiri, form);
-        var kapat = ac(kutu, sec.ankraj, sec.tetikleyici, baslik);
+        var kutu = el('div', { 'class': 'tk-pop', role: 'dialog', 'aria-modal': 'true', tabindex: '-1',
+            'aria-label': 'Hızlı görev ekle: ' + T.uzunGun(sec.gun) + (aralikli ? ' – ' + T.uzunGun(sec.bitisGun) : '') }, tarihSatiri, form);
+        var kapat = ac(kutu, sec.ankraj, sec.tetikleyici, baslik, sec.kapandi);
 
         iptal.addEventListener('click', function () { kapat(true); });
         var gonderiliyor = false; // istek sürerken ikinci gönderim (çift Enter/tık) yok sayılır
+        function bitisHatasi(m) {
+            bitisHata.textContent = m; bitisHata.hidden = false;
+            [bitisGun, bitisSaat].forEach(function (g) { g.setAttribute('aria-invalid', 'true'); });
+            (bitisSaat.value && !saat.value ? saat : bitisGun).focus();
+        }
         form.addEventListener('submit', function (o) {
             o.preventDefault();
             if (gonderiliyor) return;
-            hata.hidden = true;
-            baslik.removeAttribute('aria-invalid');
+            [hata, bitisHata].forEach(function (h) { h.hidden = true; });
+            [baslik, bitisGun, bitisSaat].forEach(function (g) { g.removeAttribute('aria-invalid'); });
             if (!baslik.value.trim()) {
                 hata.textContent = 'Başlık boş olamaz.'; hata.hidden = false; baslik.setAttribute('aria-invalid', 'true'); baslik.focus(); return;
+            }
+            // Sunucudaki kurallarla aynı: yalnızca bitiş saati verildiyse aynı gün; saat yoksa bitiş saati de yok; bitiş başlangıçtan önce olamaz
+            var aralik = !!(bitisGun.value || bitisSaat.value);
+            var bitisTarih = aralik ? (bitisGun.value || gunMetni) : null;
+            if (aralik) {
+                if (bitisSaat.value && !saat.value) { bitisHatasi('Bitiş saati için başlangıç saatini de girin.'); return; }
+                var bas = gunMetni + ' ' + (saat.value || '00:00');
+                var bit = bitisTarih + ' ' + (bitisSaat.value || saat.value || '00:00');
+                if (bit < bas) { bitisHatasi('Bitiş, başlangıçtan önce olamaz.'); return; }
             }
             gonderiliyor = true;
             ekle.disabled = true;
             form.setAttribute('aria-busy', 'true');
             sonListe = Number(liste.value);
-            sec.ekle(baslik.value.trim(), Number(liste.value), saat.value || null).then(function (y) {
+            sec.ekle({ baslik: baslik.value.trim(), listeId: Number(liste.value), saat: saat.value || null,
+                bitisTarih: bitisTarih, bitisSaat: aralik ? (bitisSaat.value || saat.value || null) : null, guvence: aralik && guvence.checked }).then(function (y) {
                 gonderiliyor = false;
                 ekle.disabled = false;
                 form.removeAttribute('aria-busy');

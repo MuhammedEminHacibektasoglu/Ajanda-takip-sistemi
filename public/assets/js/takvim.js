@@ -420,19 +420,31 @@
     // ---------- Ekleme ve taşıma ----------
     function ekleAc(s) {
         E.ekleKutusu({
-            gun: s.gun, saat: s.saat, ankraj: s.ankraj, bugunNo: bugunNo, listeler: listeler,
+            gun: s.gun, saat: s.saat, bitisGun: s.bitisGun, bitisSaat: s.bitisSaat, ankraj: s.ankraj, bugunNo: bugunNo, listeler: listeler,
             tetikleyici: s.tetikleyici || (s.odak ? function () { return govde.querySelector('[data-odak="' + s.odak + '"]'); } : null),
-            ekle: function (baslik, listeId, saat) { return notEkle(s.gun, baslik, listeId, saat); }
+            kapandi: s.kapandi,
+            ekle: function (g) { return notEkle(s.gun, g); }
         });
     }
 
-    /** "Tarih" hazır türünden ana tarih eklentisiyle not ekler: saatsiz ya da saatli (bir an). */
-    function notEkle(gun, baslik, listeId, saat) {
-        var tur = veri.turler.filter(function (t) { return t.hazir && t.tip === 'tarih' && t.ad === 'Tarih'; })[0];
-        if (!tur) return Promise.resolve({ tamam: false, hata: 'Tarih türü bulunamadı.' });
+    /** Hazır tür: aralik=true → "Zaman aralığı" (ayarlar.bitis), false → "Tarih". */
+    function hazirTur(aralik) {
+        return veri.turler.filter(function (t) { return t.hazir && t.tip === 'tarih' && !!(t.ayarlar && t.ayarlar.bitis === true) === aralik; })[0];
+    }
+
+    /** Ana tarih eklentisiyle görev ekler: bitiş yoksa Tarih (gün ya da an), varsa Zaman aralığı (saatsiz ya da saatli). */
+    function notEkle(gun, g) {
+        var aralik = !!g.bitisTarih;
+        var tur = hazirTur(aralik);
+        if (!tur) return Promise.resolve({ tamam: false, hata: (aralik ? 'Zaman aralığı' : 'Tarih') + ' türü bulunamadı.' });
         var deger = { tarih: O.gunMetni(gun) };
-        if (saat) deger.saat = saat;   // Tarih türünde bitiş yok (saatli görev bir andır); aralık Faz 3'te
-        return Ajanda.api('/api/notlar', { yontem: 'POST', govde: { baslik: baslik, liste_id: listeId, eklentiler: [{ tur_id: tur.id, deger: deger }] } })
+        if (g.saat) deger.saat = g.saat;
+        if (aralik) {
+            deger.bitis_tarih = g.bitisTarih;
+            deger.bitis_saat = g.saat ? g.bitisSaat : null;
+            deger.guvence = !!g.guvence;
+        }
+        return Ajanda.api('/api/notlar', { yontem: 'POST', govde: { baslik: g.baslik, liste_id: g.listeId, eklentiler: [{ tur_id: tur.id, deger: deger }] } })
             .then(function (y) {
                 if (y.tamam) eklendi(y.veri);
                 return y;

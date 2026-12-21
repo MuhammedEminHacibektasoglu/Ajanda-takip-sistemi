@@ -106,6 +106,64 @@
         });
     }
 
+    /**
+     * Boş alandan fareyle basılı tutup birden çok kutu seçme (not düğmesinden başlayan sürükleme taşımadır, burada başlamaz).
+     * ek.nokta(x, y) → sayı | null (gün numarası ya da duvar saati dakikası; null = kutu dışı, önceki değer korunur);
+     * ek.ciz(a, b) seçimi işaretler; ek.bitir(a, b) bırakınca; ek.sil() işareti kaldırır (Esc/iptal ve kutu kapanınca);
+     * ek.kaydirma (isteğe bağlı). 6px altı hareket seçim sayılmaz: bildik tek tıklama (Tarih) çalışır.
+     */
+    function secimKur(kok, ek) {
+        kok.addEventListener('pointerdown', function (o) {
+            if (o.pointerType !== 'mouse' || o.button !== 0 || o.target.closest('button')) return;
+            var a = ek.nokta(o.clientX, o.clientY);
+            if (a === null) return;
+            var x0 = o.clientX, y0 = o.clientY, b = a, basladi = false;
+            function hareket(m) {
+                if (!basladi) {
+                    if (Math.hypot(m.clientX - x0, m.clientY - y0) < 6) return;
+                    basladi = true;
+                    document.body.classList.add('tk-secimde');
+                }
+                if (ek.kaydirma) {
+                    var r = ek.kaydirma.getBoundingClientRect();
+                    if (m.clientY < r.top + 60) ek.kaydirma.scrollTop -= 14;
+                    else if (m.clientY > r.bottom - 40) ek.kaydirma.scrollTop += 14;
+                }
+                var y = ek.nokta(m.clientX, m.clientY);
+                if (y !== null) b = y;
+                ek.ciz(a, b);
+            }
+            function temizle() {
+                document.removeEventListener('pointermove', hareket);
+                document.removeEventListener('pointerup', birak);
+                document.removeEventListener('pointercancel', iptal);
+                document.removeEventListener('keydown', tus, true);
+                document.body.classList.remove('tk-secimde');
+            }
+            function yut(c) { c.stopPropagation(); c.preventDefault(); }
+            /** Seçimin ardından gelen tıklama (ortak atada) ikinci bir hızlı ekleme açmasın. */
+            function tiklamayiYut(escIle) {
+                document.addEventListener('click', yut, true);
+                function kaldir() { document.removeEventListener('click', yut, true); document.removeEventListener('pointerup', yukseldi, true); }
+                function yukseldi() { setTimeout(kaldir, 0); }
+                if (escIle) document.addEventListener('pointerup', yukseldi, true); else setTimeout(kaldir, 0);
+            }
+            function birak() {
+                var oldu = basladi;
+                temizle();
+                if (!oldu) return;
+                tiklamayiYut(false);
+                ek.bitir(Math.min(a, b), Math.max(a, b));
+            }
+            function iptal() { var oldu = basladi; temizle(); if (oldu) ek.sil(); }
+            function tus(k) { if (k.key === 'Escape' && basladi) { k.preventDefault(); k.stopPropagation(); temizle(); ek.sil(); tiklamayiYut(true); } }
+            document.addEventListener('pointermove', hareket);
+            document.addEventListener('pointerup', birak);
+            document.addEventListener('pointercancel', iptal);
+            document.addEventListener('keydown', tus, true);
+        });
+    }
+
     function dikdortgen(e) { var r = e.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom }; }
     /** x koordinatının, kutunun $sayi eşit sütunundan hangisine düştüğü (0 tabanlı, sınırlı). */
     function sutunBul(kutu, x, sayi, sol) {
@@ -220,8 +278,33 @@
                 HAFTA_ADLARI.forEach(function (a) { adlar.appendChild(el('span', null, a)); });
                 kok.appendChild(adlar);
                 var sayim = T.gunSayimi(d.ogeler, bas, bas + 41);
+                var arkaHarita = {}, isaretli = [];
                 for (var h = 0; h < 6; h++) kok.appendChild(haftaSatiri(bas + h * 7));
                 kap.replaceChildren(kok);
+
+                // Sürükleyerek gün aralığı seçimi → saatsiz Zaman aralığı
+                function secimSil() { isaretli.forEach(function (e) { e.classList.remove('tk-secim'); }); isaretli = []; }
+                secimKur(kok, {
+                    nokta: function (x, y) {
+                        var e = document.elementFromPoint(x, y);
+                        var hf = e && e.closest('.ay__hafta');
+                        return hf && kok.contains(hf) ? Number(hf.getAttribute('data-bas')) + sutunBul(hf, x, 7) : null;
+                    },
+                    ciz: function (a, b) {
+                        secimSil();
+                        for (var g = Math.min(a, b); g <= Math.max(a, b); g++) if (arkaHarita[g]) { arkaHarita[g].classList.add('tk-secim'); isaretli.push(arkaHarita[g]); }
+                    },
+                    bitir: function (lo, hi) {
+                        if (lo === hi) {   // tek kutu: bildik tıklama (Tarih)
+                            secimSil();
+                            if (O.tarihParcalari(lo).ay === rp.ay) ctx.ekleAc({ gun: lo, saat: null, ankraj: dikdortgen(arkaHarita[lo]), odak: 'ay-' + lo });
+                            ctx.gunSec(lo, null);
+                            return;
+                        }
+                        ctx.ekleAc({ gun: lo, saat: null, bitisGun: hi, bitisSaat: null, ankraj: dikdortgen(arkaHarita[hi]), kapandi: secimSil });
+                    },
+                    sil: secimSil
+                });
 
                 function haftaSatiri(hBas) {
                     var hf = el('div', { 'class': 'ay__hafta' });
@@ -241,6 +324,7 @@
                                 + (no === d.ref ? ' ay__arka--secili' : '') });
                             arka.style.setProperty('--k', String(k + 1));
                             arkalar.push(arka);
+                            arkaHarita[no] = arka;
                             var etiket = p.gun === 1 ? p.gun + ' ' + O.AYLAR[p.ay] : String(p.gun);
                             var numara = el('button', { type: 'button', 'class': 'ay__no' + (p.ay !== rp.ay ? ' ay__no--dis' : ''), 'data-odak': 'ay-' + no, tabindex: no === d.ref ? '0' : '-1',
                                 'aria-label': T.uzunGun(no) + (sayi ? ', ' + sayi + ' görev' : '') + ', görev ekle',
@@ -386,6 +470,23 @@
                     });
                     gbAlan.appendChild(b);
                 });
+                var gbIsaretli = [];
+                function gbSil() { gbIsaretli.forEach(function (e) { e.classList.remove('tk-secim'); }); gbIsaretli = []; }
+                secimKur(gbAlan, {
+                    nokta: function (x, y) {
+                        var e = document.elementFromPoint(x, y);
+                        return e && e.closest('.sa__gb-alan') === gbAlan ? bas + sutunBul(gbAlan, x, sayi) : null;
+                    },
+                    ciz: function (a, b) {
+                        gbSil();
+                        for (var g = Math.min(a, b); g <= Math.max(a, b); g++) { hucreler[g - bas].classList.add('tk-secim'); gbIsaretli.push(hucreler[g - bas]); }
+                    },
+                    bitir: function (lo, hi) {
+                        if (lo === hi) { gbSil(); ctx.ekleAc({ gun: lo, saat: null, ankraj: dikdortgen(hucreler[lo - bas]), odak: null }); ctx.gunSec(lo, null); return; }
+                        ctx.ekleAc({ gun: lo, saat: null, bitisGun: hi, bitisSaat: null, ankraj: dikdortgen(hucreler[hi - bas]), kapandi: gbSil });
+                    },
+                    sil: gbSil
+                });
                 gbAlan.addEventListener('click', function (o) {
                     if (o.target.closest('button')) return;
                     var kolon = sutunBul(gbAlan, o.clientX, sayi);
@@ -399,8 +500,50 @@
                 var saatler = el('div', { 'class': 'sa__saatler', 'aria-hidden': 'true' });
                 for (var s = 0; s < 24; s++) saatler.appendChild(el('div', { 'class': 'sa__saat' }, s === 0 ? '' : T.saatMetni(s * 60)));
                 var govde = el('div', { 'class': 'sa__govde' }, saatler);
+                var kolonlar = {}, kolonTiklari = {};
                 for (var c = 0; c < sayi; c++) govde.appendChild(kolonCiz(bas + c));
                 ic.append(ust, govde);
+
+                // Sürükleyerek saat aralığı seçimi (15 dk adım; Hafta'da günler arası) → saatli Zaman aralığı
+                var secimBloklari = [];
+                function saatSil() { secimBloklari.forEach(function (e) { e.remove(); }); secimBloklari = []; }
+                /** Ham [lo, hi] duvar saati dakikasından seçilen [başlangıç, bitiş): başlangıç aşağı, bitiş yukarı 15 dk'ya, en az 15 dk. */
+                function aralikla(lo, hi) {
+                    var b0 = Math.floor(lo / ADIM) * ADIM, b1 = Math.ceil(hi / ADIM) * ADIM;
+                    return { bas: b0, bit: b1 > b0 ? b1 : b0 + ADIM };
+                }
+                secimKur(govde, {
+                    kaydirma: kok,
+                    nokta: function (x, y) {
+                        var e = document.elementFromPoint(x, y);
+                        var kl = e && e.closest('.sa__kolon');
+                        if (!kl || !govde.contains(kl)) return null;
+                        var r = kl.getBoundingClientRect();
+                        return Number(kl.getAttribute('data-gun')) * 1440 + Math.max(0, Math.min(1439, (y - r.top) / (r.height / 1440)));
+                    },
+                    ciz: function (a, b) {
+                        saatSil();
+                        var s = aralikla(Math.min(a, b), Math.max(a, b));
+                        for (var g = T.ayir(s.bas).gun; g * 1440 < s.bit; g++) {
+                            if (!kolonlar[g]) continue;
+                            var u0 = Math.max(s.bas, g * 1440) - g * 1440, u1 = Math.min(s.bit, (g + 1) * 1440) - g * 1440;
+                            var blok = el('div', { 'class': 'tk-secim-blok', 'aria-hidden': 'true' });
+                            blok.style.setProperty('--ust-dk', String(u0));
+                            blok.style.setProperty('--sure-dk', String(u1 - u0));
+                            kolonlar[g].appendChild(blok);
+                            secimBloklari.push(blok);
+                        }
+                    },
+                    bitir: function (lo, hi) {
+                        var g0 = T.ayir(lo).gun;
+                        if (hi - lo < ADIM && T.ayir(hi).gun === g0) { saatSil(); kolonTiklari[g0](Math.floor(T.ayir(lo).dk / 60)); return; }   // çok kısa: bildik tıklama (Tarih)
+                        var s = aralikla(lo, hi), b = T.ayir(s.bas), e = T.ayir(s.bit);
+                        var son = secimBloklari[secimBloklari.length - 1];
+                        ctx.ekleAc({ gun: b.gun, saat: T.saatMetni(b.dk), bitisGun: e.gun, bitisSaat: T.saatMetni(e.dk),
+                            ankraj: son ? dikdortgen(son) : { left: 0, right: 0, top: 0, bottom: 0 }, kapandi: saatSil });
+                    },
+                    sil: saatSil
+                });
                 kok.appendChild(ic);
                 kap.replaceChildren(kok);
 
@@ -475,13 +618,18 @@
                         cizgi.style.setProperty('--ust-dk', String(d.simdiDk));
                         kolon.appendChild(cizgi);
                     }
-                    kolon.addEventListener('click', function (o) {
-                        if (o.target.closest('button')) return;
+                    kolonlar[gun] = kolon;
+                    function tikla(saat) {
                         var r = kolon.getBoundingClientRect();
-                        var saat = Math.max(0, Math.min(23, Math.floor((o.clientY - r.top) / SAAT_YUKSEKLIK)));
                         var ust = r.top + saat * SAAT_YUKSEKLIK;
                         ctx.ekleAc({ gun: gun, saat: T.saatMetni(saat * 60), ankraj: { left: r.left, right: r.right, top: ust, bottom: ust + SAAT_YUKSEKLIK }, odak: null });
                         ctx.gunSec(gun, null);
+                    }
+                    kolonTiklari[gun] = tikla;
+                    kolon.addEventListener('click', function (o) {
+                        if (o.target.closest('button')) return;
+                        var r = kolon.getBoundingClientRect();
+                        tikla(Math.max(0, Math.min(23, Math.floor((o.clientY - r.top) / SAAT_YUKSEKLIK))));
                     });
                     return kolon;
                 }

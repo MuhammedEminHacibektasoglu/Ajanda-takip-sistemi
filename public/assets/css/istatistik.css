@@ -16,7 +16,7 @@
 
 .ist-kart { padding: var(--b-4); border-radius: var(--kose-kart); background: var(--yuzey); box-shadow: var(--ic-cizgi); margin-bottom: var(--b-3); }
 .ist-kart__baslik { margin: 0 0 var(--b-2); font-size: var(--boyut-sm); color: var(--metin-soluk); font-weight: 600; }
-.ist-grafik { margin: 0; }
+.ist-figur { margin: 0; }
 .ist-grafik svg { display: block; width: 100%; height: auto; overflow: visible; }
 
 /* Özet kutucukları (zamanında bölümü) */

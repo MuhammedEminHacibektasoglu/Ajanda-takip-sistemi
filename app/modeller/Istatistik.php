@@ -152,15 +152,9 @@ class Istatistik
             if ($k < 0) {
                 continue;
             }
-            $son = $r['deger_bitis'] ?? $r['deger_tarih'];
-            if ((int) $r['saat_var'] === 1) {
-                $sonUtc = $son;   // saatli: kesin an
-            } else {
-                // saatsiz: o günün sonu = ertesi yerel gün 00:00 (kullanıcı diliminde)
-                $ertesi = (new DateTimeImmutable(substr($son, 0, 10) . ' 00:00:00', $zone))->modify('+1 day');
-                $sonUtc = $utcFmt($ertesi);
-            }
-            if ($r['tamamlandi_at'] <= $sonUtc) {
+            // Gün temelli (Gelen Kutusu ile aynı): son günün kendisi zamanında sayılır
+            $sonGun = GelenKutusu::sonGun(EklentiBicim::deger('tarih', $r, $tz));
+            if ($yerelGun($r['tamamlandi_at']) <= $sonGun) {
                 $zamaninda[$k]++;
             } else {
                 $gec[$k]++;
@@ -180,9 +174,11 @@ class Istatistik
             'SELECT e.deger_tarih, e.deger_bitis, e.saat_var
              FROM notlar n JOIN not_eklentileri e ON e.not_id = n.id AND e.ana_tarih = 1
              WHERE n.kullanici_id = ? AND e.kullanici_id = ? AND n.silindi_at IS NULL AND n.tamamlandi_at IS NULL
-               AND COALESCE(e.deger_bitis, e.deger_tarih) < ?'
+               AND (e.deger_bitis < ? OR (e.deger_bitis IS NULL AND e.deger_tarih < ?))'
         );
-        $s->execute([$kid, $kid, $ustUtc]);
+        // Üst sınır: yarın 00:00 (saat dilimi kayması payı; kesin eleme PHP'de), pencere sonu değil
+        $yarin = $simdi->setTime(0, 0)->modify('+1 day')->format('Y-m-d H:i:s');
+        $s->execute([$kid, $kid, $yarin, $yarin]);
         while (($r = $s->fetch()) !== false) {
             $t = EklentiBicim::deger('tarih', $r, $tz);
             if (GelenKutusu::sonGun($t) < $bugun) {
@@ -222,6 +218,19 @@ class Istatistik
                 $kisa = $b->format('j') . ' ' . $ayAd;
             }
             $kovalar[] = ['baslangic' => $b->format('Y-m-d'), 'bitis_haric' => $s->format('Y-m-d'), 'etiket' => $etiket, 'kisa' => $kisa];
+        }
+        // Pencere yıl değiştiriyorsa haftalık etiketlere yıl eklenir (aylık etiket zaten yıllı)
+        $ilkYil = (new DateTimeImmutable($kovalar[0]['baslangic']))->format('Y');
+        $sonYil = (new DateTimeImmutable($kovalar[count($kovalar) - 1]['baslangic']))->modify('+6 days')->format('Y');
+        if ($donem !== 'ay' && $ilkYil !== $sonYil) {
+            foreach ($kovalar as &$k) {
+                $b = new DateTimeImmutable($k['baslangic']);
+                $e = $b->modify('+6 days');
+                $k['etiket'] = $b->format('Y') === $e->format('Y')
+                    ? $k['etiket'] . ' ' . $e->format('Y')
+                    : preg_replace('/–/', ' ' . $b->format('Y') . '–', $k['etiket'], 1) . ' ' . $e->format('Y');
+            }
+            unset($k);
         }
         return $kovalar;
     }

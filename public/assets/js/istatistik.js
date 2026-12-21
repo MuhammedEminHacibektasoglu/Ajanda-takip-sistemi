@@ -34,7 +34,7 @@
     function sayi(x) { return sayiBicimi.format(x); }
     function para(x) { return paraBicimi.format(x) + ' ₺'; }
     function yuzde(x) { return '%' + sayiBicimi.format(x); }
-    function donemAdi() { return donem === 'ay' ? 'Son 12 ayda' : 'Son 12 haftada'; }
+    function donemAdi() { return veri.donem === 'ay' ? 'Son 12 ayda' : 'Son 12 haftada'; }
 
     // ---------- SVG yardımcıları ----------
     function sv(ad, oz, metin) {
@@ -97,6 +97,9 @@
             var g = sv('g');
             g.appendChild(sv('title', null, b.etiket + ': ' + (d == null ? 'veri yok' : ayar.bicim(d))));
             g.appendChild(sv('rect', { x: sol + bant * i, y: ust, width: bant, height: ph, fill: 'transparent' }));   // üzerine gelince ipucu için geniş alan
+            if (d === 0 && ayar.sifirYaz) {
+                g.appendChild(sv('text', { x: cx, y: ust + ph - 5, 'text-anchor': 'middle', 'class': 'ist-deger' }, ayar.bicim(0)));   // 0 = veri var ama sıfır (null = veri yok)
+            }
             if (d != null && d > 0) {
                 var h = Math.max(2, (d / olc.ust) * ph);
                 g.appendChild(sv('path', { d: sutunYolu(cx - sutunG / 2, ust + ph - h, sutunG, h), 'class': ayar.sinif }));
@@ -170,7 +173,7 @@
         sonraCiz.push(function () { ciz(kap); });
         var f = el('div', { 'class': 'ist-kart' });
         if (baslik) f.appendChild(el('h3', { 'class': 'ist-kart__baslik' }, baslik));
-        f.append(el('figure', { 'class': 'ist-grafik' }, kap), tabloAc(sutunlar, satirlar, tabloAciklama));
+        f.append(el('figure', { 'class': 'ist-figur' }, kap), tabloAc(sutunlar, satirlar, tabloAciklama));
         return f;
     }
     function topla(d) { return d.reduce(function (a, b) { return a + (b || 0); }, 0); }
@@ -234,6 +237,7 @@
         sec.addEventListener('change', function () { secilenTur = Number(sec.value); ciz(); document.getElementById('ist-tur').focus(); });
         var etiket = el('label', { 'class': 'ist-sekme-etiket', 'for': 'ist-tur' }, 'Tür');
         var ogeler = [etiket, sec];
+        var eksiVar = t.toplam.concat(t.ortalama).some(function (x) { return x != null && x < 0; });
         if (adet > 0) {
             var bic = function (x) { return sayi(x) + birim; };
             ogeler.push(grafikBlogu('Dönem başına toplam', function (kap) {
@@ -246,6 +250,7 @@
                 sutunGrafik(kap, { kovalar: v.kovalar, degerler: t.ortalama, bicim: bic, eksenBicim: sayi, etiketBicim: sayi, sinif: 'ist-cubuk-3', baslik: t.ad + ' ortalaması',
                     ozet: t.ad + ' dönem başına ortalama' + (t.birim ? ' (' + t.birim + ')' : '') + '. Değerler yukarıdaki tabloda.' });
             }, ['Dönem', 'Ortalama'], v.kovalar.map(function (b, i) { return [b.etiket, t.ortalama[i] == null ? '–' : bic(t.ortalama[i])]; }), t.ad + ' için dönem başına ortalama'));
+            if (eksiVar) ogeler.push(el('p', { 'class': 'ist-bolum__ozet' }, 'Grafik yalnızca 0 ve üstü değerleri gösterir; ayrıntı tabloda.'));
         } else {
             ogeler.push(bosDurum('Bu dönemde “' + t.ad + '” kaydı yok. Görevlere bu eklentiyi eklediğinde burada görünür.'));
         }
@@ -279,12 +284,12 @@
             ? donemAdi() + ' zamanı olan ' + toplam + ' görevden ' + ok + ' tanesini (' + yuzde(Math.round(1000 * ok / toplam) / 10) + ') zamanında tamamladın. ' + gecikenCumle
             : donemAdi() + ' zamanı olan tamamlanmış görev yok. ' + gecikenCumle;
         var kutular = el('div', { 'class': 'ist-kutular' },
-            kutu('Zamanında tamamlama', toplam > 0 ? yuzde(Math.round(1000 * ok / toplam) / 10) : '–', toplam > 0 ? ok + ' zamanında · ' + gec + ' geç' : 'Veri yok'),
+            kutu('Zamanında tamamlama', toplam > 0 ? yuzde(Math.round(1000 * ok / toplam) / 10) : '–', toplam > 0 ? ok + ' zamanında · ' + gec + ' geç (son gün dahil zamanında)' : 'Veri yok'),
             kutu('Şu an geciken', String(geciken), 'Tamamlanmamış, son günü geçmiş'));
         var ogeler = [kutular];
         if (toplam > 0) {
             ogeler.push(grafikBlogu('Dönem başına zamanında tamamlama oranı', function (kap) {
-                sutunGrafik(kap, { kovalar: v.kovalar, degerler: z.oran, bicim: yuzde, eksenBicim: function (x) { return '%' + sayi(x); }, etiketBicim: function (x) { return '%' + sayi(Math.round(x)); },
+                sutunGrafik(kap, { kovalar: v.kovalar, degerler: z.oran, bicim: yuzde, eksenBicim: function (x) { return '%' + sayi(x); }, etiketBicim: function (x) { return '%' + sayi(Math.round(x)); }, sifirYaz: true,
                     ust: 100, sinif: 'ist-cubuk-1', baslik: 'Zamanında tamamlama oranı',
                     ozet: 'Dönem başına zamanında tamamlama oranı. ' + ozet + ' Ayrıntılar tabloda.' });
             }, ['Dönem', 'Zamanında', 'Geç', 'Oran'], v.kovalar.map(function (b, i) {
@@ -304,8 +309,10 @@
         if (!veri) return;
         sonraCiz = [];
         var odakId = document.activeElement && document.activeElement.id;
+        var acik = Array.prototype.map.call(govde.querySelectorAll('details'), function (d) { return d.open; });
         govde.replaceChildren(tamamlananBolumu(veri), harcamaBolumu(veri), sayiBolumu(veri), dagilimBolumu(veri), zamanindaBolumu(veri));
         sonraCiz.forEach(function (f) { f(); });
+        govde.querySelectorAll('details').forEach(function (d, i) { if (acik[i]) d.open = true; });
         cizilenGenislik = govde.clientWidth;
         if (odakId === 'ist-tur') document.getElementById('ist-tur').focus();
     }
@@ -324,7 +331,7 @@
         var no = ++istekNo;
         donemDugmeleri.forEach(function (d) { d.setAttribute('aria-pressed', d.dataset.donem === donem ? 'true' : 'false'); });
         bildir('Yükleniyor…');
-        Ajanda.api('/api/istatistik?donem=' + donem).then(function (y) {
+        Ajanda.api('/api/istatistik?donem=' + donem).catch(function () { return { tamam: false }; }).then(function (y) {
             if (no !== istekNo) return;   // daha yeni bir istek var
             if (!y.tamam) { bildir(y.hata || 'İstatistikler alınamadı.', true, yukle); return; }
             bildir('');

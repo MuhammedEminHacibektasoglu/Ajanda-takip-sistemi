@@ -53,6 +53,7 @@ return function (Router $r): void {
     $r->get('/gelen-kutusu', [GelenKutusuDenetleyici::class, 'goster'], $giris);
     $r->get('/takvim', [TakvimSayfasiDenetleyici::class, 'goster'], $giris);
     $r->get('/zaman-cizelgesi', [ZamanCizelgesiSayfasiDenetleyici::class, 'goster'], $giris);
+    $r->get('/istatistik', [IstatistikSayfasiDenetleyici::class, 'goster'], $giris);
     $r->get('/ara', [AramaSayfasiDenetleyici::class, 'goster'], $giris);
     $r->get('/ayarlar', [HesapAyarlariDenetleyici::class, 'profil'], $giris);
     $r->post('/ayarlar', [HesapAyarlariDenetleyici::class, 'profilKaydet'], $giris);
@@ -72,6 +73,7 @@ return function (Router $r): void {
     $r->get('/api/ara', [AramaApiDenetleyici::class, 'ara'], $giris);
     $r->get('/api/takvim', [TakvimApiDenetleyici::class, 'listele'], $giris);
     $r->get('/api/takvim/sayim', [TakvimApiDenetleyici::class, 'sayim'], $giris);
+    $r->get('/api/istatistik', [IstatistikApiDenetleyici::class, 'getir'], $giris);
     $r->get('/api/gelen-kutusu', [GelenKutusuApiDenetleyici::class, 'getir'], $giris);
     $r->get('/api/bildirimler', [BildirimApiDenetleyici::class, 'listele'], $giris);
     $r->post('/api/bildirimler/okundu', [BildirimApiDenetleyici::class, 'hepsiOkundu'], $giris);

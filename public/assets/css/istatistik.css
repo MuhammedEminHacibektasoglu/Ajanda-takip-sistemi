@@ -1,0 +1,58 @@
+/* İstatistik sayfası: bölümler, grafikler (SVG), tablolar. Renk ve ölçü tokens.css'ten. */
+.ist { max-width: 860px; }
+.ist__ust { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--b-2) var(--b-4); margin-bottom: var(--b-4); }
+.ist__ust .sayfa-baslik { margin: 0; }
+.sayfa-baslik:focus { outline: none; }
+.ist__bildirim { margin: 0 0 var(--b-3); color: var(--metin-soluk); font-size: var(--boyut-sm); }
+.ist__bildirim:empty { display: none; }
+.ist__bildirim--hata { color: var(--hata); }
+
+.ist-bolum { margin-bottom: var(--b-8); }
+.ist-bolum__baslik { font-size: var(--boyut-xl); margin: 0 0 var(--b-1); }
+.ist-bolum__ozet { margin: 0 0 var(--b-4); color: var(--metin-soluk); }
+.ist-alt-baslik { font-size: var(--boyut-lg); margin: var(--b-6) 0 var(--b-1); }
+.ist-sekme-etiket { display: block; margin-bottom: var(--b-2); font-size: var(--boyut-sm); color: var(--metin-soluk); }
+.ist-sec { min-height: var(--dokunma); max-width: 100%; margin-bottom: var(--b-3); }
+
+.ist-kart { padding: var(--b-4); border-radius: var(--kose-kart); background: var(--yuzey); box-shadow: var(--ic-cizgi); margin-bottom: var(--b-3); }
+.ist-kart__baslik { margin: 0 0 var(--b-2); font-size: var(--boyut-sm); color: var(--metin-soluk); font-weight: 600; }
+.ist-grafik { margin: 0; }
+.ist-grafik svg { display: block; width: 100%; height: auto; overflow: visible; }
+
+/* Özet kutucukları (zamanında bölümü) */
+.ist-kutular { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: var(--b-3); margin-bottom: var(--b-3); }
+.ist-kutu { padding: var(--b-3) var(--b-4); border-radius: var(--kose-kart); background: var(--yuzey); box-shadow: var(--ic-cizgi); }
+.ist-kutu__ad { margin: 0; font-size: var(--boyut-sm); color: var(--metin-soluk); }
+.ist-kutu__deger { margin: 0; font-size: var(--boyut-2xl); font-weight: var(--agirlik-baslik); }
+.ist-kutu__not { margin: 0; font-size: var(--boyut-sm); color: var(--metin-soluk); }
+
+/* SVG parçaları */
+.ist-metin { fill: var(--metin-soluk); font-family: var(--yazi); font-size: 11px; }
+.ist-deger { fill: var(--metin); font-family: var(--yazi); font-size: 12px; font-weight: 600; }
+.ist-etiket { fill: var(--metin); font-family: var(--yazi); font-size: 12px; }
+.ist-izgara { stroke: var(--grafik-izgara); stroke-width: 1; }
+.ist-eksen { stroke: var(--metin-soluk); stroke-width: 1; }
+.ist-cubuk-1 { fill: var(--grafik-1); }
+.ist-cubuk-2 { fill: var(--grafik-2); }
+.ist-cubuk-3 { fill: var(--grafik-3); }
+.ist-onem-0 { fill: var(--yuzey); }
+.ist-onem-1 { fill: var(--onem-1); }
+.ist-onem-2 { fill: var(--onem-2); }
+.ist-onem-3 { fill: var(--onem-3); }
+.ist-onem-4 { fill: var(--onem-4); }
+.ist-onem-5 { fill: var(--onem-5); }
+.ist-onem-cerceve { stroke: var(--metin-soluk); stroke-width: 1; }
+
+/* Tablo (grafiğin erişilebilir karşılığı) */
+.ist-tablo-ac { margin-top: var(--b-2); }
+.ist-tablo-ac > summary { text-decoration: underline; text-underline-offset: 3px; display: flex; align-items: center; min-height: var(--dokunma); cursor: pointer; font-size: var(--boyut-sm); }
+.ist-tablo-kap { overflow-x: auto; }
+.ist-tablo { width: 100%; border-collapse: collapse; font-size: var(--boyut-sm); font-variant-numeric: tabular-nums; }
+.ist-tablo th, .ist-tablo td { padding: var(--b-2) var(--b-3); text-align: right; border-bottom: 1px solid var(--cizgi); white-space: nowrap; }
+.ist-tablo th:first-child, .ist-tablo td:first-child { text-align: left; white-space: normal; }
+.ist-tablo thead th { color: var(--metin-soluk); font-weight: var(--agirlik-baslik); }
+.ist-tablo tbody th { font-weight: 400; }
+
+@media (max-width: 720px) {
+    .ist-bolum__baslik { font-size: var(--boyut-lg); }
+}

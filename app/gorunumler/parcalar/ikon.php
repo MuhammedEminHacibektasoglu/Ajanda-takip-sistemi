@@ -33,6 +33,7 @@ function ikonHaritasi(): array
         'gorunum-liste'  => '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
         'gorunum-kanban' => '<rect x="3" y="3" width="5" height="18" rx="1"/><rect x="10" y="3" width="5" height="12" rx="1"/><rect x="17" y="3" width="4" height="8" rx="1"/>',
         'gorunum-zaman'  => '<path d="M3 6h10M7 12h14M5 18h9"/>',
+        'istatistik'     => '<path d="M3 3v18h18"/><path d="M8 17v-6M13 17V7M18 17v-4"/>',
         'ok-sol'       => '<path d="m15 18-6-6 6-6"/>',
         'ok-sag'       => '<path d="m9 18 6-6-6-6"/>',
         'ok-asagi'     => '<path d="m6 9 6 6 6-6"/>',

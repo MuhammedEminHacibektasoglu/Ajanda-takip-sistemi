@@ -6,6 +6,7 @@ $menuOgeleri = [
     ['gelen-kutusu',  '/gelen-kutusu',  'Gelen Kutusu',  'gelen-kutusu'],
     ['takvim',        '/takvim',        'Takvim',        'takvim'],
     ['zaman-cizelgesi', '/zaman-cizelgesi', 'Zaman çizelgesi', 'gorunum-zaman'],
+    ['istatistik',    '/istatistik',    'İstatistik',    'istatistik'],
     ['ara',           '/ara',           'Ara',           'ara'],
     ['asistan',       '/asistan',       'Asistan',       'asistan'],
 ];

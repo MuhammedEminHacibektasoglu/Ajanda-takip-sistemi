@@ -52,6 +52,11 @@
     --onem-3: #f0c75e;  --onem-3-metin: var(--renk-murekkep);
     --onem-4: #f09a52;  --onem-4-metin: var(--renk-murekkep);
     --onem-5: var(--renk-kirmizi);  --onem-5-metin: var(--yuzey);
+    /* Grafikler (İstatistik): tek seri = tek renk; yüzey (#fffdf3) üstünde ≥3:1 (zeytin 4,4 · kraft koyu 5,8 · mavi 5,1). Sayı her zaman yazılır. */
+    --grafik-1: var(--renk-zeytin);
+    --grafik-2: #8a5a2b;
+    --grafik-3: #4a7385;
+    --grafik-izgara: rgba(58, 46, 34, 0.14);
     --cip-zemin:      rgba(212, 163, 115, 0.22);
     --odak:           var(--renk-murekkep);
 

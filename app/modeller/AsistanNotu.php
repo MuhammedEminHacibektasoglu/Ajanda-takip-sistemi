@@ -191,7 +191,7 @@ class AsistanNotu
             $kalemler[] = ['tur_id' => $q['eklenti_turu_id'], 'deger' => $deger];
             $kalemSoru[] = $q['id'];
             $yazi = self::gosterim($q['tip'], (array) $q['ayarlar'], $hazir, $kullaniciId, $tz);
-            $gosterimler[] = ['soru_id' => $q['id'], 'tur_ad' => $q['tur_ad'], 'tip' => $q['tip'], 'gosterim' => $yazi, 'ana_tarih' => $q['tip'] === 'tarih'];
+            $gosterimler[] = ['soru_id' => $q['id'], 'tur_ad' => $q['tur_ad'], 'tip' => $q['tip'], 'gosterim' => $yazi];
             if (!isset($turDegerleri[$q['tur_ad']]) && $q['tip'] !== 'dosya') {
                 $turDegerleri[$q['tur_ad']] = $yazi;
             }

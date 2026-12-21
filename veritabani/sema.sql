@@ -257,8 +257,6 @@ CREATE TABLE asistan_sorulari (
     metin           VARCHAR(200) NOT NULL,
     eklenti_turu_id INT UNSIGNED NOT NULL,
     zorunlu         TINYINT(1)   NOT NULL DEFAULT 1,
-    secenekler      JSON         NULL,            -- hazır cevap düğmeleri
-    ana_tarih_mi    TINYINT(1)   NOT NULL DEFAULT 0,
     PRIMARY KEY (id),
     KEY ix_soru_sablon (sablon_id, sira),
     KEY ix_soru_tur (eklenti_turu_id),

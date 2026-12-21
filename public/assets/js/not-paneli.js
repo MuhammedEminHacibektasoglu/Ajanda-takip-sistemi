@@ -71,8 +71,7 @@
                     satir.anahtar = satir.anahtar || 'e' + (++satirSayaci);
                     planla(satir.anahtar, BEKLEME, function () { eklentiKaydet(satir); });
                 },
-                kaldirIstegi: eklentiSil,
-                anaSecildi: anaSec
+                kaldirIstegi: eklentiSil
             });
 
             // ---------- Yardımcılar ----------
@@ -149,7 +148,7 @@
                 if (!bekleyenVar && JSON.stringify(eski.eklentiler) !== JSON.stringify(not.eklentiler)) {
                     // Eklenti değerleri dışarıda değişti (ör. takvimde sürükleme) ve panelde bekleyen düzenleme yok: satırlar yeniden kurulur
                     eklentiler.temizle();
-                    not.eklentiler.forEach(function (e) { eklentiler.ekle(turDe(e), e.deger, e.id, e.ana_tarih).notId = not.id; });
+                    not.eklentiler.forEach(function (e) { eklentiler.ekle(turDe(e), e.deger, e.id).notId = not.id; });
                 } else {
                     eklentiler.sunucuyaEsle(not);
                 }
@@ -179,7 +178,7 @@
                 sablonDugme.href = '/asistan/sablon/yeni?not=' + not.id;
                 secicileriDoldur();
                 eklentiler.temizle();
-                not.eklentiler.forEach(function (e) { eklentiler.ekle(turDe(e), e.deger, e.id, e.ana_tarih).notId = not.id; });
+                not.eklentiler.forEach(function (e) { eklentiler.ekle(turDe(e), e.deger, e.id).notId = not.id; });
                 hatirlaticiGoster();
                 bildir('');
             }
@@ -254,15 +253,15 @@
 
             // ---------- Hatırlatıcı ----------
             /**
-             * Onay kutularını notun hatırlatıcılarına eşler; ana tarih yoksa kilitler, 3 seçiliyse kalanları kapatır.
-             * Ana tarih saatsizse yalnızca gün bazlı seçenekler görünür (O gün (09:00), 1 gün, 2 gün, 1 hafta önce).
+             * Onay kutularını görevin hatırlatıcılarına eşler; zaman eklentisi (Tarih ya da Zaman aralığı) yoksa kilitler, 3 seçiliyse kalanları kapatır.
+             * Zaman eklentisi saatsizse yalnızca gün bazlı seçenekler görünür (O gün (09:00), 1 gün, 2 gün, 1 hafta önce).
              */
             function hatirlaticiGoster() {
                 if (!not) return;
                 var secili = not.hatirlaticilar || [];
-                var ana = not.eklentiler.filter(function (e) { return e.tip === 'tarih' && e.ana_tarih; })[0];
-                var anaVar = !!ana;
-                var saatsiz = anaVar && !(ana.deger && ana.deger.saat);
+                var zaman = not.eklentiler.filter(function (e) { return e.tip === 'tarih'; })[0];
+                var zamanVar = !!zaman;
+                var saatsiz = zamanVar && !(zaman.deger && zaman.deger.saat);
                 hatKutular.forEach(function (k) {
                     var etiket = k.parentNode;
                     var gunMu = etiket.getAttribute('data-gun') === '1';
@@ -271,9 +270,9 @@
                     var ad = etiket.querySelector('span');
                     ad.textContent = ad.getAttribute(saatsiz ? 'data-saatsiz-ad' : 'data-ad');
                     k.checked = !gizli && secili.indexOf(Number(k.value)) >= 0;
-                    k.disabled = !anaVar || (!k.checked && secili.length >= HAT_EN_COK);
+                    k.disabled = !zamanVar || (!k.checked && secili.length >= HAT_EN_COK);
                 });
-                hatYardim.textContent = anaVar ? 'En çok ' + HAT_EN_COK + ' hatırlatıcı seçilebilir.' + (saatsiz ? ' Saatsiz tarihte hatırlatıcı gün bazlıdır.' : '') : 'Hatırlatıcı için önce bir ana tarih ekle.';
+                hatYardim.textContent = zamanVar ? 'En çok ' + HAT_EN_COK + ' hatırlatıcı seçilebilir.' + (saatsiz ? ' Saatsiz görevde hatırlatıcı gün bazlıdır.' : '') : 'Hatırlatıcı için önce bir tarih ya da zaman aralığı ekle.';
             }
             hatKutular.forEach(function (k) {
                 k.addEventListener('change', function () {
@@ -320,12 +319,17 @@
             function eklentiDene(satir) {
                 var d = satir.oku();
                 var notId = satir.notId;
+                var istemciHatasi = d === null ? null : satir.istemciHatasi();
+                if (istemciHatasi) {   // örn. Zaman aralığında bitiş günü boş: kaydedilmez, alanda gösterilir (kullanıcı tamamlayınca gider)
+                    satir.hataGoster(istemciHatasi);
+                    return Promise.resolve({ tamam: true });
+                }
                 if (satir.id === null) {
                     // Taslak: değer girilince ilk kez kaydedilir
                     if (d === null) return Promise.resolve({ tamam: true });
                     // keepalive: oluşturma isteği uçuştayken sayfa kapanırsa iptal edilmez. İptal edilirse istemci "ulaşılamadı" sanıp
                     // aynı eklentiyi yeniden oluştururdu, oysa sunucu ilkini çoktan kaydetmiş olabilir (kopya eklenti).
-                    return istek('/api/notlar/' + notId + '/eklentiler', { tur_id: satir.tur.id, deger: d, ana_tarih: satir.tur.tip === 'tarih' && satir.ana }, true)
+                    return istek('/api/notlar/' + notId + '/eklentiler', { tur_id: satir.tur.id, deger: d }, true)
                         .then(function (y) {
                             if (!y.tamam) {
                                 if (!satir.beklemede) satir.hataGoster(y.hata);
@@ -351,7 +355,7 @@
                     if (y.tamam) {
                         guncelle(y.veri.not);
                         if (aciktaMi(notId)) {
-                            // Satırda bu arada yeni bir düzenleme varsa (beklemede) onun değeri korunur; yalnızca ana işareti eşlenir
+                            // Satırda bu arada yeni bir düzenleme varsa (beklemede) onun değeri korunur
                             eklentiler.sunucuyaEsle(not);
                             bildir(satir.tur.ad + ' kaydedildi.');
                         }
@@ -395,33 +399,19 @@
                 });
             }
 
-            function anaSec(satir, onceki) {
-                if (satir.id === null) return; // taslak: kaydedilirken ana_tarih olarak gider
-                var notId = satir.notId;
-                istek('/api/notlar/' + notId + '/ana-tarih', { eklenti_id: satir.id }).then(function (y) {
-                    if (y.tamam) {
-                        guncelle(y.veri.not);
-                        if (aciktaMi(notId)) eklentiler.sunucuyaEsle(not);
-                        bildir('Ana tarih değişti.');
-                    } else {
-                        eklentiler.anaAyarla(onceki);
-                        bildir('Ana tarih değiştirilemedi: ' + y.hata, true);
-                    }
-                });
-            }
-
             function taslakEkle(tur) {
+                if (eklentiler.engel(tur)) return;   // görevde zaten Tarih ya da Zaman aralığı var
                 var satir = eklentiler.ekle(tur, null);
                 satir.notId = not.id;
                 satir.odakla();
-                if (satir.oku() !== null) { // evet/hayır gibi her zaman değeri olan türler hemen kaydedilir
+                if (satir.oku() !== null) { // hemen değeri olan türler kaydedilir
                     satir.anahtar = 'e' + (++satirSayaci);
                     planla(satir.anahtar, 0, function () { eklentiKaydet(satir); });
                 }
             }
             ekleDugme.addEventListener('click', function () {
                 E.turMenusu({
-                    turler: turler, ankraj: ekleDugme, odakDon: ekleDugme, secildi: taslakEkle,
+                    turler: turler, engel: eklentiler.engel, ankraj: ekleDugme, odakDon: ekleDugme, secildi: taslakEkle,
                     yeniTur: function () { E.turDialogu({ onKaydet: function (tur) { turler.push(tur); taslakEkle(tur); } }); }
                 });
             });

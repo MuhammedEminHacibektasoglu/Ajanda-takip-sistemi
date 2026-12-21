@@ -118,7 +118,6 @@ class AsistanSablonu
                 'tip' => $q['tip'],
                 'ayarlar' => $q['ayarlar'] === null ? new stdClass() : json_decode($q['ayarlar'], true),
                 'zorunlu' => (int) $q['zorunlu'] === 1,
-                'ana_tarih_mi' => $q['tip'] === 'tarih',   // türetilir: tarih-tipli soru kendiliğinden ana tarihtir (sütun yok sayılır)
             ];
         }
         return $sonuc;

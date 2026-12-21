@@ -32,7 +32,7 @@ WHERE NOT EXISTS (
     SELECT 1 FROM asistan_sablonlari a WHERE a.ad = v.ad AND a.kullanici_id IS NULL
 );
 
--- Sorular: (şablon, sıra) çifti yoksa eklenir. Tarih-tipli soru kendiliğinden ana tarihtir (ana_tarih_mi artık kullanılmaz).
+-- Sorular: (şablon, sıra) çifti yoksa eklenir.
 INSERT INTO asistan_sorulari (sablon_id, sira, metin, eklenti_turu_id, zorunlu)
 SELECT s.id, v.sira, v.metin, t.id, v.zorunlu
 FROM (

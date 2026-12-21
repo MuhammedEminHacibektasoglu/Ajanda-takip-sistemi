@@ -152,6 +152,7 @@
     function bolumuGuncelle() { eklentiBolumu.hidden = !eklentiUl.children.length; }
 
     function eklentiEkle(tur) {
+        if (liste.engel(tur)) return; // görevde zaten Tarih ya da Zaman aralığı varsa ikincisi eklenmez (menüde de devre dışı)
         var satir = liste.ekle(tur, null);
         bolumuGuncelle(); // odakla() görünür öğede çalışsın
         satir.odakla();
@@ -160,6 +161,7 @@
     function menuAc(odakDon) {
         E.turMenusu({
             turler: turler,
+            engel: liste.engel,
             ankraj: ekleDugme,
             odakDon: odakDon,
             secildi: eklentiEkle,
@@ -229,18 +231,22 @@
         var kalemler = [];
         var satirlar = [];
         var mesgul = null;
+        var ilkIstemciHatasi = null;
         liste.satirlar().forEach(function (s) {
             s.hataTemizle();
             if (s.mesgul()) { mesgul = s; return; }
             var d = s.oku();
             if (d === null) return; // boş eklentiler kaydedilmez
-            kalemler.push({ tur_id: s.tur.id, deger: d, ana_tarih: s.tur.tip === 'tarih' && s.ana });
+            var m = s.istemciHatasi();
+            if (m) { s.hataGoster(m); ilkIstemciHatasi = ilkIstemciHatasi || s; return; }
+            kalemler.push({ tur_id: s.tur.id, deger: d });
             satirlar.push(s);
         });
         if (mesgul) {
             mesgul.hataGoster('Dosya yükleniyor, bitmesini bekleyin.');
             return;
         }
+        if (ilkIstemciHatasi) { ilkIstemciHatasi.odakla(); return; }
 
         kaydediyor = true;
         kaydetDugme.disabled = true;

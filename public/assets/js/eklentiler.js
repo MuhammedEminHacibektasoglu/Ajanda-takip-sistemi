@@ -1,15 +1,16 @@
 /*
- * Eklenti girdileri: her veri tipi için TEK girdi oluşturucu (Yeni Not, ayrıntı paneli ve sonraki aşamalar kullanır).
+ * Eklenti girdileri: her veri tipi için TEK girdi oluşturucu (Yeni Görev, ayrıntı paneli, asistan akışı kullanır).
  *
- *   Ajanda.eklentiler.girdi(tur, deger, olaylar)  → { eleman, oku(), yaz(deger), odakla(), mesgul() }
- *   Ajanda.eklentiler.liste(ul, secenekler)       → eklenti satırlarını yöneten nesne (satır, ana tarih)
+ *   Ajanda.eklentiler.girdi(tur, deger, olaylar)  → { eleman, oku(), yaz(deger), odakla(), mesgul(), hata() }
+ *   Ajanda.eklentiler.liste(ul, secenekler)       → eklenti satırlarını yöneten nesne
  *   Ajanda.eklentiler.turMenusu(secenekler)       → "/" ile açılan tür seçme menüsü
- *   Ajanda.eklentiler.turDialogu(secenekler)      → yeni tür oluştur / tür düzenle penceresi
+ *   Ajanda.eklentiler.turDialogu(secenekler)      → yeni sayı türü oluştur / düzenle penceresi
  *
  * Değer biçimleri sunucudakiyle aynıdır (bkz. app/core/EklentiBicim.php):
- *   metin, uzun_metin, konum, baglanti, secim → string | sayi, para → metin olarak yazılan sayı | sure → dakika (tam sayı)
- *   evet_hayir → true/false | tarih → {tarih, saat, bitis_tarih, bitis_saat} | dosya → yükleme id'si (okurken)
- * oku(): boş girdide null döner. Kullanıcı metni her zaman textContent/value ile eklenir, innerHTML kullanılmaz.
+ *   uzun_metin, konum → string | sayi, para → metin olarak yazılan sayı
+ *   tarih → {tarih, saat, bitis_tarih, bitis_saat, guvence} (Zaman aralığı: bitiş zorunlu, güvence yalnızca onda) | dosya → yükleme id'si (okurken)
+ * oku(): boş girdide null döner. hata(): istemci tarafı eksik/yanlış bilgi için mesaj ya da null (sunucu yine doğrular).
+ * Kullanıcı metni her zaman textContent/value ile eklenir, innerHTML kullanılmaz.
  */
 (function () {
     'use strict';
@@ -19,11 +20,16 @@
     var E = (Ajanda.eklentiler = {});
     var sayac = 0;
 
-    E.TIP_ADLARI = {
-        tarih: 'Tarih', metin: 'Metin', uzun_metin: 'Uzun metin', sayi: 'Sayı', para: 'Para', sure: 'Süre',
-        konum: 'Konum', baglanti: 'Bağlantı', dosya: 'Dosya', secim: 'Seçim', evet_hayir: 'Evet / Hayır'
+    E.TIP_ADLARI = { tarih: 'Tarih', uzun_metin: 'Açıklama', sayi: 'Sayı', para: 'Para', konum: 'Adres', dosya: 'Dosya' };
+    /** Türün kısa açıklaması (menüde ve Ayarlar'da gösterilir). */
+    E.turAciklamasi = function (tur) {
+        var ay = tur.ayarlar || {};
+        if (tur.tip === 'tarih') return ay.bitis === true ? 'Başlangıç ve bitiş' : 'Gün ve isteğe bağlı saat';
+        if (tur.tip === 'sayi') return ay.birim ? 'Sayı (' + ay.birim + ')' : 'Sayı';
+        return { uzun_metin: 'Uzun yazı', para: 'Tutar (₺)', konum: 'Yer ya da adres', dosya: 'Dosya yükle' }[tur.tip] || '';
     };
-    var DOSYA_UZANTILARI = '.pdf,.png,.jpg,.jpeg,.webp,.docx,.txt,.md';
+    var DOSYA_UZANTILARI = '.pdf,.txt,.md,.png,.jpg,.jpeg,.webp,.docx';
+    var DOSYA_YARDIM = 'pdf, txt, md, png, jpg, jpeg, webp, docx · en çok 5 MB';
     var DOSYA_EN_COK = 5 * 1024 * 1024;
 
     var IKONLAR = { kapat: 'M18 6 6 18M6 6l12 12', arti: 'M12 5v14M5 12h14' };
@@ -53,24 +59,7 @@
 
     function bos() { return function () {}; }
 
-    /**
-     * Üç durumlu Evet/Hayır (seçilmedi / Evet / Hayır): isteğe bağlı sorularda dokunulmadan geçilirse oku() null verir.
-     * `olaylar.ucDurumlu` verilirse kullanılır (asistan akışı); panel ve Yeni Not'taki onay kutusu değişmez.
-     */
-    function evetHayirUcDurumlu(tur, olaylar) {
-        var sec = el('select', { 'class': 'girdi', 'aria-label': tur.ad },
-            el('option', { value: '' }, 'Seçin…'), el('option', { value: 'evet' }, 'Evet'), el('option', { value: 'hayir' }, 'Hayır'));
-        sec.addEventListener('change', olaylar.degisti);
-        return {
-            eleman: sec,
-            oku: function () { return sec.value === '' ? null : sec.value === 'evet'; },
-            yaz: function (d) { sec.value = d === true ? 'evet' : (d === false ? 'hayir' : ''); },
-            odakla: function () { sec.focus(); },
-            mesgul: function () { return false; }
-        };
-    }
-
-    /** Tek alanlı girdiler: metin, konum, bağlantı, uzun metin, sayı. */
+    /** Tek alanlı girdiler: konum, uzun metin, sayı. */
     function tekAlan(etiket, oz, tur, baslangic, olaylar) {
         var girdi = el(etiket, Object.assign({ 'class': 'girdi', 'aria-label': tur.ad }, oz));
         girdi.addEventListener('input', olaylar.degisti);
@@ -83,142 +72,79 @@
         };
     }
 
+    /** Sayı ve para: Türkçe ondalık virgüllü metin girdisi; önüne/arkasına birim yazısı konabilir. */
+    function sayisal(tur, b, o, yerTutucu, on, son) {
+        var g = tekAlan('input', { type: 'text', inputmode: 'decimal', placeholder: yerTutucu, 'aria-label': tur.ad + (son ? ', birim ' + son : '') }, tur, b, o);
+        var yaz = g.yaz;
+        g.yaz = function (d) { yaz(typeof d === 'number' ? String(d).replace('.', ',') : d); };
+        if (on || son) {
+            var input = g.eleman;
+            g.eleman = el('span', { 'class': 'birimli-girdi' },
+                on ? el('span', { 'class': 'birimli-girdi__birim', 'aria-hidden': 'true' }, on) : null, input,
+                son ? el('span', { 'class': 'birimli-girdi__birim', 'aria-hidden': 'true' }, son) : null);
+            g.odakla = function () { input.focus(); };
+        }
+        return g;
+    }
+
     var YAPICILAR = {
-        metin: function (t, b, o) { return tekAlan('input', { type: 'text', maxlength: 200 }, t, b, o); },
-        konum: function (t, b, o) { return tekAlan('input', { type: 'text', maxlength: 200, placeholder: 'Yer ya da adres' }, t, b, o); },
-        baglanti: function (t, b, o) {
-            return tekAlan('input', { type: 'url', inputmode: 'url', maxlength: 500, placeholder: 'https://', autocapitalize: 'none', spellcheck: 'false' }, t, b, o);
-        },
+        konum: function (t, b, o) { return tekAlan('input', { type: 'text', maxlength: 250, placeholder: 'Yer ya da adres' }, t, b, o); },
         uzun_metin: function (t, b, o) { return tekAlan('textarea', { rows: 3, maxlength: 5000 }, t, b, o); },
-        sayi: function (t, b, o) {
-            var g = tekAlan('input', { type: 'text', inputmode: 'decimal', placeholder: '0' }, t, b, o);
-            var yaz = g.yaz;
-            g.yaz = function (d) { yaz(typeof d === 'number' ? String(d).replace('.', ',') : d); }; // Türkçe ondalık virgülü
-            return g;
-        },
-        para: function (t, b, o) {
-            var g = YAPICILAR.sayi(t, b, o);
-            g.eleman.placeholder = '0,00';
-            var sarma = el('span', { 'class': 'para-girdi' }, el('span', { 'class': 'para-girdi__birim', 'aria-hidden': 'true' }, '₺'), g.eleman);
-            g.eleman = sarma;
-            g.odakla = function () { sarma.querySelector('input').focus(); };
-            return g;
-        },
+        sayi: function (t, b, o) { return sayisal(t, b, o, '0', null, (t.ayarlar && t.ayarlar.birim) || null); },
+        para: function (t, b, o) { return sayisal(t, b, o, '0,00', '₺', null); },
 
-        sure: function (tur, baslangic, olaylar) {
-            var sa = el('input', { type: 'number', min: 0, step: 1, inputmode: 'numeric', 'class': 'girdi girdi--dar', 'aria-label': tur.ad + ', saat' });
-            var dk = el('input', { type: 'number', min: 0, step: 1, inputmode: 'numeric', 'class': 'girdi girdi--dar', 'aria-label': tur.ad + ', dakika' });
-            sa.addEventListener('input', olaylar.degisti);
-            dk.addEventListener('input', olaylar.degisti);
-            return {
-                eleman: el('span', { 'class': 'sure-girdi' }, sa, el('span', { 'aria-hidden': 'true' }, 'sa'), dk, el('span', { 'aria-hidden': 'true' }, 'dk')),
-                oku: function () {
-                    if (sa.value === '' && dk.value === '') return null;
-                    return Number(sa.value || 0) * 60 + Number(dk.value || 0); // dakika
-                },
-                yaz: function (d) {
-                    if (d == null) { sa.value = ''; dk.value = ''; return; }
-                    sa.value = String(Math.floor(d / 60));
-                    dk.value = String(d % 60);
-                },
-                odakla: function () { sa.focus(); },
-                mesgul: function () { return false; }
-            };
-        },
-
-        secim: function (tur, baslangic, olaylar) {
-            var sec = el('select', { 'class': 'girdi', 'aria-label': tur.ad }, el('option', { value: '' }, 'Seçin…'));
-            ((tur.ayarlar && tur.ayarlar.secenekler) || []).forEach(function (s) { sec.appendChild(el('option', { value: s }, s)); });
-            sec.addEventListener('change', olaylar.degisti);
-            return {
-                eleman: sec,
-                oku: function () { return sec.value === '' ? null : sec.value; },
-                yaz: function (d) {
-                    if (d && !Array.prototype.some.call(sec.options, function (o) { return o.value === d; })) {
-                        sec.appendChild(el('option', { value: d }, d)); // türden sonradan silinmiş seçenek: değer korunur
-                    }
-                    sec.value = d == null ? '' : d;
-                },
-                odakla: function () { sec.focus(); },
-                mesgul: function () { return false; }
-            };
-        },
-
-        evet_hayir: function (tur, baslangic, olaylar) {
-            if (olaylar.ucDurumlu) return evetHayirUcDurumlu(tur, olaylar);
-            var kutu = el('input', { type: 'checkbox', 'aria-label': tur.ad });
-            var yazi = el('span', null, 'Hayır');
-            kutu.addEventListener('change', function () { yazi.textContent = kutu.checked ? 'Evet' : 'Hayır'; olaylar.degisti(); });
-            return {
-                eleman: el('label', { 'class': 'evet-hayir' }, kutu, yazi),
-                oku: function () { return kutu.checked; },
-                yaz: function (d) { kutu.checked = d === true; yazi.textContent = kutu.checked ? 'Evet' : 'Hayır'; },
-                odakla: function () { kutu.focus(); },
-                mesgul: function () { return false; }
-            };
-        },
-
+        /** Tarih: gün + isteğe bağlı saat. Zaman aralığı (ayarlar.bitis): bitiş günü zorunlu + isteğe bağlı saat + zamansal güvence. */
         tarih: function (tur, baslangic, olaylar) {
-            var ay = tur.ayarlar || {};
-            // Tür sonradan "saat girilemesin" yapılmış olsa da kayıtlı saat görünür kalır (düzenlemeyle düşmesin)
-            var saatIzinli = ay.saat !== false, bitisVar = ay.bitis !== false;
-            var saatVar = true;
-            var tarih = el('input', { type: 'date', 'class': 'girdi', 'aria-label': tur.ad + ', tarih', min: '1970-01-01', max: '2100-12-31' });
-            var saat = el('input', { type: 'time', 'class': 'girdi', 'aria-label': tur.ad + ', saat (isteğe bağlı)' });
-            var bitisTarih = el('input', { type: 'date', 'class': 'girdi', 'aria-label': tur.ad + ', bitiş tarihi', min: '1970-01-01', max: '2100-12-31' });
+            var aralik = !!(tur.ayarlar && tur.ayarlar.bitis === true);
+            var n = ++sayac;
+            var tarih = el('input', { type: 'date', 'class': 'girdi', 'aria-label': tur.ad + (aralik ? ', başlangıç günü' : ', gün'), min: '1970-01-01', max: '2100-12-31' });
+            var saat = el('input', { type: 'time', 'class': 'girdi', 'aria-label': tur.ad + (aralik ? ', başlangıç saati (isteğe bağlı)' : ', saat (isteğe bağlı)') });
+            var bitisTarih = el('input', { type: 'date', 'class': 'girdi', 'aria-label': tur.ad + ', bitiş günü', min: '1970-01-01', max: '2100-12-31' });
             var bitisSaat = el('input', { type: 'time', 'class': 'girdi', 'aria-label': tur.ad + ', bitiş saati (isteğe bağlı)' });
-            function saatleriGoster(goster) {
-                saat.hidden = !goster;
-                bitisSaat.hidden = !goster;
+            var guvence = el('input', { type: 'checkbox', 'aria-describedby': 'tg-yardim-' + n });
+            var satirlar = [el('div', { 'class': 'tarih-girdi__satir' }, aralik ? el('span', { 'class': 'tarih-girdi__etiket soluk', 'aria-hidden': 'true' }, 'Başlangıç') : null, tarih, saat)];
+            if (aralik) {
+                satirlar.push(el('div', { 'class': 'tarih-girdi__satir' }, el('span', { 'class': 'tarih-girdi__etiket soluk', 'aria-hidden': 'true' }, 'Bitiş'), bitisTarih, bitisSaat));
+                satirlar.push(el('label', { 'class': 'onay-satir' }, guvence, el('span', null, 'Zamansal güvence')));
+                satirlar.push(el('p', { 'class': 'tarih-girdi__yardim soluk', id: 'tg-yardim-' + n }, 'Başka güvenceli görevlerle çakışırsa uyarılırsın.'));
             }
-            saatleriGoster(saatIzinli || !!(baslangic && (baslangic.saat || baslangic.bitis_saat)));
-            var bitisEkle = bitisVar ? el('button', { type: 'button', 'class': 'dugme dugme--ikincil', 'aria-expanded': 'false' }, 'Bitiş ekle') : null;
-            var bitisKaldir = el('button', { type: 'button', 'class': 'dugme dugme--ikincil' }, 'Bitişi kaldır');
-            var bitisSatiri = el('div', { 'class': 'tarih-girdi__satir', hidden: '' }, el('span', { 'class': 'soluk' }, 'Bitiş'), bitisTarih, bitisSaat, bitisKaldir);
+            satirlar.push(el('p', { 'class': 'tarih-girdi__yardim soluk' }, 'Saat boş kalırsa tüm gün olur.'));
 
-            function bitisGoster(goster) {
-                bitisSatiri.hidden = !goster;
-                if (bitisEkle) { bitisEkle.hidden = goster; bitisEkle.setAttribute('aria-expanded', goster ? 'true' : 'false'); }
-            }
-            [tarih, saat, bitisTarih, bitisSaat].forEach(function (g) {
-                if (!g) return;
+            // Bitiş boşsa ya da başlangıçtan öndeyse başlangıç gününe çekilir (kullanıcı hemen geçerli bir aralıkla başlar)
+            tarih.addEventListener('input', function () {
+                if (aralik && tarih.value && (!bitisTarih.value || bitisTarih.value < tarih.value)) bitisTarih.value = tarih.value;
+            });
+            [tarih, saat, bitisTarih, bitisSaat, guvence].forEach(function (g) {
                 g.addEventListener('input', olaylar.degisti);
                 g.addEventListener('change', olaylar.degisti);
             });
-            if (bitisEkle) {
-                bitisEkle.addEventListener('click', function () {
-                    bitisGoster(true);
-                    if (!bitisTarih.value) bitisTarih.value = tarih.value;
-                    bitisTarih.focus();
-                    olaylar.degisti();
-                });
-            }
-            bitisKaldir.addEventListener('click', function () {
-                bitisTarih.value = ''; if (bitisSaat) bitisSaat.value = '';
-                bitisGoster(false);
-                if (bitisEkle) bitisEkle.focus();
-                olaylar.degisti();
-            });
 
             return {
-                eleman: el('div', { 'class': 'tarih-girdi' },
-                    el('div', { 'class': 'tarih-girdi__satir' }, tarih, saat, bitisEkle), bitisSatiri),
+                eleman: el.apply(null, ['div', { 'class': 'tarih-girdi' }].concat(satirlar)),
                 oku: function () {
                     if (!tarih.value) return null;
-                    var d = { tarih: tarih.value, saat: (saat && saat.value) || null, bitis_tarih: null, bitis_saat: null };
-                    if (!bitisSatiri.hidden) {
-                        d.bitis_tarih = bitisTarih.value || null;
-                        d.bitis_saat = (bitisSaat && bitisSaat.value) || null;
-                    }
-                    return d;
+                    return {
+                        tarih: tarih.value, saat: saat.value || null,
+                        bitis_tarih: aralik ? (bitisTarih.value || null) : null,
+                        bitis_saat: aralik ? (bitisSaat.value || null) : null,
+                        guvence: aralik && guvence.checked
+                    };
                 },
                 yaz: function (d) {
                     tarih.value = (d && d.tarih) || '';
                     saat.value = (d && d.saat) || '';
                     bitisTarih.value = (d && d.bitis_tarih) || '';
                     bitisSaat.value = (d && d.bitis_saat) || '';
-                    saatleriGoster(saatIzinli || !!(d && (d.saat || d.bitis_saat)));
-                    bitisGoster(!!(d && d.bitis_tarih));
+                    guvence.checked = !!(d && d.guvence);
+                },
+                /** Sunucudaki kurallarla aynı: bitiş günü zorunlu, bitiş başlangıçtan önce olamaz. */
+                hata: function () {
+                    if (!aralik || !tarih.value) return null;
+                    if (!bitisTarih.value) return 'Bitiş gününü girin.';
+                    if (bitisSaat.value && !saat.value) return 'Bitiş saati için başlangıç saatini de girin.';
+                    var bas = tarih.value + ' ' + (saat.value || '00:00');
+                    var bit = bitisTarih.value + ' ' + (bitisSaat.value || saat.value || '00:00');
+                    return bit < bas ? 'Bitiş, başlangıçtan önce olamaz.' : null;
                 },
                 odakla: function () { tarih.focus(); },
                 mesgul: function () { return false; }
@@ -234,6 +160,7 @@
             var dugme = el('label', { 'class': 'dugme dugme--ikincil dosya-girdi__dugme' }, dugmeYazi, secici);
             var durum = el('span', { 'class': 'dosya-girdi__durum', role: 'status' });
             var baglanti = el('a', { 'class': 'dosya-girdi__baglanti', hidden: '', rel: 'noopener' }, 'İndir');
+            var yardim = el('span', { 'class': 'dosya-girdi__yardim soluk' }, DOSYA_YARDIM);
 
             function goster() {
                 dugmeYazi.textContent = yuk ? 'Dosyayı değiştir' : 'Dosya seç';
@@ -265,7 +192,7 @@
             });
             goster();
             return {
-                eleman: el('div', { 'class': 'dosya-girdi' }, dugme, durum, baglanti),
+                eleman: el('div', { 'class': 'dosya-girdi' }, dugme, durum, baglanti, yardim),
                 oku: function () { return yuk ? yuk.id : null; },
                 yaz: function (d) { yuk = d || null; goster(); },
                 odakla: function () { secici.focus(); },
@@ -285,56 +212,42 @@
      */
     E.girdi = function (tur, deger, olaylar) {
         olaylar = olaylar || {};
-        var kendi = { degisti: olaylar.degisti || bos(), hata: olaylar.hata, ucDurumlu: !!olaylar.ucDurumlu };
+        var kendi = { degisti: olaylar.degisti || bos(), hata: olaylar.hata };
         var g = YAPICILAR[tur.tip](tur, deger, kendi);
+        if (!g.hata) g.hata = function () { return null; };
         if (deger != null) g.yaz(deger);
         return g;
     };
 
     // ------------------------------------------------------------------
-    // Eklenti satırları ve ana tarih
+    // Eklenti satırları
     // ------------------------------------------------------------------
+
+    var ZAMAN_ENGELI = 'Görevde zaten bir tarih ya da zaman aralığı var';
 
     /**
      * ul içindeki eklenti satırlarını yönetir.
-     * secenekler: { grup, degisti(satir), kaldirIstegi(satir), anaSecildi(satir, onceki) }
-     * Kural (sunucudakiyle aynı): tarih satırı varsa tam biri ana tarihtir; ilk tarih satırı kendiliğinden ana olur.
+     * secenekler: { grup, degisti(satir), kaldirIstegi(satir) }
+     * Görevde en çok bir tarih-tipli eklenti olur (Tarih ya da Zaman aralığı): engel(tur) menüde devre dışı nedenini verir.
      */
     E.liste = function (ul, secenekler) {
         var satirlar = [];
-        var grup = secenekler.grup || 'e' + (++sayac);
-
-        function tarihler() { return satirlar.filter(function (s) { return s.tur.tip === 'tarih'; }); }
-
-        /** Ana tarih işaretlerini ve radyo/rozet görünümünü yeniler. */
-        function anaYenile() {
-            var t = tarihler();
-            if (t.length && !t.some(function (s) { return s.ana; })) t[0].ana = true;
-            t.forEach(function (s) {
-                s.anaRadyo.checked = s.ana;
-                s.anaRadyo.hidden = true;             // ana tarih seçimi kalktı (Aşama 15); ölü kod Faz 2'de temizlenir
-                s.anaEtiket.hidden = false;
-            });
-            satirlar.forEach(function (s) { if (s.tur.tip !== 'tarih') s.anaEtiket.hidden = true; });
-        }
 
         var yonetici = {
             satirlar: function () { return satirlar.slice(); },
 
+            /** Türün eklenemeyeceği neden metni; eklenebiliyorsa null. */
+            engel: function (tur) {
+                return tur.tip === 'tarih' && satirlar.some(function (s) { return s.tur.tip === 'tarih'; }) ? ZAMAN_ENGELI : null;
+            },
+
             /** Yeni satır ekler. kimlik: sunucudaki eklenti id'si (kaydedilmişse). */
-            ekle: function (tur, deger, kimlik, ana) {
+            ekle: function (tur, deger, kimlik) {
                 var hataP = el('p', { 'class': 'eklenti-satir__hata', role: 'alert', hidden: '' });
-                var satir = { tur: tur, id: kimlik || null, ana: !!ana, sonDeger: deger == null ? null : deger };
+                var satir = { tur: tur, id: kimlik || null, sonDeger: deger == null ? null : deger };
                 satir.girdi = E.girdi(tur, deger, {
                     degisti: function () { satir.hataTemizle(); if (secenekler.degisti) secenekler.degisti(satir); },
                     hata: function (m) { satir.hataGoster(m); }
-                });
-                satir.anaRadyo = el('input', { type: 'radio', name: grup + '-ana', 'aria-label': tur.ad + ' ana tarih olsun' });
-                satir.anaEtiket = el('label', { 'class': 'eklenti-satir__ana', hidden: '' }, satir.anaRadyo, el('span', null, 'Ana tarih'));
-                satir.anaRadyo.addEventListener('change', function () {
-                    var onceki = satirlar.filter(function (s) { return s.ana; })[0] || null;
-                    yonetici.anaAyarla(satir);
-                    if (secenekler.anaSecildi) secenekler.anaSecildi(satir, onceki);
                 });
                 var kaldir = el('button', { type: 'button', 'class': 'ikon-dugme eklenti-satir__kaldir', 'aria-label': tur.ad + ' eklentisini kaldır' }, E.ikon('kapat', 18));
                 kaldir.addEventListener('click', function () { secenekler.kaldirIstegi(satir); });
@@ -343,16 +256,16 @@
                         el('span', { 'class': 'eklenti-satir__ad' }, tur.ad),
                         el('div', { 'class': 'eklenti-satir__girdi' }, satir.girdi.eleman),
                         kaldir),
-                    satir.anaEtiket, hataP);
+                    hataP);
                 satir.oku = function () { return satir.girdi.oku(); };
                 satir.mesgul = function () { return satir.girdi.mesgul(); };
+                satir.istemciHatasi = function () { return satir.girdi.hata(); };
                 satir.hataGoster = function (m) { hataP.textContent = m; hataP.hidden = false; };
                 satir.hataTemizle = function () { hataP.hidden = true; hataP.textContent = ''; };
                 satir.odakla = function () { satir.girdi.odakla(); };
                 satir.kaldirDugmesi = kaldir;
                 ul.appendChild(satir.eleman);
                 satirlar.push(satir);
-                anaYenile();
                 return satir;
             },
 
@@ -361,25 +274,13 @@
                 if (i < 0) return;
                 satirlar.splice(i, 1);
                 satir.eleman.remove();
-                if (satir.ana) satir.ana = false; // ana silindi: kalan ilk tarih ana olur (anaYenile)
-                anaYenile();
             },
 
-            /** Verilen satırı ana yapar (diğerlerinin işareti kalkar); null verilirse ilk tarih satırı ana olur. */
-            anaAyarla: function (satir) {
-                satirlar.forEach(function (s) { s.ana = (s === satir); });
-                anaYenile();
-            },
-
-            /** Sunucu yanıtındaki not nesnesine göre ana işaretlerini ve kayıtlı değerleri eşler. */
+            /** Sunucu yanıtındaki görev nesnesine göre kayıtlı değerleri eşler. */
             sunucuyaEsle: function (not) {
-                var anaId = null;
                 not.eklentiler.forEach(function (e) {
-                    if (e.ana_tarih) anaId = e.id;
                     satirlar.forEach(function (s) { if (s.id === e.id) s.sonDeger = e.deger; });
                 });
-                satirlar.forEach(function (s) { s.ana = anaId !== null && s.id === anaId; });
-                anaYenile();
             },
 
             temizle: function () { satirlar = []; ul.replaceChildren(); }
@@ -394,7 +295,7 @@
     var acikMenu = null;
 
     /**
-     * secenekler: { turler, ankraj (konum için eleman), odakDon (kapanınca odak), secildi(tur), yeniTur() }
+     * secenekler: { turler, ankraj (konum için eleman), odakDon (kapanınca odak), secildi(tur), yeniTur(), engel(tur) → neden metni ya da null }
      * Klavye: yukarı/aşağı gezer, Enter seçer, Esc kapatır; yazınca süzülür.
      */
     E.turMenusu = function (secenekler) {
@@ -412,10 +313,17 @@
             liste.replaceChildren();
             secenekler_ = [];
             secenekler.turler.forEach(function (tur) {
-                var tipAdi = E.TIP_ADLARI[tur.tip] || '';
+                var tipAdi = E.turAciklamasi(tur);
                 if (q && E.sadelestir(tur.ad).indexOf(q) < 0 && E.sadelestir(tipAdi).indexOf(q) < 0) return;
-                secenekler_.push({ tur: tur, eleman: el('li', { role: 'option', id: kimlik + '-' + secenekler_.length, 'class': 'tur-menusu__oge' },
-                    el('span', null, tur.ad), el('span', { 'class': 'soluk tur-menusu__tip' }, tipAdi)) });
+                var neden = secenekler.engel ? secenekler.engel(tur) : null;
+                var kimlikOge = kimlik + '-' + secenekler_.length;
+                var oge = el('li', { role: 'option', id: kimlikOge, 'class': 'tur-menusu__oge' + (neden ? ' tur-menusu__oge--devre' : '') },
+                    el('span', null, tur.ad), el('span', { 'class': 'soluk tur-menusu__tip' }, tipAdi));
+                if (neden) {
+                    oge.setAttribute('aria-disabled', 'true');
+                    oge.appendChild(el('span', { 'class': 'tur-menusu__neden soluk' }, neden));
+                }
+                secenekler_.push({ tur: tur, eleman: oge, devre: !!neden });
             });
             if (!secenekler_.length) liste.appendChild(el('li', { 'class': 'tur-menusu__bos soluk', role: 'presentation' }, 'Eşleşen tür yok.'));
             secenekler_.push({ tur: null, eleman: el('li', { role: 'option', id: kimlik + '-' + secenekler_.length, 'class': 'tur-menusu__oge tur-menusu__oge--yeni' },
@@ -426,6 +334,7 @@
                 liste.appendChild(s.eleman);
             });
             aktif = Math.min(aktif, secenekler_.length - 1);
+            while (aktif < secenekler_.length - 1 && secenekler_[aktif].devre) aktif++;   // açılışta devre dışı seçenekte durma
             vurgula();
         }
         function vurgula() {
@@ -450,7 +359,7 @@
         function disTikla(o) { if (!kutu.contains(o.target)) kapat(false); }
         function sec(i) {
             var s = secenekler_[i];
-            if (!s) return;
+            if (!s || s.devre) return;   // devre dışı seçenek menüyü kapatmaz
             kapat(false);
             if (s.tur) secenekler.secildi(s.tur); else secenekler.yeniTur();
         }
@@ -483,77 +392,49 @@
     };
 
     // ------------------------------------------------------------------
-    // Eklenti türü oluştur / düzenle penceresi
+    // Sayı türü oluştur / düzenle penceresi
     // ------------------------------------------------------------------
 
     /**
      * secenekler: { tur (düzenleme için; yoksa yeni), onKaydet(tur) }
-     * Pencere kapandıktan SONRA onKaydet çağrılır. Tür düzenlenirken tip değişmez.
+     * Kullanıcı yalnızca sayı türü oluşturur: Ad + isteğe bağlı Birim. Pencere kapandıktan SONRA onKaydet çağrılır.
      */
     E.turDialogu = function (secenekler) {
         var tur = secenekler.tur || null;
         var n = ++sayac;
         var ad = el('input', { type: 'text', id: 'tf-ad-' + n, 'class': 'girdi', maxlength: 40, autocomplete: 'off', 'aria-describedby': 'tf-ad-hata-' + n });
         var adHata = el('p', { 'class': 'alan__hata', id: 'tf-ad-hata-' + n, role: 'alert', hidden: '' });
-        var tip = el('select', { id: 'tf-tip-' + n, 'class': 'girdi' });
-        Object.keys(E.TIP_ADLARI).forEach(function (k) { tip.appendChild(el('option', { value: k }, E.TIP_ADLARI[k])); });
-        var tipYardim = el('p', { 'class': 'alan__yardim' }, 'Tür, tür oluşturulduktan sonra değiştirilemez.');
-
-        var saatKutu = el('input', { type: 'checkbox', id: 'tf-saat-' + n });
-        var bitisKutu = el('input', { type: 'checkbox', id: 'tf-bitis-' + n });
-        var tarihAyar = el('div', { 'class': 'tur-form__ayar' },
-            el('label', { 'class': 'onay-satir', 'for': 'tf-saat-' + n }, saatKutu, el('span', null, 'Saat girilebilsin')),
-            el('label', { 'class': 'onay-satir', 'for': 'tf-bitis-' + n }, bitisKutu, el('span', null, 'Bitiş girilebilsin')));
-        var secenekAlani = el('textarea', { id: 'tf-sec-' + n, 'class': 'girdi', rows: 5, 'aria-describedby': 'tf-sec-hata-' + n });
-        var secenekHata = el('p', { 'class': 'alan__hata', id: 'tf-sec-hata-' + n, role: 'alert', hidden: '' });
-        var secimAyar = el('div', { 'class': 'alan' },
-            el('label', { 'for': 'tf-sec-' + n }, 'Seçenekler (her satıra bir tane)'), secenekAlani, secenekHata);
+        var birim = el('input', { type: 'text', id: 'tf-birim-' + n, 'class': 'girdi', maxlength: 12, autocomplete: 'off', 'aria-describedby': 'tf-birim-yardim-' + n + ' tf-birim-hata-' + n });
+        var birimYardim = el('p', { 'class': 'alan__yardim', id: 'tf-birim-yardim-' + n }, 'Örn. km, kg, sayfa. Değerin yanında gösterilir.');
+        var birimHata = el('p', { 'class': 'alan__hata', id: 'tf-birim-hata-' + n, role: 'alert', hidden: '' });
         var genelHata = el('p', { 'class': 'bildirim bildirim--hata', role: 'alert', hidden: '' });
         var kaydet = el('button', { type: 'submit', 'class': 'dugme dugme--birincil' }, tur ? 'Kaydet' : 'Oluştur');
         var iptal = el('button', { type: 'button', 'class': 'dugme dugme--ikincil' }, 'Vazgeç');
         var form = el('form', { 'class': 'tur-form', novalidate: '' },
             genelHata,
             el('div', { 'class': 'alan' }, el('label', { 'for': 'tf-ad-' + n }, 'Ad'), ad, adHata),
-            el('div', { 'class': 'alan' }, el('label', { 'for': 'tf-tip-' + n }, 'Tür'), tip, tur ? tipYardim : null),
-            tarihAyar, secimAyar,
+            el('div', { 'class': 'alan' }, el('label', { 'for': 'tf-birim-' + n }, 'Birim (isteğe bağlı)'), birim, birimYardim, birimHata),
             el('div', { 'class': 'tur-form__eylemler' }, iptal, kaydet));
-        var baslik = el('h2', { id: 'tf-baslik-' + n }, tur ? 'Eklenti türünü düzenle' : 'Yeni eklenti türü');
+        var baslik = el('h2', { id: 'tf-baslik-' + n }, tur ? 'Sayı türünü düzenle' : 'Yeni sayı türü');
         var pencere = el('dialog', { 'class': 'tur-dialog', 'aria-labelledby': 'tf-baslik-' + n }, baslik, form);
 
-        function tipAyarlariniGoster() {
-            tarihAyar.hidden = tip.value !== 'tarih';
-            secimAyar.hidden = tip.value !== 'secim';
-        }
-        tip.addEventListener('change', tipAyarlariniGoster);
         if (tur) {
             ad.value = tur.ad;
-            tip.value = tur.tip;
-            tip.disabled = true;
-            saatKutu.checked = !(tur.ayarlar && tur.ayarlar.saat === false);
-            bitisKutu.checked = !(tur.ayarlar && tur.ayarlar.bitis === false);
-            secenekAlani.value = ((tur.ayarlar && tur.ayarlar.secenekler) || []).join('\n');
-        } else {
-            saatKutu.checked = true;
-            bitisKutu.checked = true;
+            birim.value = (tur.ayarlar && tur.ayarlar.birim) || '';
         }
-        tipAyarlariniGoster();
 
-        function ayarlar() {
-            if (tip.value === 'tarih') return { saat: saatKutu.checked, bitis: bitisKutu.checked };
-            if (tip.value === 'secim') return { secenekler: secenekAlani.value.split('\n') };
-            return null;
-        }
         function hatalariTemizle() {
-            [adHata, secenekHata, genelHata].forEach(function (p) { p.hidden = true; p.textContent = ''; });
-            ad.removeAttribute('aria-invalid'); secenekAlani.removeAttribute('aria-invalid');
+            [adHata, birimHata, genelHata].forEach(function (p) { p.hidden = true; p.textContent = ''; });
+            ad.removeAttribute('aria-invalid'); birim.removeAttribute('aria-invalid');
         }
         form.addEventListener('submit', function (o) {
             o.preventDefault();
             hatalariTemizle();
             kaydet.disabled = true;
+            var ayarlar = { birim: birim.value };
             var istek = tur
-                ? Ajanda.api('/api/eklenti-turleri/' + tur.id, { yontem: 'POST', govde: { ad: ad.value, ayarlar: ayarlar() } })
-                : Ajanda.api('/api/eklenti-turleri', { yontem: 'POST', govde: { ad: ad.value, tip: tip.value, ayarlar: ayarlar() } });
+                ? Ajanda.api('/api/eklenti-turleri/' + tur.id, { yontem: 'POST', govde: { ad: ad.value, ayarlar: ayarlar } })
+                : Ajanda.api('/api/eklenti-turleri', { yontem: 'POST', govde: { ad: ad.value, tip: 'sayi', ayarlar: ayarlar } });
             istek.then(function (y) {
                 kaydet.disabled = false;
                 if (y.tamam) {
@@ -564,11 +445,11 @@
                 }
                 var a = y.alanlar || {};
                 if (a.ad) { adHata.textContent = a.ad; adHata.hidden = false; ad.setAttribute('aria-invalid', 'true'); ad.focus(); }
-                if (a.secenekler) {
-                    secenekHata.textContent = a.secenekler; secenekHata.hidden = false; secenekAlani.setAttribute('aria-invalid', 'true');
-                    if (!a.ad) secenekAlani.focus();
+                if (a.birim) {
+                    birimHata.textContent = a.birim; birimHata.hidden = false; birim.setAttribute('aria-invalid', 'true');
+                    if (!a.ad) birim.focus();
                 }
-                if (!a.ad && !a.secenekler) { genelHata.textContent = y.hata || 'Kaydedilemedi.'; genelHata.hidden = false; genelHata.focus(); }
+                if (!a.ad && !a.birim) { genelHata.textContent = y.hata || 'Kaydedilemedi.'; genelHata.hidden = false; genelHata.focus(); }
             });
         });
         iptal.addEventListener('click', function () { pencere.close(); });

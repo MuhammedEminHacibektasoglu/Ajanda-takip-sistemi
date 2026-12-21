@@ -2,15 +2,15 @@
 <div class="ayar-duzen">
 <?= Gorunum::parca('ayarlar-menu', ['aktif' => 'eklentiler']) ?>
 <div class="ayar-icerik">
-<h1 class="sayfa-baslik">Eklenti türleri</h1>
-<p class="soluk">Görevin başlığı dışındaki her şey bir eklentidir: tarih, açıklama, konum, harcama… Hazır türler herkese gelir; kendi türlerini burada oluşturabilirsin.</p>
+<h1 class="sayfa-baslik">Eklenti türlerim</h1>
+<p class="soluk">Görevin başlığı dışındaki her şey bir eklentidir: tarih, zaman aralığı, açıklama, para, adres, dosya. Hazır türler herkese gelir ve değişmez. Kendi türün yalnızca sayıdır: bir ad ve isteğe bağlı birim verirsin (örn. Okunan sayfa, km).</p>
 
 <div id="tur-bildirim" role="status" aria-live="polite" class="tur-bildirim"></div>
 
 <section aria-labelledby="benim-baslik" class="tur-bolum">
     <div class="tur-bolum__ust">
-        <h2 id="benim-baslik">Benim türlerim</h2>
-        <button type="button" class="dugme dugme--birincil" id="tur-yeni"><?= ikon('arti', 18) ?><span>Yeni tür</span></button>
+        <h2 id="benim-baslik">Sayı türlerim</h2>
+        <button type="button" class="dugme dugme--birincil" id="tur-yeni"><?= ikon('arti', 18) ?><span>Yeni sayı türü</span></button>
     </div>
     <ul id="benim-turler" class="tur-liste"></ul>
 </section>

@@ -15,21 +15,14 @@
 
     function bildir(mesaj) { bildirim.textContent = mesaj; }
 
-    function ozet(t) {
-        if (t.tip === 'secim') return 'Seçenekler: ' + ((t.ayarlar && t.ayarlar.secenekler) || []).join(', ');
-        if (t.tip === 'tarih') {
-            return 'Saat: ' + (t.ayarlar.saat === false ? 'yok' : 'var') + ' · Bitiş: ' + (t.ayarlar.bitis === false ? 'yok' : 'var');
-        }
-        return '';
-    }
     function kullanimMetni(t) { return t.kullanim === 0 ? 'Hiçbir görevde kullanılmıyor' : t.kullanim + ' görevde kullanılıyor'; }
 
     function satirKur(t) {
         var ust = el('div', { 'class': 'tur-satir__bilgi' },
             el('strong', null, t.ad),
-            el('span', { 'class': 'tur-satir__tip' }, E.TIP_ADLARI[t.tip]),
             t.hazir ? el('span', { 'class': 'rozet' }, 'Hazır') : null);
-        var altYazi = [ozet(t), kullanimMetni(t)].filter(Boolean).join(' · ');
+        // Hazır türler salt okunur: ad + kısa açıklama. Kendi sayı türlerinde birim ve kullanım da yazılır
+        var altYazi = (t.hazir ? [E.turAciklamasi(t)] : [E.turAciklamasi(t), kullanimMetni(t)]).filter(Boolean).join(' · ');
         var bilgi = el('div', null, ust, el('p', { 'class': 'soluk tur-satir__alt' }, altYazi));
         var satir = el('li', { 'class': 'tur-satir', 'data-tur-id': t.id }, bilgi);
         if (t.hazir) return satir;
@@ -97,7 +90,7 @@
         var benim = turler.filter(function (t) { return !t.hazir; });
         benim.forEach(function (t) { benimListe.appendChild(satirKur(t)); });
         if (!benim.length) {
-            benimListe.appendChild(el('li', { 'class': 'soluk tur-bos' }, 'Henüz kendi türün yok. "Yeni tür" ile oluşturabilirsin.'));
+            benimListe.appendChild(el('li', { 'class': 'soluk tur-bos' }, 'Henüz kendi sayı türün yok. "Yeni sayı türü" ile oluşturabilirsin (örn. Okunan sayfa, km).'));
         }
         turler.filter(function (t) { return t.hazir; }).forEach(function (t) { hazirListe.appendChild(satirKur(t)); });
     }

@@ -35,7 +35,7 @@
 .np .eklenti-liste { --eklenti-ad-genislik: 0px; }
 .np .eklenti-satir__ust { grid-template-columns: 1fr var(--dokunma); }
 .np .eklenti-satir__ad { grid-column: 1 / -1; min-height: 0; font-size: var(--boyut-sm); }
-.np .eklenti-satir__ana, .np .eklenti-satir__hata { margin-left: 0; }
+.np .eklenti-satir__hata { margin-left: 0; }
 
 @media (min-width: 1000px) {
     /* Panel açıkken içerik panelin altında kalmasın */
@@ -68,5 +68,5 @@ body.panel-sabit .icerik { padding-right: calc(var(--ayrinti-genislik-sabit) + v
 .np--sabit .eklenti-liste { --eklenti-ad-genislik: 148px; }
 .np--sabit .eklenti-satir__ust { grid-template-columns: var(--eklenti-ad-genislik) 1fr var(--dokunma); }
 .np--sabit .eklenti-satir__ad { grid-column: auto; min-height: var(--dokunma); font-size: inherit; }
-.np--sabit .eklenti-satir__ana, .np--sabit .eklenti-satir__hata { margin-left: calc(var(--eklenti-ad-genislik) + var(--b-2)); }
+.np--sabit .eklenti-satir__hata { margin-left: calc(var(--eklenti-ad-genislik) + var(--b-2)); }
 .np--sabit .np__hat-grup { grid-template-columns: 1fr 1fr 1fr; }

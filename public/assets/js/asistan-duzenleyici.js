@@ -22,6 +22,7 @@
     var turler = veri.turler;
     var listeler = veri.listeler;
     var SORU_EN_COK = 15;
+    var TARIH_ENGELI = 'şablonda zaten bir tarih ya da zaman aralığı sorusu var';
 
     function $(id) { return document.getElementById(id); }
     var adG = $('sb-ad'), kalipG = $('sb-kalip'), listeSec = $('sb-liste'), bolumSec = $('sb-bolum');
@@ -128,9 +129,9 @@
     // ---------- Soru satırları ----------
     function turSecenekleriniDoldur(sec, secili) {
         var hazir = el('optgroup', { label: 'Hazır türler' });
-        var benim = el('optgroup', { label: 'Benim türlerim' });
+        var benim = el('optgroup', { label: 'Sayı türlerim' });
         turler.forEach(function (t) {
-            (t.hazir ? hazir : benim).appendChild(el('option', { value: t.id }, t.ad + ' (' + E.TIP_ADLARI[t.tip] + ')'));
+            (t.hazir ? hazir : benim).appendChild(el('option', { value: t.id }, t.ad));
         });
         sec.replaceChildren(el('option', { value: '' }, 'Tür seçin…'), hazir);
         if (benim.children.length) sec.appendChild(benim);
@@ -146,15 +147,12 @@
         satir.metin.setAttribute('aria-describedby', 'sb-soru-metin-hata-' + n);
         satir.tur = el('select', { 'class': 'girdi', id: 'sb-soru-tur-' + n });
         satir.turHata = el('p', { 'class': 'alan__hata', id: 'sb-soru-tur-hata-' + n, hidden: '' });
-        satir.tur.setAttribute('aria-describedby', 'sb-soru-tur-hata-' + n);
         turSecenekleriniDoldur(satir.tur, q && q.eklenti_turu_id);
         satir.yeniTur = el('button', { type: 'button', 'class': 'dugme dugme--ikincil' }, '+ Yeni tür');
         satir.zorunlu = el('input', { type: 'checkbox', id: 'sb-soru-zorunlu-' + n });
         satir.zorunlu.checked = q ? q.zorunlu !== false : true;
-        satir.ana = el('input', { type: 'checkbox', id: 'sb-soru-ana-' + n });
-        satir.ana.checked = !!(q && q.ana_tarih_mi);
-        satir.anaHata = el('p', { 'class': 'alan__hata', hidden: '' });
-        satir.anaEtiket = el('label', { 'class': 'onay-satir', 'for': 'sb-soru-ana-' + n, hidden: '' }, satir.ana, el('span', null, 'Ana tarih olsun (takvimde bu tarih görünür)'));
+        satir.tarihNotu = el('p', { 'class': 'alan__yardim', id: 'sb-soru-tarih-notu-' + n, hidden: '' }, TARIH_ENGELI.charAt(0).toLocaleUpperCase('tr') + TARIH_ENGELI.slice(1) + '.');
+        satir.tur.setAttribute('aria-describedby', 'sb-soru-tur-hata-' + n + ' sb-soru-tarih-notu-' + n);
         satir.yukari = el('button', { type: 'button', 'class': 'dugme dugme--ikincil' }, 'Yukarı');
         satir.asagi = el('button', { type: 'button', 'class': 'dugme dugme--ikincil' }, 'Aşağı');
         satir.kaldir = el('button', { type: 'button', 'class': 'dugme dugme--tehlike' }, 'Soruyu kaldır');
@@ -164,23 +162,19 @@
             satir.baslik,
             el('div', { 'class': 'alan' }, el('label', { 'for': 'sb-soru-metin-' + n }, 'Soru'), satir.metin, satir.metinHata),
             el('div', { 'class': 'alan' }, el('label', { 'for': 'sb-soru-tur-' + n }, 'Cevap hangi eklenti olsun?'),
-                el('div', { 'class': 'sb-soru__tur' }, satir.tur, satir.yeniTur), satir.turHata),
+                el('div', { 'class': 'sb-soru__tur' }, satir.tur, satir.yeniTur), satir.turHata, satir.tarihNotu),
             el('label', { 'class': 'onay-satir', 'for': 'sb-soru-zorunlu-' + n }, satir.zorunlu, el('span', null, 'Zorunlu (kapalıysa atlanabilir)')),
-            satir.anaEtiket, satir.anaHata,
             el('div', { 'class': 'sb-soru__eylemler' }, satir.yukari, satir.asagi, satir.kaldir));
 
         satir.metin.addEventListener('input', function () { alanHata(satir.metin, satir.metinHata, ''); });
-        satir.tur.addEventListener('change', function () { alanHata(satir.tur, satir.turHata, ''); satirGuncelle(satir); yerTutuculariCiz(); onizlemeYenile(); });
-        satir.ana.addEventListener('change', function () {
-            if (satir.ana.checked) satirlar.forEach(function (s) { if (s !== satir) s.ana.checked = false; });   // en çok bir ana tarih
-        });
+        satir.tur.addEventListener('change', function () { alanHata(satir.tur, satir.turHata, ''); tarihKilitleriniYenile(); yerTutuculariCiz(); onizlemeYenile(); });
         satir.yeniTur.addEventListener('click', function () {
             E.turDialogu({
                 onKaydet: function (tur) {
                     turler.push(tur);
                     satirlar.forEach(function (s) { turSecenekleriniDoldur(s.tur, s.tur.value); });
                     satir.tur.value = String(tur.id);
-                    satirGuncelle(satir);
+                    tarihKilitleriniYenile();
                     yerTutuculariCiz();
                     onizlemeYenile();
                     satir.tur.focus();
@@ -193,17 +187,31 @@
 
         satirlar.push(satir);
         sorularOl.appendChild(satir.li);
-        satirGuncelle(satir);
+        tarihKilitleriniYenile();
         durumlariYenile();
         return satir;
     }
 
-    /** Ana tarih seçeneği yalnızca tarih türündeki soruda görünür. */
-    function satirGuncelle(satir) {
-        var t = turBul(satir.tur.value);
-        var tarihMi = !!t && t.tip === 'tarih';
-        satir.anaEtiket.hidden = !tarihMi;
-        if (!tarihMi) satir.ana.checked = false;
+    /**
+     * Şablonda en çok bir tarih-tipli soru (Tarih ya da Zaman aralığı) olur: başka bir soruda varsa bu sorunun seçicisinde
+     * tarih türleri devre dışıdır ve nedeni hem seçenek metninde hem satırın altında yazar.
+     */
+    function tarihKilitleriniYenile() {
+        satirlar.forEach(function (s) {
+            var baskaVar = satirlar.some(function (d) {
+                var t = d !== s && turBul(d.tur.value);
+                return !!t && t.tip === 'tarih';
+            });
+            var kilitli = false;
+            Array.prototype.forEach.call(s.tur.options, function (o) {
+                var t = turBul(o.value);
+                var kilit = baskaVar && !!t && t.tip === 'tarih';
+                o.disabled = kilit;
+                o.textContent = t ? (kilit ? t.ad + ' (' + TARIH_ENGELI + ')' : t.ad) : o.textContent;
+                kilitli = kilitli || kilit;
+            });
+            s.tarihNotu.hidden = !kilitli;
+        });
     }
 
     /** Numaralar, düğme durumları, "Soru ekle" sınırı. */
@@ -237,6 +245,7 @@
         var i = satirlar.indexOf(satir);
         satirlar.splice(i, 1);
         satir.li.remove();
+        tarihKilitleriniYenile();
         durumlariYenile();
         yerTutuculariCiz();
         onizlemeYenile();
@@ -274,7 +283,7 @@
         genelHata.hidden = true;
         [['sb-ad', 'sb-ad-hata'], ['sb-siklik', 'sb-siklik-hata'], ['sb-gun', 'sb-gun-hata'], ['sb-saat', 'sb-saat-hata']].forEach(function (c) { alanHata($(c[0]), $(c[1]), ''); });
         alanHata(null, sorularHata, '');
-        satirlar.forEach(function (s) { alanHata(s.metin, s.metinHata, ''); alanHata(s.tur, s.turHata, ''); alanHata(null, s.anaHata, ''); });
+        satirlar.forEach(function (s) { alanHata(s.metin, s.metinHata, ''); alanHata(s.tur, s.turHata, ''); });
         onizlemeYenile();
     }
 
@@ -284,7 +293,7 @@
             ad: adG.value.trim(), tur: seciliTur(), baslik_kalibi: kalipG.value.trim() === '' ? null : kalipG.value.trim(),
             hedef_liste_id: Number(listeSec.value) || null, hedef_bolum_id: Number(bolumSec.value) || null,
             sorular: satirlar.map(function (s) {
-                return { metin: s.metin.value.trim(), eklenti_turu_id: Number(s.tur.value) || null, zorunlu: s.zorunlu.checked, ana_tarih_mi: s.ana.checked && !s.anaEtiket.hidden };
+                return { metin: s.metin.value.trim(), eklenti_turu_id: Number(s.tur.value) || null, zorunlu: s.zorunlu.checked };
             })
         };
         if (periyodik) {
@@ -328,7 +337,6 @@
         satirlar.forEach(function (s, i) {
             if (a['sorular.' + i + '.metin']) isaretle(s.metin, s.metinHata, a['sorular.' + i + '.metin']);
             if (a['sorular.' + i + '.eklenti_turu_id']) isaretle(s.tur, s.turHata, a['sorular.' + i + '.eklenti_turu_id']);
-            if (a['sorular.' + i + '.ana_tarih_mi']) isaretle(s.ana, s.anaHata, a['sorular.' + i + '.ana_tarih_mi']);
         });
         var alanVar = Object.keys(a).length > 0;
         if (a.hedef_liste_id || a.hedef_bolum_id || !alanVar) {

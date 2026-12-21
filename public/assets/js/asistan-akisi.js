@@ -30,9 +30,8 @@
     var gonderiyor = false;
     var hataP = null;           // geçerli adımdaki hata paragrafı
     var girdiler = sorular.map(function (q, i) {
-        // Girdinin erişilebilir adı sorunun metnidir; evet/hayır üç durumlu (dokunulmadan geçilirse cevap yok)
+        // Girdinin erişilebilir adı sorunun metnidir
         return E.girdi({ ad: q.metin, tip: q.tip, ayarlar: q.ayarlar }, null, {
-            ucDurumlu: true,
             degisti: function () { atlandi[i] = false; hataGoster(''); },   // atlanmış soruya dönüp yazılan değer korunur
             hata: function (m) { hataGoster(m); }
         });
@@ -56,20 +55,18 @@
         return liste;
     }
 
-    function sureMetni(dk) {
-        var sa = Math.floor(dk / 60), m = dk % 60;
-        return sa > 0 && m > 0 ? sa + ' sa ' + m + ' dk' : (sa > 0 ? sa + ' sa' : m + ' dk');
-    }
     function gunMetni(t) { var p = t.split('-'); return Number(p[2]) + ' ' + AYLAR[Number(p[1]) - 1] + ' ' + p[0]; }
 
     /** Özet düğmelerindeki kısa cevap metni (kesin biçimlendirme önizlemede sunucudandır). */
     function ozetMetni(i) {
         var d = cevap(i), q = sorular[i];
         if (d === null) return 'Atlandı';
-        if (q.tip === 'tarih') return gunMetni(d.tarih) + (d.saat ? ' ' + d.saat : '');
-        if (q.tip === 'sure') return sureMetni(d);
+        if (q.tip === 'tarih') {
+            var bas = gunMetni(d.tarih) + (d.saat ? ' ' + d.saat : '');
+            return d.bitis_tarih ? bas + ' – ' + gunMetni(d.bitis_tarih) + (d.bitis_saat ? ' ' + d.bitis_saat : '') + (d.guvence ? ' (güvenceli)' : '') : bas;
+        }
         if (q.tip === 'para') return '₺' + d;
-        if (q.tip === 'evet_hayir') return d ? 'Evet' : 'Hayır';
+        if (q.tip === 'sayi') { var br = q.ayarlar && q.ayarlar.birim; return String(d) + (br ? ' ' + br : ''); }
         if (q.tip === 'dosya') {
             var durum = girdiler[i].eleman.querySelector('.dosya-girdi__durum');
             return durum && durum.textContent ? durum.textContent : 'Dosya yüklendi';
@@ -143,6 +140,8 @@
         var q = sorular[adim], g = girdiler[adim];
         if (g.mesgul()) { hataGoster('Dosya yükleniyor, bitmesini bekleyin.'); return; }
         var d = g.oku();
+        var gh = d === null ? null : g.hata();
+        if (gh) { hataGoster(gh); g.odakla(); return; }   // örn. Zaman aralığında bitiş günü boş
         if (d === null) {
             if (q.zorunlu) { hataGoster('Bu soru zorunlu. Bir cevap gir.'); g.odakla(); return; }
             atlandi[adim] = true;
@@ -203,7 +202,7 @@
         if (o.baslik === '') hataGoster(bosMesaji);
         var liste = el('ul', { 'class': 'ak__onizleme-liste' });
         o.eklentiler.forEach(function (e) {
-            liste.appendChild(el('li', null, el('span', { 'class': 'ak__onizleme-ad' }, e.tur_ad), el('span', null, e.gosterim + (e.ana_tarih ? ' (ana tarih)' : ''))));
+            liste.appendChild(el('li', null, el('span', { 'class': 'ak__onizleme-ad' }, e.tur_ad), el('span', null, e.gosterim)));
         });
         var atlananSayisi = n - o.eklentiler.length;
         var olustur = dugme(bekleyenId ? 'Görevi oluştur ve soruyu kapat' : 'Görevi oluştur', 'dugme--birincil', function () { kaydet(baslik, olustur); });

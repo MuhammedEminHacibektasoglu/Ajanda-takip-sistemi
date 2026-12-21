@@ -103,8 +103,8 @@ INSERT INTO yeni_soru (hazir_ad, sira, metin, tur_ad, zorunlu) VALUES
     ('Ödev', 2, 'Ödevin açıklaması?', 'Açıklama', 0),
     ('Ödev', 3, 'Verilen bir döküman var mı?', 'Dosya', 0),
     ('Uyku düzeni', 1, 'Ne zaman yattın, ne zaman kalktın?', 'Zaman aralığı', 1);
-INSERT INTO asistan_sorulari (sablon_id, sira, metin, eklenti_turu_id, zorunlu, ana_tarih_mi)
-SELECT h.sablon_id, y.sira, y.metin, t.id, y.zorunlu, 0
+INSERT INTO asistan_sorulari (sablon_id, sira, metin, eklenti_turu_id, zorunlu)
+SELECT h.sablon_id, y.sira, y.metin, t.id, y.zorunlu
 FROM hedef_sablon h
 JOIN yeni_soru y ON y.hazir_ad = h.hazir_ad
 JOIN eklenti_turleri t ON t.kullanici_id IS NULL AND t.ad = y.tur_ad;
@@ -123,7 +123,6 @@ WHERE q.sira > m.ilk;
 UPDATE asistan_sorulari q
 JOIN (SELECT id, ROW_NUMBER() OVER (PARTITION BY sablon_id ORDER BY sira, id) AS yeni FROM asistan_sorulari) r ON r.id = q.id
 SET q.sira = r.yeni;
-UPDATE asistan_sorulari SET secenekler = NULL, ana_tarih_mi = 0;
 -- 6f. Sorusu kalmayan kullanıcı şablonları silinir (bekleyen kayıtları CASCADE ile gider, bildirimleri okundu olur)
 UPDATE bildirimler b JOIN asistan_sablonlari a ON a.id = b.sablon_id SET b.okundu = 1
 WHERE a.kullanici_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM asistan_sorulari q WHERE q.sablon_id = a.id);
@@ -138,5 +137,6 @@ DROP TEMPORARY TABLE yeni_soru;
 
 COMMIT;
 
--- 8. Tip listesi daraltılır
+-- 8. Tip listesi daraltılır, kullanılmayan soru sütunları (secenekler, ana_tarih_mi) düşürülür
 ALTER TABLE eklenti_turleri MODIFY tip ENUM('tarih', 'uzun_metin', 'sayi', 'para', 'konum', 'dosya') NOT NULL;
+ALTER TABLE asistan_sorulari DROP COLUMN secenekler, DROP COLUMN ana_tarih_mi;

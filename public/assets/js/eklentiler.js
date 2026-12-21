@@ -23,7 +23,7 @@
         tarih: 'Tarih', metin: 'Metin', uzun_metin: 'Uzun metin', sayi: 'Sayı', para: 'Para', sure: 'Süre',
         konum: 'Konum', baglanti: 'Bağlantı', dosya: 'Dosya', secim: 'Seçim', evet_hayir: 'Evet / Hayır'
     };
-    var DOSYA_UZANTILARI = '.pdf,.png,.jpg,.jpeg,.webp,.docx,.txt';
+    var DOSYA_UZANTILARI = '.pdf,.png,.jpg,.jpeg,.webp,.docx,.txt,.md';
     var DOSYA_EN_COK = 5 * 1024 * 1024;
 
     var IKONLAR = { kapat: 'M18 6 6 18M6 6l12 12', arti: 'M12 5v14M5 12h14' };
@@ -312,7 +312,7 @@
             if (t.length && !t.some(function (s) { return s.ana; })) t[0].ana = true;
             t.forEach(function (s) {
                 s.anaRadyo.checked = s.ana;
-                s.anaRadyo.hidden = t.length < 2;     // tek tarihte seçim yok, yalnızca "Ana tarih" rozeti
+                s.anaRadyo.hidden = true;             // ana tarih seçimi kalktı (Aşama 15); ölü kod Faz 2'de temizlenir
                 s.anaEtiket.hidden = false;
             });
             satirlar.forEach(function (s) { if (s.tur.tip !== 'tarih') s.anaEtiket.hidden = true; });

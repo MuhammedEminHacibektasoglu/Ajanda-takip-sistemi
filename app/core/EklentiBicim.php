@@ -2,31 +2,25 @@
 // Eklenti değerlerinin tek biçimlendirici/doğrulayıcısı. Aşama 4-7 de bunu kullanır.
 //
 // API'deki "deger" biçimi (tipe göre):
-//   metin, uzun_metin, konum, secim  → string
-//   baglanti                         → string (yalnızca http/https)
-//   sayi, para                       → sayı (para: TL, en çok 2 ondalık; sayi: en çok 4 ondalık)
-//   sure                             → tam sayı, DAKİKA
-//   evet_hayir                       → true/false
-//   tarih                            → {tarih:"Y-m-d", saat:"HH:MM"|null, bitis_tarih:"Y-m-d"|null, bitis_saat:"HH:MM"|null}
-//                                      (kullanıcının saat diliminde; veritabanında UTC)
+//   uzun_metin, konum                → string (açıklama en çok 5000, adres en çok 250 karakter)
+//   sayi, para                       → sayı (para: TL, en çok 2 ondalık; sayi: en çok 4 ondalık; sayı türünün birimi gösterimde arkaya eklenir)
+//   tarih                            → {tarih:"Y-m-d", saat:"HH:MM"|null, bitis_tarih:"Y-m-d"|null, bitis_saat:"HH:MM"|null, guvence:bool}
+//                                      (kullanıcının saat diliminde; veritabanında UTC). Tür ayarı bitis=false → "Tarih" (bitiş girilemez),
+//                                      bitis=true → "Zaman aralığı" (bitiş ZORUNLU; zamansal güvence yalnızca bunda true olabilir).
 //   dosya (çıktı)                    → {id, ad, boyut, mime, adres:"/dosya/{id}"} ; (girdi) yükleme id'si (tam sayı)
-// Veritabanı sütunları: metin-benzerleri deger_metin, sayısallar deger_sayi, tarih deger_tarih/deger_bitis/saat_var.
+// Veritabanı sütunları: metin-benzerleri deger_metin, sayısallar deger_sayi, tarih deger_tarih/deger_bitis/saat_var/guvence.
 // Saati olmayan tarih ("tüm gün") saat dilimi dönüşümü OLMADAN 'Y-m-d 00:00:00' olarak saklanır; yoksa
 // İstanbul'da 9 Aralık, UTC'de 8 Aralık 21:00 olurdu. Saatli tarih UTC'ye çevrilerek saklanır.
 
 class EklentiBicim
 {
     public const TIPLER = [
-        'tarih' => 'Tarih', 'metin' => 'Metin', 'uzun_metin' => 'Uzun metin', 'sayi' => 'Sayı',
-        'para' => 'Para', 'sure' => 'Süre', 'konum' => 'Konum', 'baglanti' => 'Bağlantı',
-        'dosya' => 'Dosya', 'secim' => 'Seçim', 'evet_hayir' => 'Evet / Hayır',
+        'tarih' => 'Tarih', 'uzun_metin' => 'Açıklama', 'sayi' => 'Sayı', 'para' => 'Para', 'konum' => 'Adres', 'dosya' => 'Dosya',
     ];
     private const AYLAR = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
-    private const KISA_METIN = 200;
+    private const ADRES = 250;
     private const UZUN_METIN = 5000;
-    private const BAGLANTI = 500;
-    private const SECENEK_SAYISI = 20;
-    private const SECENEK_UZUNLUK = 40;
+    public const BIRIM_EN_COK = 12;
 
     // ------------------------------------------------------------------
     // Girdi -> veritabanı sütunları
@@ -38,11 +32,7 @@ class EklentiBicim
      */
     public static function sutunlar(string $tip, array $ayarlar, mixed $girdi, string $tz): array
     {
-        $s = ['deger_metin' => null, 'deger_sayi' => null, 'deger_tarih' => null, 'deger_bitis' => null, 'saat_var' => 0];
-        if ($tip === 'evet_hayir') {
-            $s['deger_sayi'] = self::mantiksal($girdi) ? '1' : '0';
-            return $s;
-        }
+        $s = ['deger_metin' => null, 'deger_sayi' => null, 'deger_tarih' => null, 'deger_bitis' => null, 'saat_var' => 0, 'guvence' => 0];
         if ($tip === 'dosya') {
             self::yuklemeId($girdi);
             return $s;
@@ -55,31 +45,17 @@ class EklentiBicim
             throw new DogrulamaHatasi('Bir değer girin.');
         }
         switch ($tip) {
-            case 'metin':
             case 'konum':
-                $s['deger_metin'] = self::metin($girdi, self::KISA_METIN, false);
+                $s['deger_metin'] = self::metin($girdi, self::ADRES, false);
                 break;
             case 'uzun_metin':
                 $s['deger_metin'] = self::metin($girdi, self::UZUN_METIN, true);
-                break;
-            case 'baglanti':
-                $s['deger_metin'] = self::baglanti($girdi);
-                break;
-            case 'secim':
-                $secenekler = $ayarlar['secenekler'] ?? [];
-                if (!is_string($girdi) || !in_array($girdi, $secenekler, true)) {
-                    throw new DogrulamaHatasi('Listedeki seçeneklerden birini seçin.');
-                }
-                $s['deger_metin'] = $girdi;
                 break;
             case 'sayi':
                 $s['deger_sayi'] = self::ondalik($girdi, 4, true);
                 break;
             case 'para':
                 $s['deger_sayi'] = self::ondalik($girdi, 2, false);
-                break;
-            case 'sure':
-                $s['deger_sayi'] = (string) self::sure($girdi);
                 break;
             default:
                 throw new InvalidArgumentException("Bilinmeyen eklenti tipi: $tip");
@@ -123,24 +99,6 @@ class EklentiBicim
         return $girdi;
     }
 
-    private static function baglanti(mixed $girdi): string
-    {
-        $hata = 'Geçerli bir http ya da https bağlantısı girin.';
-        if (!is_string($girdi)) {
-            throw new DogrulamaHatasi($hata);
-        }
-        $girdi = trim($girdi);
-        if (mb_strlen($girdi) > self::BAGLANTI) {
-            throw new DogrulamaHatasi('En çok ' . self::BAGLANTI . ' karakter olabilir.');
-        }
-        // Boşluk ve denetim karakteri yok; şema http/https; sunucu adı dolu
-        $parca = preg_match('/[\s\x00-\x1f\x7f]/u', $girdi) ? false : parse_url($girdi);
-        if ($parca === false || !in_array(strtolower($parca['scheme'] ?? ''), ['http', 'https'], true) || empty($parca['host'])) {
-            throw new DogrulamaHatasi($hata);
-        }
-        return $girdi;
-    }
-
     /**
      * Sayıyı metin olarak (DECIMAL için) verir. Kabul: 12 · 12,5 · 12.5 (binlik ayırıcı yok).
      * JSON sayısı da gelebilir.
@@ -171,31 +129,6 @@ class EklentiBicim
         return $eksi . $tam . '.' . str_pad($kesir, 4, '0');
     }
 
-    private static function sure(mixed $girdi): int
-    {
-        if (is_string($girdi) && ctype_digit($girdi)) {
-            $girdi = (int) $girdi;
-        }
-        if (!is_int($girdi) || $girdi < 0 || $girdi > 1000000) {
-            throw new DogrulamaHatasi('Süre, dakika olarak 0 ile 1.000.000 arasında bir tam sayı olmalı.');
-        }
-        return $girdi;
-    }
-
-    private static function mantiksal(mixed $girdi): bool
-    {
-        if (is_bool($girdi)) {
-            return $girdi;
-        }
-        if (in_array($girdi, [1, '1', 'true'], true)) {
-            return true;
-        }
-        if (in_array($girdi, [0, '0', 'false'], true)) {
-            return false;
-        }
-        throw new DogrulamaHatasi('Evet ya da hayır olmalı.');
-    }
-
     private static function tarihSutunlari(array $ayarlar, mixed $girdi, string $tz): array
     {
         if (!is_array($girdi) || empty($girdi['tarih'])) {
@@ -209,8 +142,19 @@ class EklentiBicim
         if ($saat !== null && ($ayarlar['saat'] ?? true) === false) {
             throw new DogrulamaHatasi('Bu eklenti türünde saat girilemez.');
         }
-        if (($bitisTarih !== null || $bitisSaat !== null) && ($ayarlar['bitis'] ?? true) === false) {
+        $aralik = ($ayarlar['bitis'] ?? false) === true;   // Zaman aralığı: bitiş zorunlu; Tarih: bitiş yok
+        if (!$aralik && ($bitisTarih !== null || $bitisSaat !== null)) {
             throw new DogrulamaHatasi('Bu eklenti türünde bitiş girilemez.');
+        }
+        if ($aralik && $bitisTarih === null && $bitisSaat === null) {
+            throw new DogrulamaHatasi('Zaman aralığı için bitiş tarihini girin.');
+        }
+        $guvence = $girdi['guvence'] ?? false;
+        if (!is_bool($guvence)) {
+            throw new DogrulamaHatasi('Zamansal güvence evet ya da hayır olmalı.');
+        }
+        if ($guvence && !$aralik) {
+            throw new DogrulamaHatasi('Zamansal güvence yalnızca zaman aralığına eklenebilir.');
         }
         if ($bitisSaat !== null && $saat === null) {
             throw new DogrulamaHatasi('Bitiş saati için başlangıç saatini de girin.');
@@ -226,7 +170,7 @@ class EklentiBicim
             throw new DogrulamaHatasi('Bitiş, başlangıçtan önce olamaz.');
         }
 
-        $s = ['deger_metin' => null, 'deger_sayi' => null, 'deger_bitis' => null, 'saat_var' => $saat !== null ? 1 : 0];
+        $s = ['deger_metin' => null, 'deger_sayi' => null, 'deger_bitis' => null, 'saat_var' => $saat !== null ? 1 : 0, 'guvence' => $guvence ? 1 : 0];
         if ($saat === null) {
             $s['deger_tarih'] = $tarih . ' 00:00:00';
             $s['deger_bitis'] = $bitisTarih !== null ? $bitisTarih . ' 00:00:00' : null;
@@ -277,19 +221,12 @@ class EklentiBicim
     public static function deger(string $tip, array $satir, string $tz): mixed
     {
         switch ($tip) {
-            case 'metin':
             case 'uzun_metin':
             case 'konum':
-            case 'baglanti':
-            case 'secim':
                 return (string) $satir['deger_metin'];
             case 'sayi':
             case 'para':
                 return (float) $satir['deger_sayi'];
-            case 'sure':
-                return (int) $satir['deger_sayi'];
-            case 'evet_hayir':
-                return (int) $satir['deger_sayi'] === 1;
             case 'dosya':
                 return empty($satir['yukleme_id']) ? null : [
                     'id' => (int) $satir['yukleme_id'], 'ad' => $satir['orijinal_ad'], 'boyut' => (int) $satir['boyut'],
@@ -303,7 +240,7 @@ class EklentiBicim
 
     private static function tarihDegeri(array $satir, string $tz): array
     {
-        $sonuc = ['tarih' => null, 'saat' => null, 'bitis_tarih' => null, 'bitis_saat' => null];
+        $sonuc = ['tarih' => null, 'saat' => null, 'bitis_tarih' => null, 'bitis_saat' => null, 'guvence' => (int) ($satir['guvence'] ?? 0) === 1];
         $cevir = function (?string $utc) use ($satir, $tz): array {
             if ($utc === null) {
                 return [null, null];
@@ -323,23 +260,18 @@ class EklentiBicim
     // Gösterim metni (kartlar, e-posta özetleri için)
     // ------------------------------------------------------------------
 
-    /** API değerinin Türkçe gösterimi: "1 sa 30 dk", "₺1.250,50", "10 Ara 2026 14:30 – 16:00". */
-    public static function gosterim(string $tip, mixed $deger): string
+    /** API değerinin Türkçe gösterimi: "₺1.250,50", "12,5 km", "10 Ara 2026 14:30 – 16:00". $ayarlar: tür ayarları (sayı türünün birimi için). */
+    public static function gosterim(string $tip, mixed $deger, array $ayarlar = []): string
     {
         if ($deger === null) {
             return '';
         }
         switch ($tip) {
             case 'sayi':
-                return rtrim(rtrim(number_format((float) $deger, 4, ',', '.'), '0'), ',');
+                $birim = trim((string) ($ayarlar['birim'] ?? ''));
+                return rtrim(rtrim(number_format((float) $deger, 4, ',', '.'), '0'), ',') . ($birim !== '' ? ' ' . $birim : '');
             case 'para':
                 return '₺' . number_format((float) $deger, 2, ',', '.');
-            case 'sure':
-                $sa = intdiv((int) $deger, 60);
-                $dk = (int) $deger % 60;
-                return $sa > 0 && $dk > 0 ? "$sa sa $dk dk" : ($sa > 0 ? "$sa sa" : "$dk dk");
-            case 'evet_hayir':
-                return $deger ? 'Evet' : 'Hayır';
             case 'dosya':
                 return $deger['ad'] . ' (' . self::boyutMetni((int) $deger['boyut']) . ')';
             case 'tarih':
@@ -393,38 +325,25 @@ class EklentiBicim
     // Eklenti türü ayarları
     // ------------------------------------------------------------------
 
-    /** Tür oluştururken/düzenlerken gelen ayarları tipe göre temizler. Ayarı olmayan tipte null döner. */
+    /**
+     * Kullanıcının oluşturduğu tür (yalnızca sayı) ayarları: {"birim": "km"} (isteğe bağlı, en çok 12 karakter).
+     * Ayarı olmayan tipte ya da birimsiz sayıda null döner.
+     */
     public static function ayarlariTemizle(string $tip, mixed $girdi): ?array
     {
         $girdi = is_array($girdi) ? $girdi : [];
-        switch ($tip) {
-            case 'tarih':
-                return ['saat' => ($girdi['saat'] ?? true) !== false, 'bitis' => ($girdi['bitis'] ?? true) !== false];
-            case 'para':
-                return ['para_birimi' => 'TRY'];
-            case 'sure':
-                return ['birim' => 'dakika'];
-            case 'secim':
-                $liste = [];
-                foreach (is_array($girdi['secenekler'] ?? null) ? $girdi['secenekler'] : [] as $secenek) {
-                    $secenek = is_string($secenek) ? trim((string) preg_replace('/[\p{Cc}\p{Cs}\p{Zl}\p{Zp}]+/u', ' ', $secenek)) : '';
-                    if ($secenek === '') {
-                        continue;
-                    }
-                    if (mb_strlen($secenek) > self::SECENEK_UZUNLUK) {
-                        throw new DogrulamaHatasi('Her seçenek en çok ' . self::SECENEK_UZUNLUK . ' karakter olabilir.', ['secenekler' => 'Her seçenek en çok ' . self::SECENEK_UZUNLUK . ' karakter olabilir.']);
-                    }
-                    if (in_array($secenek, $liste, true)) {
-                        continue; // yinelenen seçenek yok sayılır
-                    }
-                    $liste[] = $secenek;
-                }
-                if (count($liste) < 1 || count($liste) > self::SECENEK_SAYISI) {
-                    $m = 'En az 1, en çok ' . self::SECENEK_SAYISI . ' seçenek girin.';
-                    throw new DogrulamaHatasi($m, ['secenekler' => $m]);
-                }
-                return ['secenekler' => $liste];
+        if ($tip !== 'sayi') {
+            return null;
         }
-        return null;
+        $birim = $girdi['birim'] ?? '';
+        if (!is_string($birim)) {
+            throw new DogrulamaHatasi('Birim metin olmalı.', ['birim' => 'Birim metin olmalı.']);
+        }
+        $birim = trim((string) preg_replace('/[\p{Cc}\p{Cs}\p{Zl}\p{Zp}]+/u', ' ', $birim));
+        if (mb_strlen($birim) > self::BIRIM_EN_COK) {
+            $m = 'Birim en çok ' . self::BIRIM_EN_COK . ' karakter olabilir.';
+            throw new DogrulamaHatasi($m, ['birim' => $m]);
+        }
+        return $birim === '' ? null : ['birim' => $birim];
     }
 }

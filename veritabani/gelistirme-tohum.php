@@ -69,7 +69,7 @@ function notEkle(int $kid, array $liste, string $bolum, string $baslik, ?array $
     $eklentiler = [];
     if ($tarih !== null) {
         [$f, $saat, $bf, $bsaat] = array_pad($tarih, 4, null);
-        $eklentiler[] = ['tur_id' => tur('Tarih'), 'ana_tarih' => true, 'deger' => [
+        $eklentiler[] = ['tur_id' => tur($bf === null ? 'Tarih' : 'Zaman aralığı'), 'deger' => [
             'tarih' => gun($f), 'saat' => $saat, 'bitis_tarih' => $bf === null ? null : gun($bf), 'bitis_saat' => $bsaat,
         ]];
     }
@@ -126,13 +126,13 @@ notEkle($kid, $notlar, 'Genel', 'Kütüphane kitaplarını teslim et', [2, '10:0
 notEkle($kid, $notlar, 'Genel', 'Yılbaşı Discord buluşması', [20, '21:00', 20, '23:30']);
 notEkle($kid, $notlar, 'Genel', 'Diş hekimi randevusu', [-3, '14:30'], ['bitti' => true]);
 notEkle($kid, $notlar, 'Fikirler', 'Podcast için konu listesi');
-notEkle($kid, $notlar, 'Fikirler', 'Balkon bahçesi planı', null, ['eklentiler' => [['Konum', 'Balkon']]]);
+notEkle($kid, $notlar, 'Fikirler', 'Balkon bahçesi planı', null, ['eklentiler' => [['Adres', 'Balkon']]]);
 notEkle($kid, $notlar, 'Fikirler', 'Eski fotoğrafları düzenle', null, ['cop' => true]);
 notEkle($kid, $notlar, 'Fikirler', 'Okunacak kitaplar listesi', null, ['onem' => 2]);
 
 // --- Okul: Yapılacak / Sürüyor / Bitti
 $okul = listeKur($kid, 'Okul', 'mavi', 'okul', ['Yapılacak', 'Sürüyor', 'Bitti']);
-notEkle($kid, $okul, 'Genel', 'Mat101 ödev 4', [1, '23:59'], ['eklentiler' => [['Ders', 'Mat101'], ['Süre', 90]]]);
+notEkle($kid, $okul, 'Genel', 'Mat101 ödev 4', [1, '23:59'], ['eklentiler' => [['Açıklama', 'Mat101 dersi: 4. ödevin tüm sorularını çöz']]]);
 notEkle($kid, $okul, 'Genel', 'Fizik laboratuvar raporu', [4]);
 notEkle($kid, $okul, 'Yapılacak', 'Staj başvuru mektubu', [9, '17:00']);
 $kulup = notEkle($kid, $okul, 'Yapılacak', 'Kulüp toplantısı', [0, '18:30', 0, '20:00'], ['onem' => 4]);
@@ -146,9 +146,9 @@ notEkle($kid, $okul, 'Yapılacak', 'Konferans kaydı', [30, null, 32]);
 
 // --- Ev & Para
 $ev = listeKur($kid, 'Ev & Para', 'hardal', 'ev', ['Ödenecek', 'Alınacak']);
-notEkle($kid, $ev, 'Genel', 'Kira', [-1], ['eklentiler' => [['Harcama', 7500]]]);   // gecikmiş
-notEkle($kid, $ev, 'Ödenecek', 'İnternet faturası', [6], ['eklentiler' => [['Harcama', 420.5]], 'onem' => 5]);
-notEkle($kid, $ev, 'Ödenecek', 'Elektrik faturası', [12, '12:00'], ['eklentiler' => [['Harcama', 310]]]);
+notEkle($kid, $ev, 'Genel', 'Kira', [-1], ['eklentiler' => [['Para', 7500]]]);   // gecikmiş
+notEkle($kid, $ev, 'Ödenecek', 'İnternet faturası', [6], ['eklentiler' => [['Para', 420.5]], 'onem' => 5]);
+notEkle($kid, $ev, 'Ödenecek', 'Elektrik faturası', [12, '12:00'], ['eklentiler' => [['Para', 310]]]);
 notEkle($kid, $ev, 'Alınacak', 'Çamaşır deterjanı');
 notEkle($kid, $ev, 'Ödenecek', 'Spor salonu üyeliğini yenile', [5, '09:00']);
 notEkle($kid, $ev, 'Alınacak', 'Yeni ampuller', null, ['bitti' => true]);
@@ -180,16 +180,16 @@ foreach ($takvimNotlar as $n) {
 
 // --- Arama sınaması (Aşama 8): Türkçe harfler (ı/I/i/İ, ş, ö, ü, ç, ğ), joker karakterler, çok kelime, sayfalama
 notEkle($kid, $notlar, 'Genel', 'Işık faturası', [3], ['eklentiler' => [['Açıklama', 'Koridor lambası için şehir şebekesi aboneliği']]]);
-notEkle($kid, $notlar, 'Genel', 'Şube toplantısı', [4, '11:00'], ['eklentiler' => [['Konum', 'Kadıköy şubesi, 2. kat']]]);
+notEkle($kid, $notlar, 'Genel', 'Şube toplantısı', [4, '11:00'], ['eklentiler' => [['Adres', 'Kadıköy şubesi, 2. kat']]]);
 notEkle($kid, $notlar, 'Genel', 'İstanbul gezisi', [40, null, 43], ['eklentiler' => [['Açıklama', 'Çifte Havuzlar ve Büyükada']]]);
 notEkle($kid, $okul, 'Genel', 'ödev', [2, '09:00']);
-notEkle($kid, $okul, 'Genel', 'Fizik ÖDEV teslimi', null, ['eklentiler' => [['Ders', 'Fizik102'], ['Açıklama', 'Ağırlık merkezi sorularını çöz, ışık kırılması dahil']]]);
+notEkle($kid, $okul, 'Genel', 'Fizik ÖDEV teslimi', null, ['eklentiler' => [['Açıklama', 'Fizik102: ağırlık merkezi sorularını çöz, ışık kırılması dahil']]]);
 notEkle($kid, $ev, 'Genel', 'İndirim %50 kampanyası');
 notEkle($kid, $ev, 'Genel', 'dosya_adi_ornek');
 notEkle($kid, $ev, 'Genel', 'dosyaXadiYok');
 notEkle($kid, $ev, 'Genel', 'Tamamlanmış ışık ölçümü', null, ['bitti' => true]);
 notEkle($kid, $ev, 'Genel', 'Çöpteki ışık lambası', null, ['cop' => true]);
-notEkle($kid, $notlar, 'Fikirler', 'Dağ Yürüyüşü Bağlantısı', null, ['eklentiler' => [['Bağlantı', 'https://ornek.com/yuruyus']]]);
+notEkle($kid, $notlar, 'Fikirler', 'Dağ Yürüyüşü Bağlantısı', null, ['eklentiler' => [['Açıklama', 'https://ornek.com/yuruyus']]]);
 for ($i = 1; $i <= 60; $i++) {
     notEkle($kid, $notlar, 'Fikirler', sprintf('Sayfalama notu %02d', $i));
 }

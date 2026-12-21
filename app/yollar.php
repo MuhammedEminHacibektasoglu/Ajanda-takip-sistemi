@@ -97,7 +97,6 @@ return function (Router $r): void {
     $r->post('/api/notlar/{id}/cope-at', [NotApiDenetleyici::class, 'copeAt'], $giris);
     $r->post('/api/notlar/{id}/geri-al', [NotApiDenetleyici::class, 'geriAl'], $giris);
     $r->post('/api/notlar/{id}/eklentiler', [EklentiApiDenetleyici::class, 'ekle'], $giris);
-    $r->post('/api/notlar/{id}/ana-tarih', [EklentiApiDenetleyici::class, 'anaTarih'], $giris);
     $r->post('/api/notlar/{id}/ertele', [NotApiDenetleyici::class, 'ertele'], $giris);
     $r->post('/api/notlar/{id}/hatirlaticilar', [NotApiDenetleyici::class, 'hatirlaticilar'], $giris);
     $r->post('/api/eklentiler/{id}', [EklentiApiDenetleyici::class, 'guncelle'], $giris);

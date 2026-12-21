@@ -34,7 +34,7 @@ class YuklemeDenetleyici extends ApiDenetleyici
         session_write_close();
         $satirIci = str_starts_with($y['mime'], 'image/'); // resimler tarayıcıda açılır, diğerleri iner
         $ad = (string) preg_replace('/[^\x20-\x7e]|["\\\\%]/', '_', $y['orijinal_ad']); // ASCII yedek ad
-        header('Content-Type: ' . $y['mime'] . ($y['mime'] === 'text/plain' ? '; charset=utf-8' : ''));
+        header('Content-Type: ' . $y['mime'] . (str_starts_with($y['mime'], 'text/') ? '; charset=utf-8' : ''));
         header('Content-Length: ' . filesize($yol));
         header('Content-Disposition: ' . ($satirIci ? 'inline' : 'attachment') . '; filename="' . $ad . '"; filename*=UTF-8\'\'' . rawurlencode($y['orijinal_ad']));
         header('X-Content-Type-Options: nosniff');

@@ -1,5 +1,5 @@
 <?php
-// Notların eklentileri: ekle, değer güncelle, sil, ana tarih seç.
+// Notların eklentileri: ekle, değer güncelle, sil.
 // Her işlem {"eklenti": …|null, "not": <güncel not nesnesi>} döndürür; istemci ana tarih işaretlerini buradan eşler.
 
 class EklentiApiDenetleyici extends ApiDenetleyici
@@ -30,18 +30,6 @@ class EklentiApiDenetleyici extends ApiDenetleyici
         $this->yap(function () use ($p) {
             $notId = NotEklentisi::sil($this->id($p), $this->kullaniciId());
             return $this->yanit($notId, null);
-        });
-    }
-
-    public function anaTarih(array $p): void
-    {
-        $this->yap(function () use ($p) {
-            $notId = $this->id($p);
-            $eklentiId = $this->tamSayiAlani($this->govde(), 'eklenti_id');
-            if ($eklentiId === null || !NotEklentisi::anaTarihSec($notId, $this->kullaniciId(), $eklentiId)) {
-                throw new DogrulamaHatasi('Ana tarih olarak bu görevin bir tarih eklentisi seçilmeli.', [], 422);
-            }
-            return $this->yanit($notId, $eklentiId);
         });
     }
 

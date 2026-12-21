@@ -152,8 +152,8 @@ CREATE TABLE eklenti_turleri (
     id            INT UNSIGNED NOT NULL AUTO_INCREMENT,
     kullanici_id  INT UNSIGNED NULL,
     ad            VARCHAR(40)  NOT NULL,
-    tip           ENUM('tarih','metin','uzun_metin','sayi','para','sure','konum','baglanti','dosya','secim','evet_hayir') NOT NULL,
-    ayarlar       JSON         NULL,            -- ör. seçim listesi, para birimi
+    tip           ENUM('tarih','uzun_metin','sayi','para','konum','dosya') NOT NULL,
+    ayarlar       JSON         NULL,            -- tarih: {saat, bitis} (bitis=true → Zaman aralığı) | sayi: {birim}
     sira          INT          NOT NULL DEFAULT 0,
     olusturma     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
     sahip_anahtar INT UNSIGNED GENERATED ALWAYS AS (COALESCE(kullanici_id, 0)) VIRTUAL,
@@ -163,11 +163,12 @@ CREATE TABLE eklenti_turleri (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Bir notun eklentisi. Değer tipine göre ilgili deger_* sütunu dolar:
---   metin/uzun_metin/konum/baglanti/secim → deger_metin | sayi/para/sure/evet_hayir → deger_sayi
---   tarih → deger_tarih (+ isteğe bağlı deger_bitis; saat_var=0 ise saat anlamsız)
+--   uzun_metin/konum → deger_metin | sayi/para → deger_sayi
+--   tarih → deger_tarih (+ Zaman aralığında zorunlu deger_bitis; saat_var=0 ise saat anlamsız)
 -- ana_tarih: YALNIZCA 1 ya da NULL olmalı (0 yazılmaz! 0 değerleri birbirine eşit sayılır, ikinci "ana olmayan"
--- eklenti benzersizlik hatası verir). Ana tarihse 1, değilse NULL. UNIQUE(not_id, ana_tarih) sayesinde notta en çok bir ana tarih olur
--- (MySQL'de NULL'lar birbirine eşit sayılmaz).
+-- eklenti benzersizlik hatası verir). Her tarih-tipli eklenti (Tarih ya da Zaman aralığı) 1 yazılır, diğerleri NULL.
+-- UNIQUE(not_id, ana_tarih) sayesinde görevde en çok bir zaman eklentisi olur (MySQL'de NULL'lar birbirine eşit sayılmaz).
+-- guvence: zamansal güvence; yalnızca Zaman aralığı türünde 1 olabilir (uygulama zorlar).
 -- Tür silinirse eklentileri de silinir (arayüz önceden uyarır).
 CREATE TABLE not_eklentileri (
     id            INT UNSIGNED  NOT NULL AUTO_INCREMENT,
@@ -179,6 +180,7 @@ CREATE TABLE not_eklentileri (
     deger_tarih   DATETIME      NULL,
     deger_bitis   DATETIME      NULL,
     saat_var      TINYINT(1)    NOT NULL DEFAULT 0,
+    guvence       TINYINT(1)    NOT NULL DEFAULT 0,
     ana_tarih     TINYINT(1)    NULL,
     sira          INT           NOT NULL DEFAULT 0,
     PRIMARY KEY (id),

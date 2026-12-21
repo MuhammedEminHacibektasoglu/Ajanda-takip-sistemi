@@ -24,7 +24,7 @@
         <?php foreach ($sablon['sorular'] as $q): ?>
             <li>
                 <span><?= e($q['metin']) ?></span>
-                <span class="soluk"><?= e($q['tur_ad']) ?> · <?= $q['zorunlu'] ? 'zorunlu' : 'atlanabilir' ?><?= $q['ana_tarih_mi'] ? ' · ana tarih' : '' ?></span>
+                <span class="soluk"><?= e($q['tur_ad']) ?> · <?= $q['zorunlu'] ? 'zorunlu' : 'atlanabilir' ?></span>
             </li>
         <?php endforeach; ?>
     </ol>

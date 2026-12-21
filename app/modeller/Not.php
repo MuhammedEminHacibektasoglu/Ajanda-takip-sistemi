@@ -9,7 +9,7 @@ class Not
 
     /**
      * Notu ve eklentilerini tek transaction'da oluşturur.
-     * @param array $girdi baslik, liste_id?, bolum_id?, onem? (0-5), eklentiler? [{tur_id, deger, ana_tarih?}]
+     * @param array $girdi baslik, liste_id?, bolum_id?, onem? (0-5), eklentiler? [{tur_id, deger}]
      * @return array not nesnesi (nesne())
      * @throws DogrulamaHatasi alanlar: baslik, liste_id, 'eklentiler.<sıra>'
      */
@@ -21,7 +21,6 @@ class Not
         // Eklentilerin hepsi önce doğrulanır: hatalar tek yanıtta, satır satır bildirilir
         $hazirlar = [];
         $hatalar = [];
-        $anaSayisi = 0;
         $liste = $girdi['eklentiler'] ?? [];
         if (!is_array($liste)) {
             throw new DogrulamaHatasi('Geçersiz eklenti listesi.');
@@ -30,13 +29,12 @@ class Not
         foreach (array_values($liste) as $i => $e) {
             try {
                 $hazirlar[$i] = NotEklentisi::hazirla($kullaniciId, $tz, self::eklentiGirdisi($e));
-                $anaSayisi += $hazirlar[$i]['ana_istek'] ? 1 : 0;
             } catch (DogrulamaHatasi $h) {
                 $hatalar["eklentiler.$i"] = $h->getMessage();
             }
         }
-        if ($anaSayisi > 1) {
-            $hatalar['eklentiler'] = 'Yalnızca bir tarih ana tarih olabilir.';
+        if (count(array_filter($hazirlar, fn(array $h) => $h['tur']['tip'] === 'tarih')) > 1) {
+            $hatalar['eklentiler'] = NotEklentisi::IKINCI_ZAMAN;   // en çok bir tarih ya da zaman aralığı
         }
         if ($hatalar) {
             throw new DogrulamaHatasi('Bazı eklentiler geçersiz.', $hatalar);

@@ -53,8 +53,9 @@ class EklentiTuru
     public static function olustur(int $kullaniciId, string $ad, string $tip, mixed $ayarlar): array
     {
         $ad = self::adiDogrula($kullaniciId, $ad, null);
-        if (!isset(EklentiBicim::TIPLER[$tip])) {
-            throw new DogrulamaHatasi('Geçerli bir tür seçin.', ['tip' => 'Geçerli bir tür seçin.']);
+        if ($tip !== 'sayi') {   // kullanıcı yalnızca sayısal tür oluşturur; öteki türler hazırdır
+            $m = 'Yalnızca sayısal eklenti türü oluşturulabilir.';
+            throw new DogrulamaHatasi($m, ['tip' => $m], 422);
         }
         $temiz = EklentiBicim::ayarlariTemizle($tip, $ayarlar);
         $pdo = Veritabani::baglan();
@@ -74,7 +75,7 @@ class EklentiTuru
         return self::nesneBul($id, $kullaniciId);
     }
 
-    /** Yalnızca kullanıcının kendi türü; ad ve ayarlar (seçenekler) değişir, tip değişmez. Yoksa null. */
+    /** Yalnızca kullanıcının kendi türü; ad ve ayarlar (birim) değişir, tip değişmez. Yoksa null. */
     public static function guncelle(int $id, int $kullaniciId, array $girdi): ?array
     {
         $tur = self::erisilebilir($id, $kullaniciId);
@@ -83,6 +84,10 @@ class EklentiTuru
         }
         if ($tur['kullanici_id'] === null) {
             throw new DogrulamaHatasi('Hazır türler değiştirilemez.', [], 403);
+        }
+        if (array_key_exists('tip', $girdi) && $girdi['tip'] !== $tur['tip']) {
+            $m = 'Türün tipi sonradan değiştirilemez.';
+            throw new DogrulamaHatasi($m, ['tip' => $m], 422);
         }
         $ad = array_key_exists('ad', $girdi) ? self::adiDogrula($kullaniciId, (string) $girdi['ad'], $id) : $tur['ad'];
         $ayarlar = $tur['ayarlar'];
@@ -131,11 +136,6 @@ class EklentiTuru
                 $eklentiler = $e->fetchAll();
                 $dosyalar = Yukleme::eklentilerinSatirlariniSil(array_column($eklentiler, 'id'));
                 $pdo->prepare('DELETE FROM eklenti_turleri WHERE id = ? AND kullanici_id = ?')->execute([$id, $kullaniciId]);
-                // Silinen tür tarihse, ana tarihi gidenlere kalan ilk tarih eklentisi ana olur
-                foreach (array_unique(array_column($eklentiler, 'not_id')) as $notId) {
-                    NotEklentisi::anaTarihiGarantile((int) $notId);
-                    Hatirlatici::yenile((int) $notId, $kullaniciId); // ana tarih gitmiş ya da değişmiş olabilir
-                }
                 return count($eklentiler);
             });
         } catch (PDOException $h) {

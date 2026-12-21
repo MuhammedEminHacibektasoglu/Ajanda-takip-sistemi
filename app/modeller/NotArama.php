@@ -7,7 +7,7 @@ class NotArama
     public const SAYFA_BOYU = 50;
     public const ALINTI_PAYI = 40;
     // Değeri aranan (metin tabanlı) eklenti tipleri
-    private const METIN_TIPLERI = "'metin','uzun_metin','konum','baglanti','secim'";
+    private const METIN_TIPLERI = "'uzun_metin','konum'";
 
     /**
      * İstek girdisini (q, liste, tamamlanan, baslangic, bitis, sayfa) doğrular.
@@ -185,7 +185,7 @@ class NotArama
      */
     private static function alinti(array $eklentiler, array $terimler): ?array
     {
-        $metinTipleri = ['metin', 'uzun_metin', 'konum', 'baglanti', 'secim'];
+        $metinTipleri = ['uzun_metin', 'konum'];
         $adEslesen = null;
         foreach ($eklentiler as $e) {
             $metinli = in_array($e['tip'], $metinTipleri, true);

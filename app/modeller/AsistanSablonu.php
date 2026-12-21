@@ -102,7 +102,7 @@ class AsistanSablonu
         }
         $yer = implode(',', array_fill(0, count($sablonIdleri), '?'));
         $s = Veritabani::baglan()->prepare(
-            "SELECT q.id, q.sablon_id, q.sira, q.metin, q.eklenti_turu_id, q.zorunlu, q.ana_tarih_mi, t.ad AS tur_ad, t.tip, t.ayarlar
+            "SELECT q.id, q.sablon_id, q.sira, q.metin, q.eklenti_turu_id, q.zorunlu, t.ad AS tur_ad, t.tip, t.ayarlar
              FROM asistan_sorulari q JOIN eklenti_turleri t ON t.id = q.eklenti_turu_id
              WHERE q.sablon_id IN ($yer) ORDER BY q.sablon_id, q.sira, q.id"
         );
@@ -118,7 +118,7 @@ class AsistanSablonu
                 'tip' => $q['tip'],
                 'ayarlar' => $q['ayarlar'] === null ? new stdClass() : json_decode($q['ayarlar'], true),
                 'zorunlu' => (int) $q['zorunlu'] === 1,
-                'ana_tarih_mi' => (int) $q['ana_tarih_mi'] === 1,
+                'ana_tarih_mi' => $q['tip'] === 'tarih',   // türetilir: tarih-tipli soru kendiliğinden ana tarihtir (sütun yok sayılır)
             ];
         }
         return $sonuc;
@@ -185,7 +185,7 @@ class AsistanSablonu
 
     /**
      * Yeni şablon. @param array $girdi ad, tur, baslik_kalibi?, hedef_liste_id?, hedef_bolum_id?, siklik?, gun?, saat?, aktif?,
-     *                                    sorular [{metin, eklenti_turu_id, zorunlu?, ana_tarih_mi?}]
+     *                                    sorular [{metin, eklenti_turu_id, zorunlu?}]
      * @throws DogrulamaHatasi alanlar: ad, tur, baslik_kalibi, hedef_*, siklik, gun, saat, sorular, sorular.<i>.<alan>
      */
     public static function olustur(int $kullaniciId, string $tz, array $girdi): array
@@ -401,10 +401,10 @@ class AsistanSablonu
     private static function sorulariEkle(int $sablonId, array $sorular): void
     {
         $ekle = Veritabani::baglan()->prepare(
-            'INSERT INTO asistan_sorulari (sablon_id, sira, metin, eklenti_turu_id, zorunlu, ana_tarih_mi) VALUES (?, ?, ?, ?, ?, ?)'
+            'INSERT INTO asistan_sorulari (sablon_id, sira, metin, eklenti_turu_id, zorunlu) VALUES (?, ?, ?, ?, ?)'
         );
         foreach (array_values($sorular) as $i => $q) {
-            $ekle->execute([$sablonId, $i + 1, $q['metin'], $q['eklenti_turu_id'], $q['zorunlu'] ? 1 : 0, $q['ana_tarih_mi'] ? 1 : 0]);
+            $ekle->execute([$sablonId, $i + 1, $q['metin'], $q['eklenti_turu_id'], $q['zorunlu'] ? 1 : 0]);
         }
     }
 
@@ -426,7 +426,7 @@ class AsistanSablonu
             'siklik' => $n['siklik'], 'gun' => $n['gun'], 'saat' => $n['saat'] === null ? null : $n['saat'] . ':00',
             'aktif' => $n['aktif'] ? 1 : 0,
             'sorular' => array_map(fn(array $q) => [
-                'metin' => $q['metin'], 'eklenti_turu_id' => $q['eklenti_turu_id'], 'zorunlu' => $q['zorunlu'], 'ana_tarih_mi' => $q['ana_tarih_mi'],
+                'metin' => $q['metin'], 'eklenti_turu_id' => $q['eklenti_turu_id'], 'zorunlu' => $q['zorunlu'],
             ], $n['sorular']),
         ];
     }
@@ -472,7 +472,7 @@ class AsistanSablonu
             $h['sorular'] = 'En az ' . self::SORU_EN_AZ . ', en çok ' . self::SORU_EN_COK . ' soru olmalı.';
             $ham = is_array($ham) ? array_slice($ham, 0, self::SORU_EN_COK) : [];
         }
-        $anaSayisi = 0;
+        $tarihSayisi = 0;   // şablonda en çok bir tarih ya da zaman aralığı sorusu
         $turAdlari = [];   // kalıpta kullanılabilecek tür adı => tip
         foreach (array_values($ham) as $i => $q) {
             $q = is_array($q) ? $q : [];
@@ -488,20 +488,15 @@ class AsistanSablonu
                 $h["sorular.$i.eklenti_turu_id"] = 'Bir eklenti türü seçin.';
             } else {
                 $turAdlari[$t['ad']] = $t['tip'];
-            }
-            $ana = ($q['ana_tarih_mi'] ?? false) === true;
-            if ($ana && $t !== null && $t['tip'] !== 'tarih') {
-                $h["sorular.$i.ana_tarih_mi"] = 'Yalnızca tarih türündeki soru ana tarih olabilir.';
-            } elseif ($ana) {
-                $anaSayisi++;
+                $tarihSayisi += $t['tip'] === 'tarih' ? 1 : 0;
             }
             $sorular[] = [
                 'metin' => $metin, 'eklenti_turu_id' => $t === null ? 0 : (int) $t['id'],
-                'zorunlu' => ($q['zorunlu'] ?? true) !== false, 'ana_tarih_mi' => $ana,
+                'zorunlu' => ($q['zorunlu'] ?? true) !== false,
             ];
         }
-        if ($anaSayisi > 1) {
-            $h['sorular'] = 'Yalnızca bir soru ana tarih olabilir.';
+        if ($tarihSayisi > 1) {
+            $h['sorular'] = 'Bir şablonda en çok bir tarih ya da zaman aralığı sorusu olabilir.';
         }
 
         // Başlık kalıbı

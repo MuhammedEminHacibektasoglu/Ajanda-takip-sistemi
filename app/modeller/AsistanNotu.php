@@ -2,7 +2,7 @@
 // Asistan cevaplarından not üretir (önizleme + oluşturma) ve var olan bir nottan şablon taslağı çıkarır.
 // Soru → eklenti: her cevap, sorunun bağlı olduğu eklenti türünde bir eklenti olur; boş bırakılan (atlanan) sorular eklenti üretmez.
 // Not ve eklentileri tek transaction'da (Not::olustur) oluşur; ana tarih kuralı Not/NotEklentisi'nindir
-// (ana_tarih_mi işaretli sorunun tarihi ana olur, işaretli soru atlanırsa ilk tarih eklentisi kendiliğinden ana olur).
+// (tarih-tipli soru en çok bir tane olur; cevabı kendiliğinden ana tarih olur).
 // Başlık: şablonun kalıbından; boş kalan yer tutucu düzgünce kaldırılır. Kalıp yoksa (ya da sonuç boşsa) başlık kullanıcıdan gelir.
 
 class AsistanNotu
@@ -88,7 +88,7 @@ class AsistanNotu
         $adaylar = [];
         foreach ($eklentiler as $e) {
             $g = trim((string) ($e['gosterim'] ?? ''));
-            if (!in_array($e['tip'], ['tarih', 'dosya', 'uzun_metin', 'evet_hayir'], true) && mb_strlen($g) >= 2
+            if (!in_array($e['tip'], ['tarih', 'dosya', 'uzun_metin'], true) && mb_strlen($g) >= 2
                 && !preg_match('/[{}]/u', $e['tur_ad'])) {
                 $adaylar[] = [$e['tur_ad'], $g];
             }
@@ -133,7 +133,6 @@ class AsistanNotu
                 'metin' => mb_substr($e['tur_ad'] . ($e['tip'] === 'dosya' ? ' var mı?' : ' ne?'), 0, AsistanSablonu::SORU_METIN_EN_COK),
                 'eklenti_turu_id' => $e['tur_id'],
                 'zorunlu' => isset($kullanilan[$e['tur_ad']]),
-                'ana_tarih_mi' => $e['tip'] === 'tarih' && $e['ana_tarih'],
             ];
         }
         return [
@@ -189,10 +188,10 @@ class AsistanNotu
                 $hatalar['cevaplar.' . $q['id']] = $e->getMessage();
                 continue;
             }
-            $kalemler[] = ['tur_id' => $q['eklenti_turu_id'], 'deger' => $deger, 'ana_tarih' => $q['ana_tarih_mi'] && $q['tip'] === 'tarih'];
+            $kalemler[] = ['tur_id' => $q['eklenti_turu_id'], 'deger' => $deger];
             $kalemSoru[] = $q['id'];
-            $yazi = self::gosterim($q['tip'], $hazir, $kullaniciId, $tz);
-            $gosterimler[] = ['soru_id' => $q['id'], 'tur_ad' => $q['tur_ad'], 'tip' => $q['tip'], 'gosterim' => $yazi, 'ana_tarih' => end($kalemler)['ana_tarih']];
+            $yazi = self::gosterim($q['tip'], (array) $q['ayarlar'], $hazir, $kullaniciId, $tz);
+            $gosterimler[] = ['soru_id' => $q['id'], 'tur_ad' => $q['tur_ad'], 'tip' => $q['tip'], 'gosterim' => $yazi, 'ana_tarih' => $q['tip'] === 'tarih'];
             if (!isset($turDegerleri[$q['tur_ad']]) && $q['tip'] !== 'dosya') {
                 $turDegerleri[$q['tur_ad']] = $yazi;
             }
@@ -210,14 +209,14 @@ class AsistanNotu
         return ['sablon' => $sablon, 'kalemler' => $kalemler, 'soru_idleri' => $kalemSoru, 'gosterimler' => $gosterimler, 'baslik' => $baslik];
     }
 
-    /** Doğrulanmış eklentinin Türkçe gösterimi ("1 sa 30 dk", "₺250,00"). */
-    private static function gosterim(string $tip, array $hazir, int $kullaniciId, string $tz): string
+    /** Doğrulanmış eklentinin Türkçe gösterimi ("₺250,00", "12 km"). */
+    private static function gosterim(string $tip, array $ayarlar, array $hazir, int $kullaniciId, string $tz): string
     {
         if ($tip === 'dosya') {
             $y = Yukleme::bul((int) $hazir['yukleme_id'], $kullaniciId);
             return $y === null ? '' : $y['orijinal_ad'] . ' (' . EklentiBicim::boyutMetni((int) $y['boyut']) . ')';
         }
-        return EklentiBicim::gosterim($tip, EklentiBicim::deger($tip, $hazir['sutunlar'], $tz));
+        return EklentiBicim::gosterim($tip, EklentiBicim::deger($tip, $hazir['sutunlar'], $tz), $ayarlar);
     }
 
     /**

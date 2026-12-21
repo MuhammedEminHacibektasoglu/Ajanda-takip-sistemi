@@ -15,6 +15,8 @@ class Yukleme
         'docx' => ['application/vnd.openxmlformats-officedocument.wordprocessingml.document',
                    ['application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/zip']],
         'txt'  => ['text/plain', ['text/plain']],
+        // finfo çoğunlukla text/plain der; indirmede her zaman attachment + CSP sandbox ile sunulur (YuklemeDenetleyici)
+        'md'   => ['text/markdown', ['text/plain', 'text/markdown', 'text/x-markdown']],
     ];
 
     /** Depo dizini (yoksa açılır). */
@@ -51,7 +53,7 @@ class Yukleme
         $ad = trim((string) preg_replace('/[\p{Cc}\p{Cs}\p{Zl}\p{Zp}]+/u', '', $ad));
         $uzanti = strtolower(pathinfo($ad, PATHINFO_EXTENSION));
         if ($ad === '' || !isset(self::IZINLI[$uzanti])) {
-            throw new DogrulamaHatasi('Bu dosya türü kabul edilmiyor. İzin verilenler: pdf, png, jpg, webp, docx, txt.');
+            throw new DogrulamaHatasi('Bu dosya türü kabul edilmiyor. İzin verilenler: pdf, png, jpg, webp, docx, txt, md.');
         }
         if (mb_strlen($ad) > 200) {
             $ad = mb_substr(pathinfo($ad, PATHINFO_FILENAME), 0, 190) . '.' . $uzanti;

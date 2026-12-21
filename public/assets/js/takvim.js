@@ -426,17 +426,12 @@
         });
     }
 
-    function saatDk(saat) { var p = saat.split(':'); return Number(p[0]) * 60 + Number(p[1]); }
-
-    /** "Tarih" hazır türünden ana tarih eklentisiyle not ekler: saatsiz ya da saatli (bitiş +1 saat). */
+    /** "Tarih" hazır türünden ana tarih eklentisiyle not ekler: saatsiz ya da saatli (bir an). */
     function notEkle(gun, baslik, listeId, saat) {
         var tur = veri.turler.filter(function (t) { return t.hazir && t.tip === 'tarih' && t.ad === 'Tarih'; })[0];
         if (!tur) return Promise.resolve({ tamam: false, hata: 'Tarih türü bulunamadı.' });
         var deger = { tarih: O.gunMetni(gun) };
-        if (saat) {
-            var bit = T.ayir(gun * 1440 + saatDk(saat) + 60);
-            deger.saat = saat; deger.bitis_tarih = O.gunMetni(bit.gun); deger.bitis_saat = T.saatMetni(bit.dk);
-        }
+        if (saat) deger.saat = saat;   // Tarih türünde bitiş yok (saatli görev bir andır); aralık Faz 3'te
         return Ajanda.api('/api/notlar', { yontem: 'POST', govde: { baslik: baslik, liste_id: listeId, eklentiler: [{ tur_id: tur.id, ana_tarih: true, deger: deger }] } })
             .then(function (y) {
                 if (y.tamam) eklendi(y.veri);

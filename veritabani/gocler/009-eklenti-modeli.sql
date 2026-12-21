@@ -1,4 +1,6 @@
--- Aşama 15 Faz 1: eklenti modeli yeniden tanımı. BİR KEZ çalıştırılır (tekrarı ilk adımda hata verir: guvence sütunu var).
+-- Aşama 15 Faz 1: eklenti modeli yeniden tanımı. BİR KEZ çalıştırılır (tekrarı zararsız görünse de desteklenmez: yedekten dönüp baştan çalıştırın).
+-- Adım 2-7 (veri dönüşümü) tek işlemdedir: hata olursa veri yarım kalmaz. DDL adımları (1 ve 8) işlem dışıdır.
+-- ADD COLUMN IF NOT EXISTS MariaDB'ye özgüdür (hedef: Hostinger MariaDB 12).
 -- Kodla birlikte (aynı yayında) uygulanmalı; öncesinde veritabanının yedeğini alın.
 --
 -- Sonuç: hazır türler yalnızca Tarih, Zaman aralığı, Açıklama, Para, Adres, Dosya. Kullanıcı yalnızca kendi sayı türünü tutar.
@@ -9,9 +11,16 @@
 SET NAMES utf8mb4;
 
 -- 1. Zamansal güvence sütunu (yalnızca Zaman aralığı eklentisinde 1 olabilir)
-ALTER TABLE not_eklentileri ADD COLUMN guvence TINYINT(1) NOT NULL DEFAULT 0 AFTER saat_var;
+ALTER TABLE not_eklentileri ADD COLUMN IF NOT EXISTS guvence TINYINT(1) NOT NULL DEFAULT 0 AFTER saat_var;
+
+START TRANSACTION;
 
 -- 2. Hazır tür adlarıyla çakışan kullanıcı sayı türleri "<ad> (<id>)" olur
+-- Eski adı {Ad} biçiminde içeren, o kullanıcının şablon başlık kalıpları boşaltılır (yer tutucu artık başka türe işaret ederdi)
+UPDATE asistan_sablonlari a JOIN eklenti_turleri t ON t.kullanici_id = a.kullanici_id
+SET a.baslik_kalibi = NULL
+WHERE t.tip = 'sayi' AND t.ad IN ('Zaman aralığı', 'Para', 'Adres', 'Dosya')
+  AND a.baslik_kalibi IS NOT NULL AND LOCATE(CONCAT('{', t.ad, '}'), a.baslik_kalibi) > 0;
 UPDATE eklenti_turleri SET ad = CONCAT(ad, ' (', id, ')')
 WHERE kullanici_id IS NOT NULL AND tip = 'sayi' AND ad IN ('Zaman aralığı', 'Para', 'Adres', 'Dosya');
 
@@ -126,6 +135,8 @@ DELETE t FROM eklenti_turleri t JOIN kalkan_tur k ON k.id = t.id;
 DROP TEMPORARY TABLE kalkan_tur;
 DROP TEMPORARY TABLE hedef_sablon;
 DROP TEMPORARY TABLE yeni_soru;
+
+COMMIT;
 
 -- 8. Tip listesi daraltılır
 ALTER TABLE eklenti_turleri MODIFY tip ENUM('tarih', 'uzun_metin', 'sayi', 'para', 'konum', 'dosya') NOT NULL;

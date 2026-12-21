@@ -139,7 +139,7 @@ class NotArama
             $degerler[] = $f['liste_id'];
         }
         if ($f['baslangic'] !== null || $f['bitis'] !== null) {
-            // Ana tarihin başlangıç günü aralıkta mı? Saatli tarih UTC'de, saatsiz tarih dönüşümsüz saklanır (CLAUDE.md 5b).
+            // Ana tarihin başlangıç günü aralıkta mı? Saatli tarih UTC'de, saatsiz tarih dönüşümsüz saklanır (belgeler/mimari-api.md §5b).
             $zone = new DateTimeZone($tz);
             $utc = new DateTimeZone('UTC');
             $saatli = ['a.saat_var = 1'];

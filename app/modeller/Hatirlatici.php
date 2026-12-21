@@ -4,7 +4,7 @@
 // tetik_utc hesaplanıp saklanır (cron yalnızca tetik_utc <= şimdi diye bakar):
 //   - saatli ana tarih: deger_tarih zaten UTC; tetik = ana tarih - once_dakika
 //   - saatsiz ana tarih (tüm gün): "tam zamanında" = o gün kullanıcının saat diliminde 09:00 (config bildirim.saatsiz_saat);
-//     tetik bu yerel anın UTC karşılığı - once_dakika (CLAUDE.md 5b: saatsiz tarih dönüşümsüz saklanır, burada kaymaz)
+//     tetik bu yerel anın UTC karşılığı - once_dakika (belgeler/mimari-api.md §5b: saatsiz tarih dönüşümsüz saklanır, burada kaymaz)
 // Ana tarih ya da saat dilimi değişince yenile() çağrılır: tetik yeniden hesaplanır; değiştiyse gonderildi sıfırlanır
 // (yeni tetik zaten geçmişteyse hiç tetiklenmesin diye gonderildi = 1 yapılır).
 // Saatsiz ana tarihte yalnızca gün bazlı seçenekler geçerlidir (GUN_SECENEKLERI: o gün 09:00, 1 gün, 2 gün, 1 hafta önce);

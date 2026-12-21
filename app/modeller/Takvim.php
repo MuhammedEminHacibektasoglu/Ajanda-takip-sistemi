@@ -1,6 +1,6 @@
 <?php
 // Takvim sorgusu: bir gün aralığıyla kesişen, ana tarihli, çöpte olmayan notlar.
-// Her sorgu kullanici_id ile süzülür. Tarih saklama kuralı (CLAUDE.md 5b) burada geçerlidir:
+// Her sorgu kullanici_id ile süzülür. Tarih saklama kuralı (belgeler/mimari-api.md §5b) burada geçerlidir:
 //   - saatli tarih (saat_var = 1) UTC saklanır: aralık, kullanıcının saat diliminden UTC'ye çevrilip karşılaştırılır;
 //   - saatsiz tarih (saat_var = 0) DÖNÜŞÜMSÜZ 'Y-m-d 00:00:00' saklanır: aralıkla olduğu gibi karşılaştırılır
 //     (İstanbul'da 9 Aralık olan saatsiz not New York'ta da 9 Aralık'tır, kaymaz).

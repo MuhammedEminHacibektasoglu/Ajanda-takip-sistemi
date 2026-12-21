@@ -4,7 +4,7 @@
 // Kilit: tüm yönetici satırları + hedef (+ işlemi yapan yönetici) id sırasıyla FOR UPDATE; böylece iki yönetici aynı anda kendini/birbirini
 // silip sistemi aktif yöneticisiz bırakamaz ve kilit sırası herkeste aynı olduğundan kilitlenme riski azalır.
 // Son yönetici kuralı: hedef AKTİF yönetici ve aktif yönetici sayısı ≤ 1 ise silinmez (askıdaki yöneticiler sayılmaz, çünkü giriş yapamazlar).
-// Sıra (MySQL 5.7 FK sırası, CLAUDE.md 12b): önce kopya şablonlar (kaynak_sablon_id dolu), sonra tüm şablonlar, giriş denemeleri,
+// Sıra (MySQL 5.7 FK sırası, belgeler/teknik-borc.md): önce kopya şablonlar (kaynak_sablon_id dolu), sonra tüm şablonlar, giriş denemeleri,
 // en son kullanıcı satırı (notlar, listeler, eklentiler, yüklemeler, bildirimler vb. CASCADE ile gider).
 // Denetim kaydı aynı transaction'da yazılır; disk dosyaları (depo/yuklemeler) transaction BİTİNCE silinir (geri alınırsa satır ile dosya tutarlı kalır).
 

@@ -1,6 +1,6 @@
 <?php
 // Gelen Kutusu verisi: bir gün (ya da hafta) için ana tarihli notlar, gecikenler ve önemli işaretliler.
-// Tarih kuralı (CLAUDE.md 5b) Takvim::notlar() içindedir: saatli tarih kullanıcının saat diliminde, saatsiz tarih kaymadan okunur;
+// Tarih kuralı (belgeler/mimari-api.md §5b) Takvim::notlar() içindedir: saatli tarih kullanıcının saat diliminde, saatsiz tarih kaymadan okunur;
 // buradaki gün hesapları 'Y-m-d' metinleri üzerinden (UTC takvim günü) yapılır, saat dilimi kayması olmaz.
 // Aynı veri e-posta özetinde de kullanılır (OzetEpostasi).
 

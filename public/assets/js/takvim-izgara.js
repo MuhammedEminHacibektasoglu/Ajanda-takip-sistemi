@@ -291,7 +291,7 @@
                 for (var h = 0; h < 6; h++) kok.appendChild(haftaSatiri(bas + h * 7));
                 kap.replaceChildren(kok);
 
-                // Sürükleyerek gün aralığı seçimi → saatsiz Zaman aralığı
+                // Sürükleyerek gün aralığı seçimi → saatsiz bitişli Zaman
                 function secimSil() { isaretli.forEach(function (e) { e.classList.remove('tk-secim'); }); isaretli = []; }
                 secimKur(kok, {
                     nokta: function (x, y) {
@@ -513,7 +513,7 @@
                 for (var c = 0; c < sayi; c++) govde.appendChild(kolonCiz(bas + c));
                 ic.append(ust, govde);
 
-                // Sürükleyerek saat aralığı seçimi (15 dk adım; Hafta'da günler arası) → saatli Zaman aralığı
+                // Sürükleyerek saat aralığı seçimi (15 dk adım; Hafta'da günler arası) → saatli bitişli Zaman
                 var secimBloklari = [];
                 function saatSil() { secimBloklari.forEach(function (e) { e.remove(); }); secimBloklari = []; }
                 /** Ham [lo, hi] duvar saati dakikasından seçilen [başlangıç, bitiş): başlangıç aşağı, bitiş yukarı 15 dk'ya, en az 15 dk. */

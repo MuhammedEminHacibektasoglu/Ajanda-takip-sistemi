@@ -152,7 +152,7 @@
     function bolumuGuncelle() { eklentiBolumu.hidden = !eklentiUl.children.length; }
 
     function eklentiEkle(tur) {
-        if (liste.engel(tur)) return; // görevde zaten Tarih ya da Zaman aralığı varsa ikincisi eklenmez (menüde de devre dışı)
+        if (liste.engel(tur)) return; // görevde zaten Zaman eklentisi varsa ikincisi eklenmez (menüde de devre dışı)
         var satir = liste.ekle(tur, null);
         bolumuGuncelle(); // odakla() görünür öğede çalışsın
         satir.odakla();

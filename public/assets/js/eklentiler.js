@@ -8,7 +8,7 @@
  *
  * Değer biçimleri sunucudakiyle aynıdır (bkz. app/core/EklentiBicim.php):
  *   uzun_metin, konum → string | sayi, para → metin olarak yazılan sayı
- *   tarih → {tarih, saat, bitis_tarih, bitis_saat, guvence} (Zaman aralığı: bitiş zorunlu, güvence yalnızca onda) | dosya → yükleme id'si (okurken)
+ *   tarih (Zaman) → {tarih, saat, bitis_tarih, bitis_saat, guvence} (bitiş isteğe bağlı, güvence yalnızca bitişle) | dosya → yükleme id'si (okurken)
  * oku(): boş girdide null döner. hata(): istemci tarafı eksik/yanlış bilgi için mesaj ya da null (sunucu yine doğrular).
  * Kullanıcı metni her zaman textContent/value ile eklenir, innerHTML kullanılmaz.
  */
@@ -23,7 +23,7 @@
     /** Türün kısa açıklaması (menüde ve Ayarlar'da gösterilir). */
     E.turAciklamasi = function (tur) {
         var ay = tur.ayarlar || {};
-        if (tur.tip === 'tarih') return ay.bitis === true ? 'Başlangıç ve bitiş' : 'Gün ve isteğe bağlı saat';
+        if (tur.tip === 'tarih') return 'Gün, saat ve isteğe bağlı bitiş';
         if (tur.tip === 'sayi') return ay.birim ? 'Sayı (' + ay.birim + ')' : 'Sayı';
         return { uzun_metin: 'Uzun yazı', para: 'Tutar (₺)', konum: 'Yer ya da adres', dosya: 'Dosya yükle' }[tur.tip] || '';
     };
@@ -92,26 +92,50 @@
         sayi: function (t, b, o) { return sayisal(t, o, '0', null, (t.ayarlar && t.ayarlar.birim) || null); },
         para: function (t, b, o) { return sayisal(t, o, '0,00', '₺', null); },
 
-        /** Tarih: gün + isteğe bağlı saat. Zaman aralığı (ayarlar.bitis): bitiş günü zorunlu + isteğe bağlı saat + zamansal güvence. */
+        /**
+         * Zaman: başlangıç günü + isteğe bağlı saat; "Bitiş ekle" ile bitiş günü + isteğe bağlı saat açılır, "Bitişi kaldır" kapatır.
+         * Zamansal güvence yalnızca bitiş görünürken vardır; bitiş kalkınca güvence de kalkar.
+         * olaylar.bitisZorunlu: bitiş hep açık ve zorunlu (asistan "Bitişi de sor"), kaldırma düğmesi yok.
+         */
         tarih: function (tur, baslangic, olaylar) {
-            var aralik = !!(tur.ayarlar && tur.ayarlar.bitis === true);
+            var zorunlu = olaylar.bitisZorunlu === true;
             var n = ++sayac;
-            var tarih = el('input', { type: 'date', 'class': 'girdi', 'aria-label': tur.ad + (aralik ? ', başlangıç günü' : ', gün'), min: '1970-01-01', max: '2100-12-31' });
-            var saat = el('input', { type: 'time', 'class': 'girdi', 'aria-label': tur.ad + (aralik ? ', başlangıç saati (isteğe bağlı)' : ', saat (isteğe bağlı)') });
+            var tarih = el('input', { type: 'date', 'class': 'girdi', 'aria-label': tur.ad + ', başlangıç günü', min: '1970-01-01', max: '2100-12-31' });
+            var saat = el('input', { type: 'time', 'class': 'girdi', 'aria-label': tur.ad + ', başlangıç saati (isteğe bağlı)' });
             var bitisTarih = el('input', { type: 'date', 'class': 'girdi', 'aria-label': tur.ad + ', bitiş günü', min: '1970-01-01', max: '2100-12-31' });
             var bitisSaat = el('input', { type: 'time', 'class': 'girdi', 'aria-label': tur.ad + ', bitiş saati (isteğe bağlı)' });
             var guvence = el('input', { type: 'checkbox', 'aria-describedby': 'tg-yardim-' + n });
-            var satirlar = [el('div', { 'class': 'tarih-girdi__satir' }, aralik ? el('span', { 'class': 'tarih-girdi__etiket soluk', 'aria-hidden': 'true' }, 'Başlangıç') : null, tarih, saat)];
-            if (aralik) {
-                satirlar.push(el('div', { 'class': 'tarih-girdi__satir' }, el('span', { 'class': 'tarih-girdi__etiket soluk', 'aria-hidden': 'true' }, 'Bitiş'), bitisTarih, bitisSaat));
-                satirlar.push(el('label', { 'class': 'onay-satir' }, guvence, el('span', null, 'Zamansal güvence')));
-                satirlar.push(el('p', { 'class': 'tarih-girdi__yardim soluk', id: 'tg-yardim-' + n }, 'Başka güvenceli görevlerle çakışırsa uyarılırsın.'));
-            }
-            satirlar.push(el('p', { 'class': 'tarih-girdi__yardim soluk' }, 'Saat boş kalırsa tüm gün olur.'));
+            var ekleDugme = el('button', { type: 'button', 'class': 'dugme dugme--ikincil tarih-girdi__dugme' }, 'Bitiş ekle');
+            var kaldirDugme = zorunlu ? null : el('button', { type: 'button', 'class': 'dugme dugme--ikincil tarih-girdi__dugme' }, 'Bitişi kaldır');
+            var bitisBolumu = el('div', { 'class': 'tarih-girdi__bitis', hidden: '' },
+                el('div', { 'class': 'tarih-girdi__satir' }, el('span', { 'class': 'tarih-girdi__etiket soluk', 'aria-hidden': 'true' }, 'Bitiş'), bitisTarih, bitisSaat, kaldirDugme),
+                el('label', { 'class': 'onay-satir' }, guvence, el('span', null, 'Zamansal güvence')),
+                el('p', { 'class': 'tarih-girdi__yardim soluk', id: 'tg-yardim-' + n }, 'Başka güvenceli görevlerle çakışırsa uyarılırsın.'));
+            var bitisAcik = false;
 
-            // Bitiş boşsa ya da başlangıçtan öndeyse başlangıç gününe çekilir (kullanıcı hemen geçerli bir aralıkla başlar)
+            function bitisKur(ac) {
+                bitisAcik = ac || zorunlu;
+                bitisBolumu.hidden = !bitisAcik;
+                ekleDugme.hidden = bitisAcik;
+                if (!bitisAcik) { bitisTarih.value = ''; bitisSaat.value = ''; guvence.checked = false; }
+            }
+            bitisKur(false);
+            if (zorunlu) bitisKur(true);
+
+            ekleDugme.addEventListener('click', function () {
+                bitisKur(true);
+                if (tarih.value && !bitisTarih.value) bitisTarih.value = tarih.value;   // hemen geçerli bir bitişle başlar
+                bitisTarih.focus();
+                olaylar.degisti();
+            });
+            if (kaldirDugme) kaldirDugme.addEventListener('click', function () {
+                bitisKur(false);
+                ekleDugme.focus();
+                olaylar.degisti();
+            });
+            // Bitiş boşsa ya da başlangıçtan öndeyse başlangıç gününe çekilir
             tarih.addEventListener('input', function () {
-                if (aralik && tarih.value && (!bitisTarih.value || bitisTarih.value < tarih.value)) bitisTarih.value = tarih.value;
+                if (bitisAcik && tarih.value && (!bitisTarih.value || bitisTarih.value < tarih.value)) bitisTarih.value = tarih.value;
             });
             [tarih, saat, bitisTarih, bitisSaat, guvence].forEach(function (g) {
                 g.addEventListener('input', olaylar.degisti);
@@ -119,29 +143,34 @@
             });
 
             return {
-                eleman: el.apply(null, ['div', { 'class': 'tarih-girdi' }].concat(satirlar)),
+                eleman: el('div', { 'class': 'tarih-girdi' },
+                    el('div', { 'class': 'tarih-girdi__satir' }, el('span', { 'class': 'tarih-girdi__etiket soluk', 'aria-hidden': 'true' }, 'Başlangıç'), tarih, saat),
+                    bitisBolumu, ekleDugme,
+                    el('p', { 'class': 'tarih-girdi__yardim soluk' }, 'Saat boş kalırsa tüm gün olur.')),
                 oku: function () {
                     // Tümüyle boşsa null; yarım doldurulmuş (gün yok ama saat/bitiş var) satır atılmasın, hata() bildirsin
                     if (!tarih.value && !saat.value && !bitisTarih.value && !bitisSaat.value) return null;
+                    var bitisVar = bitisAcik && !!(bitisTarih.value || bitisSaat.value);
                     return {
                         tarih: tarih.value || null, saat: saat.value || null,
-                        bitis_tarih: aralik ? (bitisTarih.value || null) : null,
-                        bitis_saat: aralik ? (bitisSaat.value || null) : null,
-                        guvence: aralik && guvence.checked
+                        bitis_tarih: bitisVar ? (bitisTarih.value || null) : null,
+                        bitis_saat: bitisVar ? (bitisSaat.value || null) : null,
+                        guvence: bitisVar && guvence.checked
                     };
                 },
                 yaz: function (d) {
                     tarih.value = (d && d.tarih) || '';
                     saat.value = (d && d.saat) || '';
+                    bitisKur(!!(d && (d.bitis_tarih || d.bitis_saat)));
                     bitisTarih.value = (d && d.bitis_tarih) || '';
                     bitisSaat.value = (d && d.bitis_saat) || '';
-                    guvence.checked = !!(d && d.guvence);
+                    guvence.checked = !!(d && d.guvence && bitisAcik);
                 },
-                /** Sunucudaki kurallarla aynı: bitiş günü zorunlu, bitiş başlangıçtan önce olamaz. */
+                /** Sunucudaki kurallarla aynı: bitiş başlangıçtan önce olamaz, saatsiz başlangıca bitiş saati girilemez. */
                 hata: function () {
-                    if (!tarih.value) return (saat.value || bitisTarih.value || bitisSaat.value) ? (aralik ? 'Başlangıç gününü girin.' : 'Günü girin.') : null;
-                    if (!aralik) return null;
-                    if (!bitisTarih.value) return 'Bitiş gününü girin.';
+                    if (!tarih.value) return (saat.value || bitisTarih.value || bitisSaat.value) ? 'Başlangıç gününü girin.' : null;
+                    if (bitisAcik && !bitisTarih.value && (bitisSaat.value || zorunlu)) return 'Bitiş gününü girin.';
+                    if (!bitisTarih.value) return null;
                     if (bitisSaat.value && !saat.value) return 'Bitiş saati için başlangıç saatini de girin.';
                     var bas = tarih.value + ' ' + (saat.value || '00:00');
                     var bit = bitisTarih.value + ' ' + (bitisSaat.value || saat.value || '00:00');
@@ -209,11 +238,11 @@
     /**
      * @param {{ad:string, tip:string, ayarlar:object}} tur
      * @param {*} deger başlangıç değeri (API biçiminde) ya da null
-     * @param {{degisti:function, hata:function}} olaylar
+     * @param {{degisti:function, hata:function, bitisZorunlu:boolean}} olaylar (bitisZorunlu yalnızca Zaman girdisinde)
      */
     E.girdi = function (tur, deger, olaylar) {
         olaylar = olaylar || {};
-        var kendi = { degisti: olaylar.degisti || bos(), hata: olaylar.hata };
+        var kendi = { degisti: olaylar.degisti || bos(), hata: olaylar.hata, bitisZorunlu: olaylar.bitisZorunlu === true };
         var g = YAPICILAR[tur.tip](tur, deger, kendi);
         if (!g.hata) g.hata = function () { return null; };
         if (deger != null) g.yaz(deger);
@@ -224,12 +253,12 @@
     // Eklenti satırları
     // ------------------------------------------------------------------
 
-    var ZAMAN_ENGELI = 'Görevde zaten bir tarih ya da zaman aralığı var';
+    var ZAMAN_ENGELI = 'Görevde zaten bir Zaman eklentisi var';
 
     /**
      * ul içindeki eklenti satırlarını yönetir.
      * secenekler: { degisti(satir), kaldirIstegi(satir) }
-     * Görevde en çok bir tarih-tipli eklenti olur (Tarih ya da Zaman aralığı): engel(tur) menüde devre dışı nedenini verir.
+     * Görevde en çok bir tarih-tipli eklenti olur (Zaman): engel(tur) menüde devre dışı nedenini verir.
      */
     E.liste = function (ul, secenekler) {
         var satirlar = [];

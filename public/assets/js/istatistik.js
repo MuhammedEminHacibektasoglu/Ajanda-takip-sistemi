@@ -296,7 +296,7 @@
                 return [b.etiket, sayi(z.zamaninda[i]), sayi(z.gec[i]), z.oran[i] == null ? '–' : yuzde(z.oran[i])];
             }), 'Dönem başına zamanında ve geç tamamlanan görevler'));
         } else {
-            ogeler.push(bosDurum('Tarih ya da Zaman aralığı olan bir görevi tamamladığında zamanında olup olmadığı burada görünür.'));
+            ogeler.push(bosDurum('Zaman eklentisi olan bir görevi tamamladığında zamanında olup olmadığı burada görünür.'));
         }
         return bolum('ist-zamaninda', 'Zamanında tamamlama', ozet, ogeler);
     }

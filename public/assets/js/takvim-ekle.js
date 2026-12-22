@@ -82,7 +82,7 @@
     /**
      * Hızlı ekleme kutusu. sec.gun: başlangıç gün numarası; sec.saat: "HH:MM" | null; sec.bitisGun (gün numarası) / sec.bitisSaat:
      * sürükleme seçiminden gelen bitiş (yoksa null). sec.ekle({baslik, listeId, saat, bitisTarih ("Y-m-d"|null), bitisSaat, guvence}) → Promise.
-     * Bitiş boşsa Tarih, doluysa Zaman aralığı eklenir; "Zamansal güvence" yalnızca bitiş doluyken görünür.
+     * Bitiş boşsa bitişsiz, doluysa bitişli Zaman eklenir; "Zamansal güvence" yalnızca bitiş doluyken görünür.
      */
     E.ekleKutusu = function (sec) {
         var n = ++sayac;

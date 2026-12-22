@@ -427,16 +427,16 @@
         });
     }
 
-    /** Hazır tür: aralik=true → "Zaman aralığı" (ayarlar.bitis), false → "Tarih". */
-    function hazirTur(aralik) {
-        return veri.turler.filter(function (t) { return t.hazir && t.tip === 'tarih' && !!(t.ayarlar && t.ayarlar.bitis === true) === aralik; })[0];
+    /** Tek hazır zaman türü ("Zaman", tip tarih). */
+    function hazirTur() {
+        return veri.turler.filter(function (t) { return t.hazir && t.tip === 'tarih'; })[0];
     }
 
-    /** Ana tarih eklentisiyle görev ekler: bitiş yoksa Tarih (gün ya da an), varsa Zaman aralığı (saatsiz ya da saatli). */
+    /** Ana tarih eklentisiyle görev ekler: bitiş yoksa tek an/gün, varsa aralık (saatsiz ya da saatli). */
     function notEkle(gun, g) {
         var aralik = !!g.bitisTarih;
-        var tur = hazirTur(aralik);
-        if (!tur) return Promise.resolve({ tamam: false, hata: (aralik ? 'Zaman aralığı' : 'Tarih') + ' türü bulunamadı.' });
+        var tur = hazirTur();
+        if (!tur) return Promise.resolve({ tamam: false, hata: 'Zaman türü bulunamadı.' });
         var deger = { tarih: O.gunMetni(gun) };
         if (g.saat) deger.saat = g.saat;
         if (aralik) {

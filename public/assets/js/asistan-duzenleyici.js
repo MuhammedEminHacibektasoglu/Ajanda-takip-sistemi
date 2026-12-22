@@ -22,7 +22,7 @@
     var turler = veri.turler;
     var listeler = veri.listeler;
     var SORU_EN_COK = 15;
-    var TARIH_ENGELI = 'şablonda zaten bir tarih ya da zaman aralığı sorusu var';
+    var TARIH_ENGELI = 'şablonda zaten bir Zaman sorusu var';
 
     function $(id) { return document.getElementById(id); }
     var adG = $('sb-ad'), kalipG = $('sb-kalip'), listeSec = $('sb-liste'), bolumSec = $('sb-bolum');
@@ -151,6 +151,9 @@
         satir.yeniTur = el('button', { type: 'button', 'class': 'dugme dugme--ikincil' }, '+ Yeni tür');
         satir.zorunlu = el('input', { type: 'checkbox', id: 'sb-soru-zorunlu-' + n });
         satir.zorunlu.checked = q ? q.zorunlu !== false : true;
+        satir.bitisSor = el('input', { type: 'checkbox', id: 'sb-soru-bitis-' + n });
+        satir.bitisSor.checked = !!(q && q.bitis_sor);
+        satir.bitisSatiri = el('label', { 'class': 'onay-satir', 'for': 'sb-soru-bitis-' + n, hidden: '' }, satir.bitisSor, el('span', null, 'Bitişi de sor (bitiş zorunlu olur)'));
         satir.tarihNotu = el('p', { 'class': 'alan__yardim', id: 'sb-soru-tarih-notu-' + n, hidden: '' }, TARIH_ENGELI.charAt(0).toLocaleUpperCase('tr') + TARIH_ENGELI.slice(1) + '.');
         satir.tur.setAttribute('aria-describedby', 'sb-soru-tur-hata-' + n + ' sb-soru-tarih-notu-' + n);
         satir.yukari = el('button', { type: 'button', 'class': 'dugme dugme--ikincil' }, 'Yukarı');
@@ -164,6 +167,7 @@
             el('div', { 'class': 'alan' }, el('label', { 'for': 'sb-soru-tur-' + n }, 'Cevap hangi eklenti olsun?'),
                 el('div', { 'class': 'sb-soru__tur' }, satir.tur, satir.yeniTur), satir.turHata, satir.tarihNotu),
             el('label', { 'class': 'onay-satir', 'for': 'sb-soru-zorunlu-' + n }, satir.zorunlu, el('span', null, 'Zorunlu (kapalıysa atlanabilir)')),
+            satir.bitisSatiri,
             el('div', { 'class': 'sb-soru__eylemler' }, satir.yukari, satir.asagi, satir.kaldir));
 
         satir.metin.addEventListener('input', function () { alanHata(satir.metin, satir.metinHata, ''); });
@@ -193,8 +197,9 @@
     }
 
     /**
-     * Şablonda en çok bir tarih-tipli soru (Tarih ya da Zaman aralığı) olur: başka bir soruda varsa bu sorunun seçicisinde
+     * Şablonda en çok bir tarih-tipli soru (Zaman) olur: başka bir soruda varsa bu sorunun seçicisinde
      * tarih türleri devre dışıdır ve nedeni hem seçenek metninde hem satırın altında yazar.
+     * "Bitişi de sor" yalnızca tarih-tipli sorunun satırında görünür; başka türe geçilince sıfırlanır.
      */
     function tarihKilitleriniYenile() {
         satirlar.forEach(function (s) {
@@ -211,6 +216,10 @@
                 kilitli = kilitli || kilit;
             });
             s.tarihNotu.hidden = !kilitli;
+            var kendi = turBul(s.tur.value);
+            var zamanMi = !!kendi && kendi.tip === 'tarih';
+            s.bitisSatiri.hidden = !zamanMi;
+            if (!zamanMi) s.bitisSor.checked = false;
         });
     }
 
@@ -293,7 +302,7 @@
             ad: adG.value.trim(), tur: seciliTur(), baslik_kalibi: kalipG.value.trim() === '' ? null : kalipG.value.trim(),
             hedef_liste_id: Number(listeSec.value) || null, hedef_bolum_id: Number(bolumSec.value) || null,
             sorular: satirlar.map(function (s) {
-                return { metin: s.metin.value.trim(), eklenti_turu_id: Number(s.tur.value) || null, zorunlu: s.zorunlu.checked };
+                return { metin: s.metin.value.trim(), eklenti_turu_id: Number(s.tur.value) || null, zorunlu: s.zorunlu.checked, bitis_sor: s.bitisSor.checked };
             })
         };
         if (periyodik) {

@@ -179,10 +179,10 @@
 
     function ciz() { zaman.ciz(govde, ogeler, pencere); }
 
-    /** Çizelgeden: ana tarihli (saatsiz, "Tarih" hazır türü) görev ekler; sistem listesine gider. */
+    /** Çizelgeden: ana tarihli (saatsiz, hazır "Zaman" türü) görev ekler; sistem listesine gider. */
     function tarihliEkle(baslik, tarih) {
-        var tur = veri.turler.filter(function (t) { return t.hazir && t.tip === 'tarih' && t.ad === 'Tarih'; })[0];
-        if (!tur) return Promise.resolve({ tamam: false, hata: 'Tarih türü bulunamadı.' });
+        var tur = veri.turler.filter(function (t) { return t.hazir && t.tip === 'tarih'; })[0];
+        if (!tur) return Promise.resolve({ tamam: false, hata: 'Zaman türü bulunamadı.' });
         return Ajanda.api('/api/notlar', { yontem: 'POST', govde: { baslik: baslik, liste_id: veri.sistem_liste_id, eklentiler: [{ tur_id: tur.id, deger: { tarih: tarih } }] } })
             .then(function (y) {
                 if (y.tamam) {

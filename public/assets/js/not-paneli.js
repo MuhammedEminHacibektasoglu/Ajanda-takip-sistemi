@@ -252,7 +252,7 @@
 
             // ---------- Hatırlatıcı ----------
             /**
-             * Onay kutularını görevin hatırlatıcılarına eşler; zaman eklentisi (Tarih ya da Zaman aralığı) yoksa kilitler, 3 seçiliyse kalanları kapatır.
+             * Onay kutularını görevin hatırlatıcılarına eşler; zaman eklentisi (Zaman) yoksa kilitler, 3 seçiliyse kalanları kapatır.
              * Zaman eklentisi saatsizse yalnızca gün bazlı seçenekler görünür (O gün (09:00), 1 gün, 2 gün, 1 hafta önce).
              */
             function hatirlaticiGoster() {
@@ -271,7 +271,7 @@
                     k.checked = !gizli && secili.indexOf(Number(k.value)) >= 0;
                     k.disabled = !zamanVar || (!k.checked && secili.length >= HAT_EN_COK);
                 });
-                hatYardim.textContent = zamanVar ? 'En çok ' + HAT_EN_COK + ' hatırlatıcı seçilebilir.' + (saatsiz ? ' Saatsiz görevde hatırlatıcı gün bazlıdır.' : '') : 'Hatırlatıcı için önce bir tarih ya da zaman aralığı ekle.';
+                hatYardim.textContent = zamanVar ? 'En çok ' + HAT_EN_COK + ' hatırlatıcı seçilebilir.' + (saatsiz ? ' Saatsiz görevde hatırlatıcı gün bazlıdır.' : '') : 'Hatırlatıcı için önce bir Zaman eklentisi ekle.';
             }
             hatKutular.forEach(function (k) {
                 k.addEventListener('change', function () {
@@ -319,7 +319,7 @@
                 var d = satir.oku();
                 var notId = satir.notId;
                 var istemciHatasi = satir.istemciHatasi();
-                if (istemciHatasi) {   // örn. Zaman aralığında bitiş günü boş: kaydedilmez, alanda gösterilir (kullanıcı tamamlayınca gider)
+                if (istemciHatasi) {   // örn. bitiş saati var ama bitiş günü boş: kaydedilmez, alanda gösterilir (kullanıcı tamamlayınca gider)
                     satir.hataGoster(istemciHatasi);
                     return Promise.resolve({ tamam: false, hata: istemciHatasi });   // kapatma/geçiş "kaydedilemeyen değişiklik" yolunu izler
                 }
@@ -400,7 +400,7 @@
             }
 
             function taslakEkle(tur) {
-                if (eklentiler.engel(tur)) return;   // görevde zaten Tarih ya da Zaman aralığı var
+                if (eklentiler.engel(tur)) return;   // görevde zaten Zaman eklentisi var
                 var satir = eklentiler.ekle(tur, null);
                 satir.notId = not.id;
                 satir.odakla();

@@ -37,6 +37,9 @@ select.girdi { padding-right: var(--b-2); }
 .tarih-girdi__etiket { min-width: 4.5em; }
 .tarih-girdi__yardim { margin: 0; font-size: var(--boyut-sm); }
 .tarih-girdi .girdi { width: auto; }
+.tarih-girdi__bitis { display: flex; flex-direction: column; gap: var(--b-2); }
+.tarih-girdi__bitis[hidden], .tarih-girdi__dugme[hidden] { display: none; }
+.tarih-girdi__dugme { align-self: flex-start; }
 .onay-satir { display: inline-flex; align-items: center; gap: var(--b-3); min-height: var(--dokunma); font-weight: 400; }
 .onay-satir input { width: var(--onay-boyut); height: var(--onay-boyut); accent-color: var(--renk-murekkep); }
 .dosya-girdi { display: flex; flex-wrap: wrap; align-items: center; gap: var(--b-2) var(--b-3); }

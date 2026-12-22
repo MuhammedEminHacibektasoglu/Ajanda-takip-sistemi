@@ -33,7 +33,8 @@
         // Girdinin erişilebilir adı sorunun metnidir
         return E.girdi({ ad: q.metin, tip: q.tip, ayarlar: q.ayarlar }, null, {
             degisti: function () { atlandi[i] = false; hataGoster(''); },   // atlanmış soruya dönüp yazılan değer korunur
-            hata: function (m) { hataGoster(m); }
+            hata: function (m) { hataGoster(m); },
+            bitisZorunlu: q.bitis_sor === true   // "Bitişi de sor": bitiş alanı açık ve zorunlu
         });
     });
 
@@ -141,7 +142,7 @@
         if (g.mesgul()) { hataGoster('Dosya yükleniyor, bitmesini bekleyin.'); return; }
         var d = g.oku();
         var gh = d === null ? null : g.hata();
-        if (gh) { hataGoster(gh); g.odakla(); return; }   // örn. Zaman aralığında bitiş günü boş
+        if (gh) { hataGoster(gh); g.odakla(); return; }   // örn. bitiş zorunluyken bitiş günü boş
         if (d === null) {
             if (q.zorunlu) { hataGoster('Bu soru zorunlu. Bir cevap gir.'); g.odakla(); return; }
             atlandi[adim] = true;

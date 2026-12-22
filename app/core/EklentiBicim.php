@@ -5,8 +5,8 @@
 //   uzun_metin, konum                → string (açıklama en çok 5000, adres en çok 250 karakter)
 //   sayi, para                       → sayı (para: TL, en çok 2 ondalık; sayi: en çok 4 ondalık; sayı türünün birimi gösterimde arkaya eklenir)
 //   tarih                            → {tarih:"Y-m-d", saat:"HH:MM"|null, bitis_tarih:"Y-m-d"|null, bitis_saat:"HH:MM"|null, guvence:bool}
-//                                      (kullanıcının saat diliminde; veritabanında UTC). Tür ayarı bitis=false → "Tarih" (bitiş girilemez),
-//                                      bitis=true → "Zaman aralığı" (bitiş ZORUNLU; zamansal güvence yalnızca bunda true olabilir).
+//                                      (kullanıcının saat diliminde; veritabanında UTC). Tek hazır tür "Zaman" (ayarlar {saat:true}):
+//                                      bitiş isteğe bağlı (varsa başlangıçtan önce olamaz); zamansal güvence yalnızca bitiş varken true olabilir.
 //   dosya (çıktı)                    → {id, ad, boyut, mime, adres:"/dosya/{id}"} ; (girdi) yükleme id'si (tam sayı)
 // Veritabanı sütunları: metin-benzerleri deger_metin, sayısallar deger_sayi, tarih deger_tarih/deger_bitis/saat_var/guvence.
 // Saati olmayan tarih ("tüm gün") saat dilimi dönüşümü OLMADAN 'Y-m-d 00:00:00' olarak saklanır; yoksa
@@ -142,19 +142,12 @@ class EklentiBicim
         if ($saat !== null && ($ayarlar['saat'] ?? true) === false) {
             throw new DogrulamaHatasi('Bu eklenti türünde saat girilemez.');
         }
-        $aralik = ($ayarlar['bitis'] ?? false) === true;   // Zaman aralığı: bitiş zorunlu; Tarih: bitiş yok
-        if (!$aralik && ($bitisTarih !== null || $bitisSaat !== null)) {
-            throw new DogrulamaHatasi('Bu eklenti türünde bitiş girilemez.');
-        }
-        if ($aralik && $bitisTarih === null && $bitisSaat === null) {
-            throw new DogrulamaHatasi('Zaman aralığı için bitiş tarihini girin.');
-        }
         $guvence = $girdi['guvence'] ?? false;
         if (!is_bool($guvence)) {
             throw new DogrulamaHatasi('Zamansal güvence evet ya da hayır olmalı.');
         }
-        if ($guvence && !$aralik) {
-            throw new DogrulamaHatasi('Zamansal güvence yalnızca zaman aralığına eklenebilir.');
+        if ($guvence && $bitisTarih === null && $bitisSaat === null) {
+            throw new DogrulamaHatasi('Zamansal güvence için bitiş girin.');   // güvence yalnızca bitişi olan zamanda
         }
         if ($bitisSaat !== null && $saat === null) {
             throw new DogrulamaHatasi('Bitiş saati için başlangıç saatini de girin.');

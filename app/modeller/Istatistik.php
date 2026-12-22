@@ -3,7 +3,7 @@
 // Çöpteki görevler hiçbir yerde sayılmaz. Her sorgu kullanici_id ile süzülür; SQL yalnızca dar sütun okur,
 // dönem kovalarına bölme PHP'dedir (saat dilimi dönüşümü için; MySQL saat dilimi tablosu hostingte olmayabilir).
 // Tarih kuralı (belgeler/mimari-api.md §5b): saatli değer UTC'den kullanıcı dilimine çevrilip güne düşer, saatsiz değer dönüşümsüzdür.
-// "Görevin zamanı": Tarih/Zaman aralığı eklentisinin başlangıç günü, yoksa oluşturma günü.
+// "Görevin zamanı": Zaman eklentisinin başlangıç günü, yoksa oluşturma günü.
 
 class Istatistik
 {

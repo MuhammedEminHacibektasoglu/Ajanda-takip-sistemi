@@ -2,7 +2,7 @@
 // Notların eklentileri. Değer doğrulama ve sütunlara yazma EklentiBicim'dedir; burada sahiplik,
 // ana tarih kuralı ve dosya bağlama vardır.
 //
-// Zaman eklentisi kuralı (değişmez): bir görevde en çok BİR tarih-tipli eklenti (Tarih ya da Zaman aralığı) olur ve o
+// Zaman eklentisi kuralı (değişmez): bir görevde en çok BİR tarih-tipli eklenti (tek hazır tür "Zaman") olur ve o
 // zaman eklentisidir (ana_tarih = 1 ile işaretlenir; UNIQUE(not_id, ana_tarih) tekliği veritabanında da zorlar).
 //   - ana_tarih sütunu yalnızca 1 ya da NULL'dır (0 yazılmaz; bkz. sema.sql); tarih-tipli olmayan eklentide NULL'dır.
 
@@ -11,7 +11,7 @@ class NotEklentisi
     /** İstek gövdesinde `onayla: true` varsa çakışma denetimi atlanır (ApiDenetleyici::govde() ayarlar; istek başına bir kez). */
     public static bool $cakismaOnayli = false;
 
-    public const IKINCI_ZAMAN = 'Bu görevde zaten bir tarih ya da zaman aralığı var.';
+    public const IKINCI_ZAMAN = 'Bu görevde zaten bir zaman var.';
 
     /**
      * Kaydetmeden önce eklentiyi doğrular: tür kullanıcıya açık mı, değer geçerli mi, dosya kullanıcının mı.
@@ -109,7 +109,8 @@ class NotEklentisi
             }
             $ayarlar = $eklenti['ayarlar'] === null ? [] : json_decode($eklenti['ayarlar'], true);
             if ($eklenti['tip'] === 'tarih' && is_array($deger) && !array_key_exists('guvence', $deger)) {
-                $deger['guvence'] = (int) $eklenti['guvence'] === 1;   // girdide yoksa mevcut güvence korunur
+                // Girdide yoksa mevcut güvence korunur; bitiş kalkıyorsa güvence de kalkar (bitişsiz zamanda güvence olmaz)
+                $deger['guvence'] = (int) $eklenti['guvence'] === 1 && (!empty($deger['bitis_tarih']) || !empty($deger['bitis_saat']));
             }
             $s = EklentiBicim::sutunlar($eklenti['tip'], $ayarlar, $deger, $tz);
             Kota::metinDenetle($kullaniciId, strlen((string) $s['deger_metin']) - strlen((string) $eklenti['deger_metin']));
@@ -177,7 +178,7 @@ class NotEklentisi
         if ($ana === false) {
             $var = Veritabani::baglan()->prepare('SELECT 1 FROM notlar WHERE id = ? AND kullanici_id = ?');
             $var->execute([$notId, $kullaniciId]);
-            throw $var->fetchColumn() ? new DogrulamaHatasi('Görevde tarih ya da zaman aralığı yok.', [], 422) : new DogrulamaHatasi('Görev bulunamadı.', [], 404);
+            throw $var->fetchColumn() ? new DogrulamaHatasi('Görevde zaman yok.', [], 422) : new DogrulamaHatasi('Görev bulunamadı.', [], 404);
         }
         $d = EklentiBicim::deger('tarih', $ana, $tz);
         $fark = (new DateTimeImmutable($d['tarih'], new DateTimeZone('UTC')))->diff(new DateTimeImmutable($yeniGun, new DateTimeZone('UTC')));
@@ -190,7 +191,7 @@ class NotEklentisi
     }
 
     /**
-     * Zamansal güvence: güvenceli bir Zaman aralığı yazılacaksa, aynı kullanıcının başka, açık (tamamlanmamış, çöpte olmayan)
+     * Zamansal güvence: güvenceli (bitişli) bir Zaman yazılacaksa, aynı kullanıcının başka, açık (tamamlanmamış, çöpte olmayan)
      * ve güvenceli görevlerinin aralıklarıyla KESİN çakışıp çakışmadığına bakar (uç uca değmek çakışma değildir); çakışırsa
      * CakismaHatasi (409) atar. $notId 0 = henüz oluşmamış görev. Yazmadan önce, kullanıcı satırı kilitliyken çağrılır.
      * Bilinçli: çöpten geri alma ve tamamlanmayı kaldırma denetlenmez.

@@ -135,6 +135,7 @@ class AsistanNotu
                 'metin' => mb_substr($e['tur_ad'] . ($e['tip'] === 'dosya' ? ' var mı?' : ' ne?'), 0, AsistanSablonu::SORU_METIN_EN_COK),
                 'eklenti_turu_id' => $e['tur_id'],
                 'zorunlu' => isset($kullanilan[$e['tur_ad']]),
+                'bitis_sor' => $e['tip'] === 'tarih' && is_array($e['deger']) && !empty($e['deger']['bitis_tarih']),
             ];
         }
         return [
@@ -183,6 +184,10 @@ class AsistanNotu
                     $hatalar['cevaplar.' . $q['id']] = 'Bu soru zorunlu.';
                 }
                 continue;   // atlanan soru eklenti üretmez
+            }
+            if ($q['bitis_sor'] && is_array($deger) && empty($deger['bitis_tarih']) && empty($deger['bitis_saat'])) {
+                $hatalar['cevaplar.' . $q['id']] = 'Bitiş girin.';
+                continue;
             }
             try {
                 $hazir = NotEklentisi::hazirla($kullaniciId, $tz, ['tur_id' => $q['eklenti_turu_id'], 'deger' => $deger]);

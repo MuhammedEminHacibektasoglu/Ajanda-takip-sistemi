@@ -153,7 +153,7 @@ CREATE TABLE eklenti_turleri (
     kullanici_id  INT UNSIGNED NULL,
     ad            VARCHAR(40)  NOT NULL,
     tip           ENUM('tarih','uzun_metin','sayi','para','konum','dosya') NOT NULL,
-    ayarlar       JSON         NULL,            -- tarih: {saat, bitis} (bitis=true → Zaman aralığı) | sayi: {birim}
+    ayarlar       JSON         NULL,            -- tarih (Zaman): {saat} | sayi: {birim}
     sira          INT          NOT NULL DEFAULT 0,
     olusturma     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
     sahip_anahtar INT UNSIGNED GENERATED ALWAYS AS (COALESCE(kullanici_id, 0)) VIRTUAL,
@@ -164,11 +164,11 @@ CREATE TABLE eklenti_turleri (
 
 -- Bir notun eklentisi. Değer tipine göre ilgili deger_* sütunu dolar:
 --   uzun_metin/konum → deger_metin | sayi/para → deger_sayi
---   tarih → deger_tarih (+ Zaman aralığında zorunlu deger_bitis; saat_var=0 ise saat anlamsız)
+--   tarih (Zaman) → deger_tarih (+ isteğe bağlı deger_bitis; saat_var=0 ise saat anlamsız)
 -- ana_tarih: YALNIZCA 1 ya da NULL olmalı (0 yazılmaz! 0 değerleri birbirine eşit sayılır, ikinci "ana olmayan"
--- eklenti benzersizlik hatası verir). Her tarih-tipli eklenti (Tarih ya da Zaman aralığı) 1 yazılır, diğerleri NULL.
+-- eklenti benzersizlik hatası verir). Her tarih-tipli eklenti (Zaman) 1 yazılır, diğerleri NULL.
 -- UNIQUE(not_id, ana_tarih) sayesinde görevde en çok bir zaman eklentisi olur (MySQL'de NULL'lar birbirine eşit sayılmaz).
--- guvence: zamansal güvence; yalnızca Zaman aralığı türünde 1 olabilir (uygulama zorlar).
+-- guvence: zamansal güvence; yalnızca bitişi (deger_bitis) olan zamanda 1 olabilir (uygulama zorlar).
 -- Tür silinirse eklentileri de silinir (arayüz önceden uyarır).
 CREATE TABLE not_eklentileri (
     id            INT UNSIGNED  NOT NULL AUTO_INCREMENT,
@@ -257,6 +257,7 @@ CREATE TABLE asistan_sorulari (
     metin           VARCHAR(200) NOT NULL,
     eklenti_turu_id INT UNSIGNED NOT NULL,
     zorunlu         TINYINT(1)   NOT NULL DEFAULT 1,
+    bitis_sor       TINYINT(1)   NOT NULL DEFAULT 0,   -- yalnızca tarih-tipli (Zaman) soruda 1: bitiş de sorulur ve zorunludur (uygulama zorlar)
     PRIMARY KEY (id),
     KEY ix_soru_sablon (sablon_id, sira),
     KEY ix_soru_tur (eklenti_turu_id),

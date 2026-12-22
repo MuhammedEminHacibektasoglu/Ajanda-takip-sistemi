@@ -102,7 +102,7 @@ class AsistanSablonu
         }
         $yer = implode(',', array_fill(0, count($sablonIdleri), '?'));
         $s = Veritabani::baglan()->prepare(
-            "SELECT q.id, q.sablon_id, q.sira, q.metin, q.eklenti_turu_id, q.zorunlu, t.ad AS tur_ad, t.tip, t.ayarlar
+            "SELECT q.id, q.sablon_id, q.sira, q.metin, q.eklenti_turu_id, q.zorunlu, q.bitis_sor, t.ad AS tur_ad, t.tip, t.ayarlar
              FROM asistan_sorulari q JOIN eklenti_turleri t ON t.id = q.eklenti_turu_id
              WHERE q.sablon_id IN ($yer) ORDER BY q.sablon_id, q.sira, q.id"
         );
@@ -118,6 +118,7 @@ class AsistanSablonu
                 'tip' => $q['tip'],
                 'ayarlar' => $q['ayarlar'] === null ? new stdClass() : json_decode($q['ayarlar'], true),
                 'zorunlu' => (int) $q['zorunlu'] === 1,
+                'bitis_sor' => $q['tip'] === 'tarih' && (int) $q['bitis_sor'] === 1,   // yalnızca zaman sorusunda: bitiş de sorulur ve zorunludur
             ];
         }
         return $sonuc;
@@ -184,7 +185,7 @@ class AsistanSablonu
 
     /**
      * Yeni şablon. @param array $girdi ad, tur, baslik_kalibi?, hedef_liste_id?, hedef_bolum_id?, siklik?, gun?, saat?, aktif?,
-     *                                    sorular [{metin, eklenti_turu_id, zorunlu?}]
+     *                                    sorular [{metin, eklenti_turu_id, zorunlu?, bitis_sor?}]
      * @throws DogrulamaHatasi alanlar: ad, tur, baslik_kalibi, hedef_*, siklik, gun, saat, sorular, sorular.<i>.<alan>
      */
     public static function olustur(int $kullaniciId, string $tz, array $girdi): array
@@ -400,10 +401,10 @@ class AsistanSablonu
     private static function sorulariEkle(int $sablonId, array $sorular): void
     {
         $ekle = Veritabani::baglan()->prepare(
-            'INSERT INTO asistan_sorulari (sablon_id, sira, metin, eklenti_turu_id, zorunlu) VALUES (?, ?, ?, ?, ?)'
+            'INSERT INTO asistan_sorulari (sablon_id, sira, metin, eklenti_turu_id, zorunlu, bitis_sor) VALUES (?, ?, ?, ?, ?, ?)'
         );
         foreach (array_values($sorular) as $i => $q) {
-            $ekle->execute([$sablonId, $i + 1, $q['metin'], $q['eklenti_turu_id'], $q['zorunlu'] ? 1 : 0]);
+            $ekle->execute([$sablonId, $i + 1, $q['metin'], $q['eklenti_turu_id'], $q['zorunlu'] ? 1 : 0, !empty($q['bitis_sor']) ? 1 : 0]);
         }
     }
 
@@ -425,7 +426,7 @@ class AsistanSablonu
             'siklik' => $n['siklik'], 'gun' => $n['gun'], 'saat' => $n['saat'] === null ? null : $n['saat'] . ':00',
             'aktif' => $n['aktif'] ? 1 : 0,
             'sorular' => array_map(fn(array $q) => [
-                'metin' => $q['metin'], 'eklenti_turu_id' => $q['eklenti_turu_id'], 'zorunlu' => $q['zorunlu'],
+                'metin' => $q['metin'], 'eklenti_turu_id' => $q['eklenti_turu_id'], 'zorunlu' => $q['zorunlu'], 'bitis_sor' => $q['bitis_sor'],
             ], $n['sorular']),
         ];
     }
@@ -471,7 +472,7 @@ class AsistanSablonu
             $h['sorular'] = 'En az ' . self::SORU_EN_AZ . ', en çok ' . self::SORU_EN_COK . ' soru olmalı.';
             $ham = is_array($ham) ? array_slice($ham, 0, self::SORU_EN_COK) : [];
         }
-        $tarihSayisi = 0;   // şablonda en çok bir tarih ya da zaman aralığı sorusu
+        $tarihSayisi = 0;   // şablonda en çok bir zaman sorusu
         $turAdlari = [];   // kalıpta kullanılabilecek tür adı => tip
         foreach (array_values($ham) as $i => $q) {
             $q = is_array($q) ? $q : [];
@@ -492,10 +493,11 @@ class AsistanSablonu
             $sorular[] = [
                 'metin' => $metin, 'eklenti_turu_id' => $t === null ? 0 : (int) $t['id'],
                 'zorunlu' => ($q['zorunlu'] ?? true) !== false,
+                'bitis_sor' => $t !== null && $t['tip'] === 'tarih' && ($q['bitis_sor'] ?? false) === true,   // zaman dışı türde sessizce 0
             ];
         }
         if ($tarihSayisi > 1) {
-            $h['sorular'] = 'Bir şablonda en çok bir tarih ya da zaman aralığı sorusu olabilir.';
+            $h['sorular'] = 'Bir şablonda en çok bir zaman sorusu olabilir.';
         }
 
         // Başlık kalıbı

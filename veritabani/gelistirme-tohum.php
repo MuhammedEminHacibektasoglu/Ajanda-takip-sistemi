@@ -69,7 +69,7 @@ function notEkle(int $kid, array $liste, string $bolum, string $baslik, ?array $
     $eklentiler = [];
     if ($tarih !== null) {
         [$f, $saat, $bf, $bsaat] = array_pad($tarih, 4, null);
-        $eklentiler[] = ['tur_id' => tur($bf === null ? 'Tarih' : 'Zaman aralığı'), 'deger' => [
+        $eklentiler[] = ['tur_id' => tur('Zaman'), 'deger' => [
             'tarih' => gun($f), 'saat' => $saat, 'bitis_tarih' => $bf === null ? null : gun($bf), 'bitis_saat' => $bsaat,
         ]];
     }

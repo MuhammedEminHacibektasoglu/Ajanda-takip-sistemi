@@ -7,15 +7,14 @@ SET time_zone = '+00:00';
 
 -- ---------------------------------------------------------------------------
 -- Hazır eklenti türleri (yalnızca bunlar; kullanıcı yalnızca kendi sayı türünü ekler)
--- Tarih: bitiş yok · Zaman aralığı: bitiş zorunlu (tip 'tarih', bitis=true)
+-- Zaman: tek tarih-tipli hazır tür (başlangıç gün + isteğe bağlı saat, isteğe bağlı bitiş)
 -- ---------------------------------------------------------------------------
 INSERT IGNORE INTO eklenti_turleri (kullanici_id, ad, tip, ayarlar, sira) VALUES
-    (NULL, 'Tarih',         'tarih',      '{"saat": true, "bitis": false}',  1),
-    (NULL, 'Zaman aralığı', 'tarih',      '{"saat": true, "bitis": true}',   2),
-    (NULL, 'Açıklama',      'uzun_metin', NULL,                              3),
-    (NULL, 'Para',          'para',       '{"para_birimi": "TRY"}',          4),
-    (NULL, 'Adres',         'konum',      NULL,                              5),
-    (NULL, 'Dosya',         'dosya',      NULL,                              6);
+    (NULL, 'Zaman',    'tarih',      '{"saat": true}',                  1),
+    (NULL, 'Açıklama', 'uzun_metin', NULL,                              2),
+    (NULL, 'Para',     'para',       '{"para_birimi": "TRY"}',          3),
+    (NULL, 'Adres',    'konum',      NULL,                              4),
+    (NULL, 'Dosya',    'dosya',      NULL,                              5);
 
 -- ---------------------------------------------------------------------------
 -- Hazır asistan şablonları (hedef liste/bölüm NULL: kullanıcının "Görevlerim" listesi)
@@ -33,14 +32,14 @@ WHERE NOT EXISTS (
 );
 
 -- Sorular: (şablon, sıra) çifti yoksa eklenir.
-INSERT INTO asistan_sorulari (sablon_id, sira, metin, eklenti_turu_id, zorunlu)
-SELECT s.id, v.sira, v.metin, t.id, v.zorunlu
+INSERT INTO asistan_sorulari (sablon_id, sira, metin, eklenti_turu_id, zorunlu, bitis_sor)
+SELECT s.id, v.sira, v.metin, t.id, v.zorunlu, v.bitis_sor
 FROM (
-    SELECT 'Ödev' AS sablon, 1 AS sira, 'Son teslim tarihi ne?' AS metin, 'Tarih' AS tur, 1 AS zorunlu
-    UNION ALL SELECT 'Ödev', 2, 'Ödevin açıklaması?', 'Açıklama', 0
-    UNION ALL SELECT 'Ödev', 3, 'Verilen bir döküman var mı?', 'Dosya', 0
-    UNION ALL SELECT 'Haftalık harcama', 1, 'Bu hafta ne kadar harcadın?', 'Para', 1
-    UNION ALL SELECT 'Uyku düzeni', 1, 'Ne zaman yattın, ne zaman kalktın?', 'Zaman aralığı', 1
+    SELECT 'Ödev' AS sablon, 1 AS sira, 'Son teslim tarihi ne?' AS metin, 'Zaman' AS tur, 1 AS zorunlu, 0 AS bitis_sor
+    UNION ALL SELECT 'Ödev', 2, 'Ödevin açıklaması?', 'Açıklama', 0, 0
+    UNION ALL SELECT 'Ödev', 3, 'Verilen bir döküman var mı?', 'Dosya', 0, 0
+    UNION ALL SELECT 'Haftalık harcama', 1, 'Bu hafta ne kadar harcadın?', 'Para', 1, 0
+    UNION ALL SELECT 'Uyku düzeni', 1, 'Ne zaman yattın, ne zaman kalktın?', 'Zaman', 1, 1
 ) AS v
 JOIN asistan_sablonlari s ON s.ad = v.sablon AND s.kullanici_id IS NULL
 JOIN eklenti_turleri t ON t.ad = v.tur AND t.kullanici_id IS NULL

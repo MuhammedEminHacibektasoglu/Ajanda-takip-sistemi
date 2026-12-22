@@ -1,7 +1,7 @@
 <?php
 // Herkese açık tanıtım sayfası. Beklenen: $markaAd, $depo (['sahip','ad','adres'] ya da null), $yildiz (int ya da null)
 $ozellikler = [
-    ['ek',             'Kısa görevler, eklentiler', 'Görev yalnızca bir başlıktır. Tarih, zaman aralığı, açıklama, para, adres, dosya gibi her ayrıntı istediğin zaman eklenti olarak eklenir.'],
+    ['ek',             'Kısa görevler, eklentiler', 'Görev yalnızca bir başlıktır. Zaman, açıklama, para, adres, dosya gibi her ayrıntı istediğin zaman eklenti olarak eklenir.'],
     ['asistan',        'Asistan',                  'Ödev gibi tekrar eden görevler için şablon seç; asistan soruları sorsun, görev kendiliğinden oluşsun.'],
     ['gelen-kutusu',   'Gelen Kutusu',             'Bugünün ve yaklaşan günlerin görevleri tek ekranda, gün gün ajanda düzeninde.'],
     ['gorunum-kanban', 'Liste, Kanban, Zaman çizelgesi', 'Görevleri bölümlere ayır, sütunlar arasında taşı; tarihli olanları Zaman çizelgesi sekmesinde günlere yayılan çubuklar olarak gör.'],

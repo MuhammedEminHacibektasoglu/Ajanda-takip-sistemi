@@ -34,7 +34,7 @@ class Not
             }
         }
         if (count(array_filter($hazirlar, fn(array $h) => $h['tur']['tip'] === 'tarih')) > 1) {
-            $hatalar['eklentiler'] = NotEklentisi::IKINCI_ZAMAN;   // en çok bir tarih ya da zaman aralığı
+            $hatalar['eklentiler'] = NotEklentisi::IKINCI_ZAMAN;   // en çok bir zaman
         }
         if ($hatalar) {
             throw new DogrulamaHatasi('Bazı eklentiler geçersiz.', $hatalar);

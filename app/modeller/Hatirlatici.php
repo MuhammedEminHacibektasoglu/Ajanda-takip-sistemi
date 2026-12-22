@@ -5,7 +5,7 @@
 //   - saatli ana tarih: deger_tarih zaten UTC; tetik = ana tarih - once_dakika
 //   - saatsiz ana tarih (tüm gün): "tam zamanında" = o gün kullanıcının saat diliminde 09:00 (config bildirim.saatsiz_saat);
 //     tetik bu yerel anın UTC karşılığı - once_dakika (belgeler/mimari-api.md §5b: saatsiz tarih dönüşümsüz saklanır, burada kaymaz)
-// Ana tarih ya da saat dilimi değişince yenile() çağrılır: tetik yeniden hesaplanır; değiştiyse gonderildi sıfırlanır
+// Ana zaman ya da saat dilimi değişince yenile() çağrılır: tetik yeniden hesaplanır; değiştiyse gonderildi sıfırlanır
 // (yeni tetik zaten geçmişteyse hiç tetiklenmesin diye gonderildi = 1 yapılır).
 // Saatsiz ana tarihte yalnızca gün bazlı seçenekler geçerlidir (GUN_SECENEKLERI: o gün 09:00, 1 gün, 2 gün, 1 hafta önce);
 // gün farkı kullanıcının YEREL takvim gününe göre alınır (DST gününde saat kaymaz). Saatliden saatsize dönen notta
@@ -74,7 +74,7 @@ class Hatirlatici
                 throw new DogrulamaHatasi('Çöpteki görev düzenlenemez.', [], 409);
             }
             if ($liste && self::anaTarih($notId) === null) {
-                throw new DogrulamaHatasi('Hatırlatıcı için önce göreve tarih ya da zaman aralığı ekleyin.', ['once_dk' => 'Önce tarih ya da zaman aralığı ekleyin.'], 422);
+                throw new DogrulamaHatasi('Hatırlatıcı için önce göreve zaman ekleyin.', ['once_dk' => 'Önce zaman ekleyin.'], 422);
             }
             $mevcut = $pdo->prepare('SELECT id, once_dakika FROM hatirlaticilar WHERE not_id = ? AND kullanici_id = ?');
             $mevcut->execute([$notId, $kullaniciId]);

@@ -137,6 +137,10 @@
             tarih.addEventListener('input', function () {
                 if (bitisAcik && tarih.value && (!bitisTarih.value || bitisTarih.value < tarih.value)) bitisTarih.value = tarih.value;
             });
+            // Bitiş alanları elle boşaltılırsa güvence de kalkar (sunucu bitişsiz güvenceyi saklamaz)
+            [bitisTarih, bitisSaat].forEach(function (g) {
+                g.addEventListener('input', function () { if (!bitisTarih.value && !bitisSaat.value) guvence.checked = false; });
+            });
             [tarih, saat, bitisTarih, bitisSaat, guvence].forEach(function (g) {
                 g.addEventListener('input', olaylar.degisti);
                 g.addEventListener('change', olaylar.degisti);

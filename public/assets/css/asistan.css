@@ -1,10 +1,10 @@
 /* Asistan: şablon listesi, düzenleyici, soru akışı. Değerler tokens.css'ten gelir. */
 
-.as { max-width: 800px; }
+.as { max-width: 1080px; }
 .as--dar { max-width: 640px; }
 .as__ust { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--b-3); margin-bottom: var(--b-2); }
 .as__ust .sayfa-baslik { margin-bottom: 0; }
-.as__giris { max-width: 60ch; }
+.as__giris { max-width: 80ch; }
 .as__bildirim { min-height: 0; margin: 0 0 var(--b-3); color: var(--metin-soluk); font-size: var(--boyut-sm); }
 .as__bildirim:empty { display: none; }
 .as__bolum { margin-top: var(--b-8); }
@@ -18,7 +18,7 @@
 .as-kart__ust { display: flex; flex-wrap: wrap; align-items: center; gap: var(--b-2); }
 .as-kart__ad { font-size: var(--boyut-md); overflow-wrap: anywhere; }
 .as-kart__bilgi { margin: 0; font-size: var(--boyut-sm); }
-.as-kart__eylemler { display: flex; flex-wrap: wrap; align-items: center; gap: var(--b-2); margin-top: var(--b-3); }
+.as-kart__eylemler { display: flex; flex-wrap: wrap; align-items: center; gap: var(--b-2); margin-top: auto; padding-top: var(--b-3); }
 
 /* Aç/kapa anahtarı (role="switch"): durum yazıyla da söylenir */
 .as-anahtar {

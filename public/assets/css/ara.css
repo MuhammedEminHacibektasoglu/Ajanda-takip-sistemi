@@ -1,30 +1,42 @@
 /* Ara sayfası. */
-.ara { max-width: 760px; }
+.ara { max-width: 1080px; }
 .ara__baslik:focus, #ara-baslik:focus { outline: none; }
 .ara__kutu { margin-bottom: var(--b-3); }
 .ara__girdi { min-height: 56px; font-size: var(--boyut-xl); border-radius: var(--kose-dugme); }
 .ara__form kbd { padding: 0 var(--b-1); border-radius: var(--b-1); background: var(--hover); font-family: var(--yazi-mono); }
-.ara__suzgec { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0 var(--b-4); }
-.ara__onay { margin-bottom: var(--b-2); }
+/* Süzgeçler, onay ve düğme tek satırda; dar ekranda ikişerli */
+.ara__suzgec { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) repeat(2, 152px) auto auto; align-items: end; gap: var(--b-3) var(--b-4); }
+.ara__suzgec .alan { margin: 0; min-width: 0; }
+.ara__suzgec .girdi { width: 100%; min-width: 0; }
+@media (max-width: 1099px) {
+    .ara__suzgec { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .ara__dugme { justify-self: end; }
+}
+@media (max-width: 480px) { .ara__onay, .ara__dugme { grid-column: 1 / -1; } .ara__dugme { justify-self: stretch; } }
 .ara__ozet { margin: var(--b-4) 0 var(--b-2); color: var(--metin-soluk); font-size: var(--boyut-sm); min-height: 1.5em; }
-.ara__liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--b-2); }
+.ara__liste { list-style: none; margin: 0; padding: 0; }
 .ara__liste[aria-busy="true"] { opacity: 0.6; }
 .ara__bos[hidden], .ara__daha [hidden] { display: none; }
 .ara__daha { margin: var(--b-4) 0 0; }
 
-.ara-sonuc { --nr: var(--liste-renk, var(--liste-adacayi)); background: var(--yuzey); border-radius: var(--kose-kart); box-shadow: inset 4px 0 0 var(--nr), var(--ic-cizgi); }
-.ara-sonuc__baglanti { display: flex; flex-direction: column; gap: var(--b-1); min-height: var(--dokunma); padding: var(--b-3) var(--b-4); text-decoration: none; border-radius: var(--kose-kart); }
+/* Sonuç satırı: başlık solda, tarih sağda; altında liste ve eşleşen metin (Gelen Kutusu ile aynı biçim) */
+.ara-sonuc { border-bottom: 1px solid var(--cizgi); }
+.ara-sonuc:last-child { border-bottom: 0; }
+.ara-sonuc__baglanti { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 2px var(--b-4); min-height: var(--dokunma); padding: var(--b-3) var(--b-2); text-decoration: none; }
 .ara-sonuc__baglanti:hover { background: var(--hover); }
-.ara-sonuc__baslik { font-weight: 600; overflow-wrap: anywhere; }
+.ara-sonuc__baglanti:focus-visible { outline-offset: -2px; }
+.ara-sonuc__baslik { grid-area: 1 / 1; font-weight: var(--agirlik-orta); overflow-wrap: anywhere; }
 .ara-sonuc--bitti .ara-sonuc__baslik { text-decoration: line-through; color: var(--metin-soluk); }
-.ara-sonuc__bilgi { display: flex; flex-wrap: wrap; gap: var(--b-1) var(--b-3); font-size: var(--boyut-sm); color: var(--metin-soluk); }
-.ara-sonuc__liste { display: inline-flex; align-items: center; gap: var(--b-1); }
-.ara-sonuc__nokta { width: 8px; height: 8px; border-radius: 50%; background: var(--nr); }
-.ara-sonuc__alinti { font-size: var(--boyut-sm); color: var(--metin-soluk); overflow-wrap: anywhere; }
-.ara-sonuc__tur { font-weight: 600; }
+.ara-sonuc__bilgi { display: contents; font-size: var(--boyut-sm); color: var(--metin-soluk); }
+.ara-sonuc__tarih { grid-area: 1 / 2; font-variant-numeric: tabular-nums; }
+.ara-sonuc__liste { grid-area: 2 / 1; display: inline-flex; align-items: center; gap: var(--b-2); }
+.ara-sonuc__durum { grid-area: 2 / 2; text-align: right; }
+.ara-sonuc__nokta { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--liste-renk, var(--liste-adacayi)); }
+.ara-sonuc__alinti { grid-column: 1 / -1; font-size: var(--boyut-sm); color: var(--metin-soluk); overflow-wrap: anywhere; }
+.ara-sonuc__tur { font-weight: var(--agirlik-orta); }
 /* Eşleşme vurgusu renge değil kalınlığa ve zemine dayanır */
 .ara mark { background: color-mix(in srgb, var(--liste-hardal) 45%, transparent); color: inherit; border-radius: 2px; font-weight: 600; padding: 0 1px; }
 .ara__form { display: flex; flex-direction: column; align-items: flex-start; }
 .ara__form > .alan, .ara__suzgec { align-self: stretch; }
-.ara__dugme { margin-top: var(--b-2); }
+.ara__dugme { min-height: var(--dokunma); }
 .ara-sonuc:has(> .ara-sonuc__baglanti[aria-current]) { background: var(--secili); }

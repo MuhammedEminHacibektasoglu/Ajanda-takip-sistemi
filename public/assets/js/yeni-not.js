@@ -34,7 +34,7 @@
         listeDugme.setAttribute('aria-label', etiket);
         listeDugme.title = etiket;
         var kutu = el('span', { 'class': 'liste-kutu', 'data-renk': l.renk }, Ajanda.ikon(l.ikon, 18));
-        listeDugme.replaceChildren(kutu);
+        listeDugme.replaceChildren(kutu, el('span', { 'class': 'yn-yuvarlak__ad' }, l.bolumler.length > 1 ? l.ad + ' / ' + b.ad : l.ad));
     }
     var varsayilan = listeBul(veri.varsayilanListe) || listeler[0];
     seciliAyarla(varsayilan, varsayilan.bolumler[0]);
@@ -106,9 +106,10 @@
     }
     listeDugme.addEventListener('click', listeMenusuAc);
 
-    // Önem düğmesi yuvarlak: yalnızca simge + sayı (ad aria-label ve title'da)
+    // Önem düğmesi: simge + "Önem" + sayı
     function onemCiz(n) {
         Ajanda.onemDugmesiniCiz(onemli, n);
+        onemli.firstChild.after(el('span', null, 'Önem'));
         onemli.setAttribute('aria-label', (n ? 'Önem: ' + n + ' / 5' : 'Önem yok') + '. Değiştirmek için basın');
     }
     onemCiz(0);

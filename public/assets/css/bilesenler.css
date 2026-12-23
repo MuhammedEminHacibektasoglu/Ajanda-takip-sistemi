@@ -32,11 +32,9 @@
 /* ---------- Bildirim (flash) ---------- */
 .bildirim {
     padding: var(--b-3) var(--b-4); margin-bottom: var(--b-4);
-    border-radius: var(--kose-kart); background: var(--yuzey); box-shadow: var(--ic-cizgi-guclu);
-    border-left: 4px solid var(--vurgu); /* renk tek başına anlam taşımaz: metin de var */
+    border-radius: var(--kose-kart); background: var(--alt-cubuk-zemin); box-shadow: var(--ic-cizgi-guclu);
 }
-.bildirim--basari { border-left-color: var(--tamam); }
-.bildirim--hata { border-left-color: var(--hata); color: var(--hata); }
+.bildirim--hata { background: var(--yuzey); box-shadow: inset 0 0 0 1px var(--hata); color: var(--hata); }
 
 /* ---------- Hesap formları ---------- */
 .dugme--tam { width: 100%; min-height: var(--dokunma); } /* alt alta durduğu girdilerle aynı yükseklik */
@@ -60,7 +58,6 @@
 .form-baglantilar a { display: inline-flex; align-items: center; min-height: var(--dokunma); }
 
 .bildirim:focus { outline-offset: 2px; }
-.bildirim--bilgi { border-left-color: var(--renk-murekkep-soluk); }
 
 /* Bot tuzağı: gözle ve ekran okuyucuyla görünmez, ama bota görünür */
 .bal-kupu { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }

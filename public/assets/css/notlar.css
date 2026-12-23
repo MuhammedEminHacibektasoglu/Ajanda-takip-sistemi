@@ -188,7 +188,11 @@
 #zaman-sayfasi .zc-arac { flex: 1 1 520px; }
 #zs-bildirim, #zs-govde > :not(.zc-arac) { order: 1; flex: 0 0 100%; min-width: 0; }
 @media (max-width: 999px) {
-    .zs__yan { position: static; max-height: none; margin-bottom: var(--b-3); }
+    /* Sıra: başlık, süzgeç, araç çubuğu, çizelge */
+    #zaman-sayfasi { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--b-4); }
+    #zaman-sayfasi .tk__ana { display: contents; }
+    #zaman-sayfasi .sayfa-baslik { order: -2; flex: 0 0 100%; margin-bottom: var(--b-2); }
+    .zs__yan { order: -1; flex: 0 0 100%; min-width: 0; position: static; max-height: none; margin-bottom: var(--b-3); }
     .zs__yan .tk-suzgec__liste { display: flex; flex-wrap: wrap; column-gap: var(--b-2); }
     .zc-arac { justify-content: flex-start; }
 }

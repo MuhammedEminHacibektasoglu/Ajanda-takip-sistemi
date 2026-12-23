@@ -1,5 +1,7 @@
-/* Yeni Görev: yatayda ortalı kart; başlık, eklentiler, altta yuvarlak ikon düğmeli araç çubuğu. */
+/* Yeni Görev: yatayda ortalı form; üstte sayfa başlığı, kartta görev başlığı, etiket, eklentiler ve araç çubuğu. */
 .yeni-not { max-width: 720px; margin: 0 auto; }
+.yeni-not__ust { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--b-2) var(--b-4); margin-bottom: var(--b-4); }
+.yeni-not__ust .sayfa-baslik { margin: 0; }
 .yeni-not__kart { padding: var(--b-6); border-radius: var(--kose-kart); background: var(--yuzey); box-shadow: var(--ic-cizgi-guclu); }
 
 .yeni-not__baslik-sarma { position: relative; }
@@ -9,7 +11,7 @@
 }
 .yeni-not__baslik {
     width: 100%; min-height: 64px; padding: var(--b-2) 0; border: 0; background: transparent;
-    font-size: var(--boyut-3xl); font-weight: 600; letter-spacing: -0.02em; line-height: 1.2;
+    font-size: var(--boyut-2xl); font-weight: var(--agirlik-baslik); letter-spacing: -0.01em; line-height: 1.2;
 }
 .yeni-not__baslik::placeholder { color: var(--metin-soluk); opacity: 1; }
 .yeni-not__baslik[aria-invalid="true"] { box-shadow: 0 2px 0 var(--hata); }
@@ -21,19 +23,20 @@
 .yeni-not__bildirim:not(:empty) { margin-top: var(--b-3); }
 .yeni-not__bildirim .bildirim { margin: 0; padding: var(--b-2) var(--b-3); }
 
-.yeni-not__arac { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--b-3); margin-top: var(--b-6); }
-.yeni-not__dugmeler { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--b-2); margin-left: auto; }
+.yeni-not__arac { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--b-3); margin-top: var(--b-6); padding-top: var(--b-4); border-top: 1px solid var(--cizgi); }
+.yeni-not__dugmeler { display: flex; flex-wrap: wrap; align-items: center; gap: var(--b-2); min-width: 0; }
+#yn-kaydet { margin-left: auto; }
 
-/* Yuvarlak ikon düğmesi (liste, önem, eklenti ekle) */
+/* Yuvarlak kenarlı, simge + yazılı düğme (liste, önem, eklenti ekle) */
 .yn-yuvarlak, .onemli-dugme.yn-yuvarlak {
-    display: inline-flex; align-items: center; justify-content: center; gap: 2px;
-    min-width: var(--dokunma); min-height: var(--dokunma); width: var(--dokunma); height: var(--dokunma); padding: 0;
+    display: inline-flex; align-items: center; gap: var(--b-2); min-height: var(--dokunma); max-width: 100%; padding: 0 var(--b-4) 0 var(--b-3);
     border: 0; border-radius: var(--kose-etiket); background: transparent; color: var(--metin);
-    box-shadow: var(--ic-cizgi-guclu); cursor: pointer; font-size: var(--boyut-sm);
+    box-shadow: var(--ic-cizgi-guclu); cursor: pointer; font-size: var(--boyut-sm); font-weight: var(--agirlik-orta);
 }
-.yn-yuvarlak:hover { background: var(--hover); }
-.onemli-dugme.yn-yuvarlak[class*="onem-"] { background: var(--rozet-zemin); color: var(--rozet-metin); font-weight: var(--agirlik-baslik); }
-.yn-yuvarlak .liste-kutu { border-radius: var(--kose-etiket); width: 32px; height: 32px; }
+.yn-yuvarlak:hover, .onemli-dugme.yn-yuvarlak[class*="onem-"]:hover { background: var(--hover); filter: none; }
+.onemli-dugme.yn-yuvarlak[class*="onem-"] { background: transparent; color: var(--onem-yazi); }
+.yn-yuvarlak__ad { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 220px; }
+.yn-yuvarlak .liste-kutu { width: 20px; height: 20px; background: none; color: color-mix(in srgb, var(--liste-renk) 60%, var(--metin)); }
 
 /* Liste seçici açılır menüsü: liste başlıkları + bölüm öğeleri */
 .yn-liste-menu { max-height: min(60vh, 420px); overflow-y: auto; min-width: 240px; }
@@ -44,12 +47,9 @@
 
 @media (max-width: 720px) {
     .yeni-not__kart { padding: var(--b-4); }
-    .yeni-not__baslik { font-size: var(--boyut-2xl); min-height: 56px; }
-    .yeni-not__asistan { order: 2; }
-    .yeni-not__dugmeler { width: 100%; }
-    .yeni-not__dugmeler .dugme--birincil { margin-left: auto; }
+    .yeni-not__baslik { min-height: 56px; }
+    #yn-kaydet { flex: 1 0 100%; min-height: var(--dokunma); }
 }
-.onemli-dugme.yn-yuvarlak[class*="onem-"]:hover { background: var(--rozet-zemin); filter: brightness(0.92); box-shadow: var(--ic-cizgi-guclu); }
 
 /* ---------- "Asistanla oluştur" penceresi ---------- */
 .asistan-pencere {

@@ -53,9 +53,9 @@ if ($sonuc !== null) {
                 <input class="girdi" type="date" id="ara-bit" name="bitis" value="<?= e($filtre['bitis'] ?? '') ?>" <?= $hata('bitis') ? 'aria-invalid="true" aria-describedby="ara-hata-bitis"' : '' ?>>
                 <p class="alan__hata" id="ara-hata-bitis" <?= $hata('bitis') ? '' : 'hidden' ?>><?= e($hata('bitis') ?? '') ?></p>
             </div>
+            <label class="onay-satir ara__onay"><input type="checkbox" id="ara-tamam" name="tamamlanan" value="1" <?= $filtre['tamamlanan'] ? 'checked' : '' ?>><span>Tamamlananları da göster</span></label>
+            <button type="submit" class="dugme dugme--birincil ara__dugme" id="ara-gonder">Ara</button>
         </div>
-        <label class="onay-satir ara__onay"><input type="checkbox" id="ara-tamam" name="tamamlanan" value="1" <?= $filtre['tamamlanan'] ? 'checked' : '' ?>><span>Tamamlananları da göster</span></label>
-        <button type="submit" class="dugme dugme--birincil ara__dugme" id="ara-gonder">Ara</button>
     </form>
 
     <p class="ara__ozet" id="ara-ozet" role="status" aria-live="polite"><?= e($ozet) ?></p>

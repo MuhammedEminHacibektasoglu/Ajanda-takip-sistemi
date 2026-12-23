@@ -8,9 +8,9 @@
 .ist__bildirim--hata { color: var(--hata); }
 
 .ist-bolum { margin-bottom: var(--b-8); }
-.ist-bolum__baslik { font-size: var(--boyut-xl); margin: 0 0 var(--b-1); }
+.ist-bolum__baslik { font-size: var(--boyut-lg); margin: 0 0 var(--b-1); }
 .ist-bolum__ozet { margin: 0 0 var(--b-4); color: var(--metin-soluk); }
-.ist-alt-baslik { font-size: var(--boyut-lg); margin: var(--b-6) 0 var(--b-1); }
+.ist-alt-baslik { font-size: var(--boyut-md); margin: var(--b-6) 0 var(--b-1); }
 .ist-sekme-etiket { display: block; margin-bottom: var(--b-2); font-size: var(--boyut-sm); color: var(--metin-soluk); }
 .ist-sec { min-height: var(--dokunma); max-width: 100%; margin-bottom: var(--b-3); }
 
@@ -52,7 +52,3 @@
 .ist-tablo th:first-child, .ist-tablo td:first-child { text-align: left; white-space: normal; }
 .ist-tablo thead th { color: var(--metin-soluk); font-weight: var(--agirlik-baslik); }
 .ist-tablo tbody th { font-weight: 400; }
-
-@media (max-width: 720px) {
-    .ist-bolum__baslik { font-size: var(--boyut-lg); }
-}

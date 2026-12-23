@@ -1,22 +1,26 @@
 <?php
-// Giriş yapmış kullanıcının yerleşimi: sol menü + içerik.
+// Giriş yapmış kullanıcının yerleşimi: dar ikon sütunu (dar ekranda yazılı çekmece) + içerik.
 // Beklenen: $baslik, $kimlik (menüde seçili öğe), $icerik
 $menuOgeleri = [
-    ['yeni-not',      '/yeni-gorev',    'Yeni Görev',    'arti'],
-    ['gelen-kutusu',  '/gelen-kutusu',  'Gelen Kutusu',  'gelen-kutusu'],
-    ['takvim',        '/takvim',        'Takvim',        'takvim'],
-    ['zaman-cizelgesi', '/zaman-cizelgesi', 'Zaman çizelgesi', 'gorunum-zaman'],
-    ['istatistik',    '/istatistik',    'İstatistik',    'istatistik'],
-    ['ara',           '/ara',           'Ara',           'ara'],
-    ['asistan',       '/asistan',       'Asistan',       'asistan'],
+    ['gelen-kutusu',    '/gelen-kutusu',    'Gelen Kutusu',    'gelen-kutusu'],
+    ['gorevler',        '/gorevler',        'Görevler',        'gorevler'],
+    ['takvim',          '/takvim',          'Takvim',          'takvim'],
+    ['zaman-cizelgesi', '/zaman-cizelgesi', 'Zaman Çizelgesi', 'gorunum-zaman'],
+    ['asistan',         '/asistan',         'Asistan',         'asistan'],
+    ['ara',             '/ara',             'Ara',             'ara'],
 ];
-$menuAlt = [
-    ['ayarlar', '/ayarlar', 'Ayarlar', 'ayarlar'],
+// Profil açılır menüsü
+$profilOgeleri = [
+    ['istatistik', '/ayarlar/istatistik', 'İstatistikler', 'istatistik'],
+    ['ayarlar',    '/ayarlar',            'Ayarlar',       'ayarlar'],
 ];
 if (Oturum::yoneticiMi()) {
-    $menuAlt[] = ['yonetim', '/yonetim/kullanicilar', 'Yönetim', 'yonetim'];
+    $profilOgeleri[] = ['yonetim', '/yonetim/kullanicilar', 'Yönetim', 'yonetim'];
 }
 $kimlik ??= '';
+// Liste, Tamamlananlar ve Çöp sayfaları menüde "Görevler" altındadır
+$anaKimlik = str_starts_with($kimlik, 'liste-') || in_array($kimlik, ['tamamlananlar', 'cop'], true) ? 'gorevler' : $kimlik;
+$profilSecili = in_array($kimlik, array_column($profilOgeleri, 0), true);
 // Bildirimler (menü rozeti, Gelen Kutusu bölümü): açılışta okunmamış sayısı ve son bildirim id'si; sonrası public/assets/js/bildirim.js yoklamasıyla
 $bildirimKullanici = (int) Oturum::kullanici()['id'];
 $bildirimVerisi = [
@@ -24,12 +28,12 @@ $bildirimVerisi = [
     'son_id' => Bildirim::sonId($bildirimKullanici),
     'tarayici' => BildirimAyari::tarayiciAcikMi($bildirimKullanici),
 ];
-// Menüdeki listeler (denetleyici verdiyse aynı veri yeniden okunmaz)
+// Listeler: seçiciler ve Görevler alt sütunu (denetleyici verdiyse aynı veri yeniden okunmaz)
 $menuListeleri ??= Liste::hepsi((int) Oturum::kullanici()['id']);
 // Menü bağlantısı: seçiliyse aria-current="page"
-$menuBaglantisi = function (array $oge) use ($kimlik, $bildirimVerisi): string {
+$menuBaglantisi = function (array $oge, string $secilen) use ($bildirimVerisi): string {
     [$id, $adres, $yazi, $ikonAdi] = $oge;
-    $secili = $id === $kimlik ? ' aria-current="page"' : '';
+    $secili = $id === $secilen ? ' aria-current="page"' : '';
     // Gelen Kutusu'nun yanında okunmamış bildirim rozeti (sayıyı bildirim.js günceller; 0'da gizli)
     $rozet = '';
     if ($id === 'gelen-kutusu') {
@@ -37,7 +41,7 @@ $menuBaglantisi = function (array $oge) use ($kimlik, $bildirimVerisi): string {
         $rozet = '<span class="menu__rozet" id="menu-rozet"' . ($n > 0 ? '' : ' hidden') . '><span aria-hidden="true">' . ($n > 99 ? '99+' : $n)
             . '</span><span class="gorsel-gizli"> okunmamış bildirim</span></span>';
     }
-    return '<a class="menu__oge" href="' . e($adres) . '"' . $secili . '>' . ikon($ikonAdi) . '<span>' . e($yazi) . '</span>' . $rozet . '</a>';
+    return '<a class="menu__oge" href="' . e($adres) . '"' . $secili . '>' . ikon($ikonAdi) . '<span class="menu__yazi">' . e($yazi) . '</span>' . $rozet . '</a>';
 };
 ?>
 <!doctype html>
@@ -70,23 +74,28 @@ $menuBaglantisi = function (array $oge) use ($kimlik, $bildirimVerisi): string {
         </div>
 
         <div class="menu__orta">
-            <?php foreach (array_slice($menuOgeleri, 0, 2) as $oge): ?>
-                <?= $menuBaglantisi($oge) ?>
-            <?php endforeach; ?>
-            <?= Gorunum::parca('menu-notlar', ['menuListeleri' => $menuListeleri, 'kimlik' => $kimlik]) ?>
-            <?php foreach (array_slice($menuOgeleri, 2) as $oge): ?>
-                <?= $menuBaglantisi($oge) ?>
+            <?php foreach ($menuOgeleri as $oge): ?>
+                <?= $menuBaglantisi($oge, $anaKimlik) ?>
             <?php endforeach; ?>
         </div>
 
         <div class="menu__alt">
-            <?php foreach ($menuAlt as $oge): ?>
-                <?= $menuBaglantisi($oge) ?>
-            <?php endforeach; ?>
-            <form method="post" action="/cikis">
-                <?= Csrf::alan() ?>
-                <button type="submit" class="menu__oge"><?= ikon('cikis') ?><span>Çıkış</span></button>
-            </form>
+            <?= $menuBaglantisi(['yardim', '/yardim', 'Yardım', 'yardim'], $kimlik) ?>
+            <button type="button" class="menu__oge<?= $profilSecili ? ' menu__oge--secili' : '' ?>" id="profil-dugme" popovertarget="profil-menu" aria-expanded="false" aria-controls="profil-menu">
+                <?= ikon('kullanici') ?><span class="menu__yazi">Profil</span>
+            </button>
+            <div id="profil-menu" class="profil-menu" popover role="group" aria-label="Profil">
+                <?php if ((string) (Oturum::kullanici()['ad'] ?? '') !== ''): ?>
+                    <p class="profil-menu__ad"><?= e(Oturum::kullanici()['ad']) ?></p>
+                <?php endif; ?>
+                <?php foreach ($profilOgeleri as $oge): ?>
+                    <?= $menuBaglantisi($oge, $kimlik) ?>
+                <?php endforeach; ?>
+                <form method="post" action="/cikis">
+                    <?= Csrf::alan() ?>
+                    <button type="submit" class="menu__oge"><?= ikon('cikis') ?><span class="menu__yazi">Çıkış</span></button>
+                </form>
+            </div>
         </div>
     </nav>
 

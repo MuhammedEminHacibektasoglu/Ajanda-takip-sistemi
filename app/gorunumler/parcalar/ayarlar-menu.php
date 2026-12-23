@@ -1,10 +1,11 @@
 <?php
-// Ayarlar iç menüsü. Beklenen: $aktif ('profil' | 'guvenlik' | 'bildirimler' | 'eklentiler' | 'hesap')
+// Ayarlar iç menüsü. Beklenen: $aktif ('profil' | 'guvenlik' | 'bildirimler' | 'eklentiler' | 'istatistik' | 'hesap')
 $ayarBolumleri = [
     'profil'      => ['/ayarlar', 'Profil'],
     'guvenlik'    => ['/ayarlar/guvenlik', 'Güvenlik'],
     'bildirimler' => ['/ayarlar/bildirimler', 'Bildirimler'],
     'eklentiler'  => ['/ayarlar/eklentiler', 'Eklentiler'],
+    'istatistik'  => ['/ayarlar/istatistik', 'İstatistik'],
     'hesap'       => ['/ayarlar/hesap', 'Hesap'],
 ];
 ?>

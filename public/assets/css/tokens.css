@@ -96,13 +96,14 @@
     --kose-sahne:  16px;   /* yalnızca ana not alanı */
 
     /* --- Ölçüler --- */
-    --menu-genislik: 208px;
+    --ray-genislik: 64px;     /* ana menünün dar ikon sütunu */
+    --gorev-sutun: 232px;     /* Görevler sayfasının sol alt sütunu */
     --alt-cubuk-yukseklik: 72px;
     --ayrinti-genislik: 360px;   /* sağdaki not ayrıntı paneli */
-    --ayrinti-genislik-sabit: clamp(400px, calc(100vw - var(--menu-genislik) - 520px - var(--b-10) - var(--b-6)), 840px); /* sabit kip (≥1280px): içerik alanı = 100vw − menü − panel − sol dolgu 40 − aralık 24; ~520px kalır */
+    --ayrinti-genislik-sabit: clamp(400px, calc(100vw - var(--ray-genislik) - 520px - var(--b-10) - var(--b-6)), 840px); /* sabit kip (≥1280px): içerik alanı = 100vw − ray − panel − sol dolgu 40 − aralık 24; ~520px kalır */
     --cekmece-genislik: 280px;   /* mobil çekmece menü */
     --ust-cubuk-yukseklik: 56px; /* mobil üst çubuk */
-    --menu-liste-yukseklik: 40vh; /* sol menüde liste alanı; fazlası kaydırılır */
+    --menu-liste-yukseklik: 40vh; /* Görevler alt sütununda liste alanı; fazlası kaydırılır */
     --dokunma: 44px;       /* en küçük dokunma hedefi */
     --sutun-genislik: 272px;     /* Kanban sütunu */
     --zaman-satir: 52px;         /* zaman çizelgesinde bir çubuk satırı */
@@ -114,4 +115,9 @@
     --sure-hizli: 150ms;
     --sure-orta:  220ms;
     --egri: cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* Görev sayfalarında alt sütun da yer kaplar: sabit panel daralır, orta listeye ~456px kalır */
+body:has(.gorev-duzen) {
+    --ayrinti-genislik-sabit: clamp(400px, calc(100vw - var(--ray-genislik) - var(--gorev-sutun) - 480px - var(--b-10) - var(--b-6)), 840px);
 }

@@ -1,5 +1,5 @@
 <?php
-// Tanıtım sayfası.
+// Tanıtım ve Yardım sayfaları.
 
 class SayfaDenetleyici
 {
@@ -17,5 +17,10 @@ class SayfaDenetleyici
             'depo'    => $depo,
             'yildiz'  => $yildiz,
         ], 'tanitim'));
+    }
+
+    public function yardim(): void
+    {
+        Yanit::html(Gorunum::cizdir('yardim', ['baslik' => 'Yardım', 'kimlik' => 'yardim']));
     }
 }

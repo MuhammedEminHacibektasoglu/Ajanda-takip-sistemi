@@ -1,6 +1,6 @@
 /*
- * Sol menüdeki "Görevler" bölümünün aç/kapa durumu ve liste yönetimi: "Liste ekle", her listede "…" (düzenle, sil) ve rozet sayıları.
- * Menü sunucuda çizilir; ad/renk/simge değişince ya da liste eklenip silinince sayfa yeniden yüklenir
+ * Profil açılır menüsü (her sayfada) ve Görevler alt sütunundaki liste yönetimi: "Liste ekle", her listede "…" (düzenle, sil) ve rozet sayıları.
+ * Sütun sunucuda çizilir; ad/renk/simge değişince ya da liste eklenip silinince sayfa yeniden yüklenir
  * (bildirim Ajanda.sonrakiBildirim ile yeni sayfada gösterilir). Sayılar sayfa içinde Ajanda.menu ile güncellenir.
  */
 (function () {
@@ -25,25 +25,27 @@
             if (l) Ajanda.menu.sayiAyarla(listeId, l.acik_sayi + fark);
         }
     };
-    // ---------- "Görevler" bölümünü aç/kapat (durum localStorage'da; sayfa bölümün içindeyse hep açık) ----------
-    var bolumDugme = document.getElementById('menu-gorevler-dugme');
-    var bolumIcerik = document.getElementById('menu-gorevler');
-    if (bolumDugme && bolumIcerik) {
-        var ANAHTAR = 'menu-gorevler-acik';
-        var zorunluAcik = document.getElementById('menu-gorevler-bolum').getAttribute('data-icinde') === '1';
-        var bolumAyarla = function (acik) {
-            bolumDugme.setAttribute('aria-expanded', acik ? 'true' : 'false');
-            bolumIcerik.hidden = !acik;
-        };
-        var kayitli = true;
-        try { kayitli = window.localStorage.getItem(ANAHTAR) !== '0'; } catch (h) { /* depolama kapalı: açık kalır */ }
-        bolumAyarla(zorunluAcik || kayitli);
-        bolumDugme.addEventListener('click', function () {
-            var acik = bolumDugme.getAttribute('aria-expanded') !== 'true';
-            bolumAyarla(acik);
-            // Bölümün içindeki bir sayfada kapatmak yalnızca bu sayfa için; kalıcı tercih yazılmaz (sonraki sayfada yine açılır)
-            if (zorunluAcik) return;
-            try { window.localStorage.setItem(ANAHTAR, acik ? '1' : '0'); } catch (h) { /* yok say */ }
+    // ---------- Profil menüsü: aç/kapa, Esc ve dışarı tıklama tarayıcının popover'ından; burada durum ve klavye ----------
+    var profilDugme = document.getElementById('profil-dugme');
+    var profil = document.getElementById('profil-menu');
+    if (profilDugme && profil) {
+        var ogeler = profil.querySelectorAll('a, button');
+        profil.addEventListener('toggle', function (o) {
+            var acik = o.newState === 'open';
+            profilDugme.setAttribute('aria-expanded', acik ? 'true' : 'false');
+            if (acik) ogeler[0].focus();
+        });
+        profil.addEventListener('keydown', function (o) {
+            var i = Array.prototype.indexOf.call(ogeler, document.activeElement), n = ogeler.length;
+            var hedef = { ArrowDown: (i + 1) % n, ArrowUp: (i - 1 + n) % n, Home: 0, End: n - 1 }[o.key];
+            if (hedef === undefined) return;
+            o.preventDefault();
+            ogeler[hedef].focus();
+        });
+        // Sekmeyle dışarı çıkınca kapanır
+        profil.addEventListener('focusout', function (o) {
+            var h = o.relatedTarget;
+            if (h && h !== profilDugme && !profil.contains(h)) profil.hidePopover();
         });
     }
 

@@ -265,7 +265,8 @@
         kapatDugme.addEventListener('click', function () { kapat(true); });
         ortu.addEventListener('click', function () { kapat(true); });
         document.addEventListener('keydown', function (olay) {
-            if (olay.key === 'Escape' && menu.classList.contains('acik')) kapat(true);
+            // Profil menüsü açıkken Esc yalnızca onu kapatır
+            if (olay.key === 'Escape' && menu.classList.contains('acik') && !menu.querySelector(':popover-open')) kapat(true);
         });
         // Masaüstüne geçilirse durumu temizle
         mobil.addEventListener('change', function () {

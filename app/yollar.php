@@ -53,7 +53,9 @@ return function (Router $r): void {
     $r->get('/gelen-kutusu', [GelenKutusuDenetleyici::class, 'goster'], $giris);
     $r->get('/takvim', [TakvimSayfasiDenetleyici::class, 'goster'], $giris);
     $r->get('/zaman-cizelgesi', [ZamanCizelgesiSayfasiDenetleyici::class, 'goster'], $giris);
-    $r->get('/istatistik', [IstatistikSayfasiDenetleyici::class, 'goster'], $giris);
+    $r->get('/istatistik', $eskiYol('/ayarlar/istatistik'));
+    $r->get('/ayarlar/istatistik', [IstatistikSayfasiDenetleyici::class, 'goster'], $giris);
+    $r->get('/yardim', [SayfaDenetleyici::class, 'yardim'], $giris);
     $r->get('/ara', [AramaSayfasiDenetleyici::class, 'goster'], $giris);
     $r->get('/ayarlar', [HesapAyarlariDenetleyici::class, 'profil'], $giris);
     $r->post('/ayarlar', [HesapAyarlariDenetleyici::class, 'profilKaydet'], $giris);

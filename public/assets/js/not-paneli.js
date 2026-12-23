@@ -4,6 +4,8 @@
  *   var panel = Ajanda.notPaneli.kur({ turler, listeler, onDegisti(not), onKapandi(neden, not) });
  *   panel.ac(notId, tetikleyici);   panel.kapat();   panel.acikMi();   panel.guncelle(not) (panel dışında değişen açık notu yansıtır)
  *
+ * Üst bar: Tamamlandı · Zaman (açılır kutuda Zaman girdisi) · Hatırlatıcı (açılır) · Önem (menü). Zaman eklentiler listesinde yer almaz.
+ * Açılır kutudaki geçersiz Zaman girdisi dışarı tıklamayla kaybolmaz (kutu açık kalır); Esc son kayıtlı değere döner.
  * Değişiklikler anında kaydedilir: metin girdileri 500 ms bekletilir (debounce), seçiciler hemen gider.
  * Kaydedilemezse alan eski değerine döner ve bildirim verilir. neden: 'kapat' | 'cope'.
  * Her eklenti satırı için aynı anda en çok BİR istek uçar; uçuştayken gelen düzenleme "beklemede" işaretlenir ve
@@ -42,6 +44,13 @@
             var hatKutular = Array.prototype.slice.call(document.querySelectorAll('#np-hatirlatici input'));
             var hatYardim = document.getElementById('np-hatirlatici-yardim');
             var HAT_EN_COK = 3;
+            var zamanDugme = document.getElementById('np-zaman');
+            var zamanKutu = document.getElementById('np-zaman-kutu');
+            var hatDugme = document.getElementById('np-hat-dugme');
+            var hatKutu = document.getElementById('np-hat-kutu');
+            var hatSayi = document.getElementById('np-hat-sayi');
+            // Eklentilerin sabit sırası: Açıklama, Adres, Dosya, Para, sonra kullanıcının (sayı) türleri
+            var TIP_SIRASI = { uzun_metin: 0, konum: 1, dosya: 2, para: 3 };
             var turler = secenekler.turler;
             var listeler = secenekler.listeler;
 
@@ -65,13 +74,29 @@
             var kapatDugme = document.getElementById('np-kapat');
             function sabitMi() { return !!genis && genis.matches; }
 
+            function satirDegisti(satir) {
+                satir.anahtar = satir.anahtar || 'e' + (++satirSayaci);
+                planla(satir.anahtar, BEKLEME, function () { eklentiKaydet(satir); });
+            }
             var eklentiler = E.liste(document.getElementById('np-eklentiler'), {
-                degisti: function (satir) {
-                    satir.anahtar = satir.anahtar || 'e' + (++satirSayaci);
-                    planla(satir.anahtar, BEKLEME, function () { eklentiKaydet(satir); });
+                degisti: satirDegisti,
+                kaldirIstegi: eklentiSil,
+                sira: function (tur) {
+                    return tur.tip in TIP_SIRASI ? TIP_SIRASI[tur.tip] : 4 + turler.map(function (t) { return t.id; }).indexOf(tur.id);
                 },
-                kaldirIstegi: eklentiSil
+                etiketGizli: function (tur) { return tur.tip !== 'sayi'; },   // hazır türlerin görünen adı yok
+                dosyaYardimsiz: true   // tür/boyut bilgisi Yardım sayfasında
             });
+            // Üst bardaki Zaman: tek satırlı ayrı bir liste; kayıt yolu öteki eklentilerle aynı
+            var zamanListe = E.liste(document.getElementById('np-zaman-satir'), {
+                degisti: satirDegisti,
+                kaldirIstegi: eklentiSil,
+                etiketGizli: function () { return true; },
+                kaldirYazisi: 'Tarihi kaldır'
+            });
+            function tumSatirlar() { return zamanListe.satirlar().concat(eklentiler.satirlar()); }
+            function zamanEklentisi() { return not.eklentiler.filter(function (e) { return e.tip === 'tarih'; })[0]; }
+            function sunucuyaEsle() { eklentiler.sunucuyaEsle(not); zamanListe.sunucuyaEsle(not); }
 
             // ---------- Yardımcılar ----------
             function bildir(mesaj, hata) {
@@ -92,7 +117,8 @@
                     delete zamanlayicilar[k];
                     z.is();
                 });
-                var sonuclar = [];
+                // Açık kutudaki geçersiz Zaman girdisi "kaydedilemeyen değişiklik" sayılır (kapatma ve görev değiştirme durur)
+                var sonuclar = !zamanKutu.hidden && zamanGecersiz() ? [{ tamam: false }] : [];
                 function bosalt() {
                     if (!bekleyen.length) return Promise.resolve(sonuclar);
                     return Promise.all(bekleyen.slice()).then(function (s) {
@@ -105,7 +131,7 @@
 
             /** Dosya yüklemesi sürüyor mu? (Yükleme bitmeden kapatmak ya da başka nota geçmek dosyayı kaybettirir.) */
             function yuklemeSuruyor() {
-                return eklentiler.satirlar().some(function (s) { return s.mesgul(); });
+                return tumSatirlar().some(function (s) { return s.mesgul(); });
             }
 
             /** Bekleyen işlere bir söz ekler; bitince listeden düşer (hepsiniKaydet bunları bekler). */
@@ -146,11 +172,10 @@
                     || eklentiler.satirlar().some(function (r) { return r.ucusta || r.beklemede || r.id === null || r.mesgul(); });
                 if (!bekleyenVar && JSON.stringify(eski.eklentiler) !== JSON.stringify(not.eklentiler)) {
                     // Eklenti değerleri dışarıda değişti (ör. takvimde sürükleme) ve panelde bekleyen düzenleme yok: satırlar yeniden kurulur
-                    eklentiler.temizle();
-                    not.eklentiler.forEach(function (e) { eklentiler.ekle(turDe(e), e.deger, e.id).notId = not.id; });
-                } else {
-                    eklentiler.sunucuyaEsle(not);
+                    eklentileriDoldur();
+                    if (zamanKutu.hidden) zamanKur();
                 }
+                sunucuyaEsle();
             }
 
             // ---------- Doldurma ----------
@@ -167,17 +192,124 @@
                 bolumSec.value = String(not.bolum_id);
             }
             function turDe(e) { return { id: e.tur_id, ad: e.tur_ad, tip: e.tip, ayarlar: e.ayarlar }; }
+            function eklentileriDoldur() {
+                eklentiler.temizle();
+                not.eklentiler.forEach(function (e) { if (e.tip !== 'tarih') eklentiler.ekle(turDe(e), e.deger, e.id).notId = not.id; });
+            }
+
+            // ---------- Üst bar: Zaman ----------
+            /** Açılır kutudaki Zaman satırını sunucudaki değerden yeniden kurar (yoksa boş taslak). Kaydı süren satıra dokunmaz. */
+            function zamanKur() {
+                var s = zamanListe.satirlar()[0];
+                if (s && s.notId === not.id && (s.ucusta || zamanlayicilar[s.anahtar])) return;
+                var z = zamanEklentisi();
+                var tur = z ? turDe(z) : turler.filter(function (t) { return t.tip === 'tarih'; })[0];
+                zamanListe.temizle();
+                if (!tur) return;
+                s = zamanListe.ekle(tur, z ? z.deger : null, z ? z.id : null);
+                s.notId = not.id;
+                s.kaldirDugmesi.hidden = !z;
+            }
+            /** Girdi eksik/yanlış ya da sunucunun reddettiği, henüz kayıtlı olmayan bir değer mi? */
+            function zamanGecersiz() {
+                var s = zamanListe.satirlar()[0];
+                return !!s && (!!s.istemciHatasi() || (s.hatali() && JSON.stringify(s.oku()) !== JSON.stringify(s.sonDeger)));
+            }
+            /** "gg.aa.yyyy [ss:dd][ – gg.aa.yyyy [ss:dd]]"; aynı gün saatli bitiş "14:00–16:00" biçiminde. */
+            function zamanYazisi(d) {
+                function gun(g) { return g.split('-').reverse().join('.'); }
+                var metin = gun(d.tarih) + (d.saat ? ' ' + d.saat : '');
+                if (!d.bitis_tarih) return metin;
+                if (d.bitis_tarih === d.tarih) return d.bitis_saat ? metin + '–' + d.bitis_saat : metin;
+                return metin + ' – ' + gun(d.bitis_tarih) + (d.bitis_saat ? ' ' + d.bitis_saat : '');
+            }
+            function zamanCiz() {
+                var z = zamanEklentisi();
+                var metin = z && z.deger ? zamanYazisi(z.deger) : null;
+                zamanDugme.classList.toggle('np__zaman--bos', !metin);
+                zamanDugme.replaceChildren();
+                if (!metin) zamanDugme.appendChild(Ajanda.ikon('takvim', 18));
+                zamanDugme.appendChild(el('span', null, metin || 'Tarih ekle'));
+                if (metin) zamanDugme.setAttribute('aria-label', 'Zaman: ' + metin); else zamanDugme.removeAttribute('aria-label');
+            }
+
+            // ---------- Üst bar: açılır kutular (Zaman, Hatırlatıcı) ----------
+            var acikKutu = null;   // {dugme, kutu}
+            function kutuKapat(odakDon) {
+                if (!acikKutu) return;
+                var k = acikKutu;
+                acikKutu = null;
+                k.kutu.hidden = true;
+                k.dugme.setAttribute('aria-expanded', 'false');
+                if (odakDon) k.dugme.focus();
+            }
+            /** Dışarı tıklama / odak çıkışı: geçersiz Zaman girdisi varsa kutu açık kalır ve hata gösterilir; bekleyen geçerli değer hemen gider. */
+            function kutuyuBirak() {
+                if (acikKutu.kutu === zamanKutu) {
+                    var s = zamanListe.satirlar()[0];
+                    if (zamanGecersiz()) {
+                        if (s.istemciHatasi()) s.hataGoster(s.istemciHatasi());
+                        return false;
+                    }
+                    var z = s && zamanlayicilar[s.anahtar];
+                    if (z) { clearTimeout(z.sayac); delete zamanlayicilar[s.anahtar]; z.is(); }
+                }
+                kutuKapat(false);
+                return true;
+            }
+            /** Esc: geçersiz girdi son kayıtlı değere döner. */
+            function kutudanVazgec() {
+                if (acikKutu.kutu === zamanKutu && zamanGecersiz()) {
+                    var s = zamanListe.satirlar()[0];
+                    clearTimeout(zamanlayicilar[s.anahtar] && zamanlayicilar[s.anahtar].sayac);
+                    delete zamanlayicilar[s.anahtar];
+                    s.beklemede = false;
+                    s.girdi.yaz(s.sonDeger);
+                    s.hataTemizle();
+                    bildir('Değişiklik geri alındı.');
+                    kutuKapat(true);
+                    return;
+                }
+                var dugme = acikKutu.dugme;
+                kutuyuBirak();
+                dugme.focus();
+            }
+            [[zamanDugme, zamanKutu], [hatDugme, hatKutu]].forEach(function (c) {
+                c[0].addEventListener('click', function () {
+                    if (acikKutu && acikKutu.dugme === c[0]) { kutuyuBirak(); return; }
+                    if (acikKutu && !kutuyuBirak()) return;
+                    if (c[1] === zamanKutu) zamanKur();
+                    acikKutu = { dugme: c[0], kutu: c[1] };
+                    c[1].hidden = false;
+                    c[0].setAttribute('aria-expanded', 'true');
+                    var ilk = c[1].querySelector('input:not(:disabled)');
+                    (ilk || c[1].querySelector('button') || c[0]).focus();
+                });
+            });
+            // Çakışma penceresi (dialog) açıkken kutu olduğu gibi kalır: girdi kaybolmaz
+            function kutuDisi(o) {
+                if (!acikKutu || document.querySelector('dialog[open]')) return;
+                if (!acikKutu.kutu.contains(o.target) && !acikKutu.dugme.contains(o.target)) kutuyuBirak();
+            }
+            document.addEventListener('mousedown', kutuDisi, true);
+            document.addEventListener('focusin', kutuDisi);
+            document.addEventListener('keydown', function (o) {
+                if (o.key !== 'Escape' || !acikKutu || document.querySelector('dialog[open]')) return;
+                o.preventDefault();
+                o.stopPropagation();
+                kutudanVazgec();
+            }, true);
 
             function doldur() {
                 baslik.value = not.baslik;
                 baslikHataGoster('');
                 tamamlandi.checked = not.tamamlandi;
                 Ajanda.onemDugmesiniCiz(onemli, not.onem);
-                olusturma.textContent = not.olusturma_gosterim;
+                olusturma.textContent = not.olusturma_gosterim.replace(/ \d\d:\d\d$/, '');
                 sablonDugme.href = '/asistan/sablon/yeni?not=' + not.id;
                 secicileriDoldur();
-                eklentiler.temizle();
-                not.eklentiler.forEach(function (e) { eklentiler.ekle(turDe(e), e.deger, e.id).notId = not.id; });
+                eklentileriDoldur();
+                zamanKur();
                 hatirlaticiGoster();
                 bildir('');
             }
@@ -235,10 +367,19 @@
             });
             tamamlandi.addEventListener('change', function () { cekirdekKaydet(not.id, { tamamlandi: tamamlandi.checked }); });
             onemli.addEventListener('click', function () {
-                var yeni = (Number(onemli.dataset.onem) + 1) % 6; // düğmedeki son değerden döner: hızlı basışlar sırayla kaydedilir, sonuncusu kalır
-                Ajanda.onemDugmesiniCiz(onemli, yeni);
-                bildir(yeni ? 'Önem: ' + yeni + ' / 5.' : 'Önem yok.');
-                cekirdekKaydet(not.id, { onem: yeni });
+                var simdiki = Number(onemli.dataset.onem);
+                Ajanda.acilirMenu(onemli, [0, 1, 2, 3, 4, 5].map(function (n) {
+                    return {
+                        ad: n === 0 ? 'Önem yok' : 'Önem ' + n + (n === 1 ? ' (en düşük)' : n === 5 ? ' (en yüksek)' : ''),
+                        ikon: 'bayrak', secili: n === simdiki,
+                        calistir: function () {
+                            if (n === simdiki) return;
+                            Ajanda.onemDugmesiniCiz(onemli, n);
+                            bildir(n ? 'Önem: ' + n + ' / 5.' : 'Önem yok.');
+                            cekirdekKaydet(not.id, { onem: n });
+                        }
+                    };
+                }));
             });
             listeSec.addEventListener('change', function () {
                 var liste = listeler.filter(function (l) { return l.id === Number(listeSec.value); })[0];
@@ -258,7 +399,8 @@
             function hatirlaticiGoster() {
                 if (!not) return;
                 var secili = not.hatirlaticilar || [];
-                var zaman = not.eklentiler.filter(function (e) { return e.tip === 'tarih'; })[0];
+                zamanCiz();
+                var zaman = zamanEklentisi();
                 var zamanVar = !!zaman;
                 var saatsiz = zamanVar && !(zaman.deger && zaman.deger.saat);
                 hatKutular.forEach(function (k) {
@@ -271,7 +413,11 @@
                     k.checked = !gizli && secili.indexOf(Number(k.value)) >= 0;
                     k.disabled = !zamanVar || (!k.checked && secili.length >= HAT_EN_COK);
                 });
-                hatYardim.textContent = zamanVar ? 'En çok ' + HAT_EN_COK + ' hatırlatıcı seçilebilir.' + (saatsiz ? ' Saatsiz görevde hatırlatıcı gün bazlıdır.' : '') : 'Hatırlatıcı için önce bir Zaman eklentisi ekle.';
+                hatYardim.textContent = zamanVar ? 'En çok ' + HAT_EN_COK + ' hatırlatıcı seçilebilir.' + (saatsiz ? ' Saatsiz görevde hatırlatıcı gün bazlıdır.' : '') : 'Hatırlatıcı için önce bir tarih ekle.';
+                var sayi = zamanVar ? secili.length : 0;
+                hatSayi.textContent = sayi;
+                hatSayi.hidden = !sayi;
+                hatDugme.setAttribute('aria-label', 'Hatırlatıcı, ' + (sayi ? sayi + ' seçili' : 'seçili yok'));
             }
             hatKutular.forEach(function (k) {
                 k.addEventListener('change', function () {
@@ -332,12 +478,15 @@
                         .then(function (y) {
                             if (!y.tamam) {
                                 if (!satir.beklemede) satir.hataGoster(y.vazgecildi ? 'Çakışma nedeniyle kaydedilmedi.' : y.hata);
+                                if (!satir.beklemede && aciktaMi(notId)) bildir(y.vazgecildi ? 'Çakışma nedeniyle kaydedilmedi.' : 'Kaydedilemedi: ' + y.hata, !y.vazgecildi);
                                 return y;
                             }
                             satir.id = y.veri.eklenti.id;
+                            satir.sonDeger = y.veri.eklenti.deger;
+                            if (satir.tur.tip === 'tarih') satir.kaldirDugmesi.hidden = false;
                             guncelle(y.veri.not);
                             if (aciktaMi(notId)) {
-                                eklentiler.sunucuyaEsle(not);
+                                sunucuyaEsle();
                                 bildir(satir.tur.ad + ' eklendi.');
                             }
                             return y;
@@ -355,7 +504,7 @@
                         guncelle(y.veri.not);
                         if (aciktaMi(notId)) {
                             // Satırda bu arada yeni bir düzenleme varsa (beklemede) onun değeri korunur
-                            eklentiler.sunucuyaEsle(not);
+                            sunucuyaEsle();
                             bildir(satir.tur.ad + ' kaydedildi.');
                         }
                         return y;
@@ -392,15 +541,20 @@
                     if (!y.tamam) { satir.hataGoster(y.hata); bildir('Silinemedi: ' + y.hata, true); return; }
                     guncelle(y.veri.not);
                     if (!aciktaMi(notId)) return;
-                    eklentiler.sil(satir);
-                    eklentiler.sunucuyaEsle(not);
+                    if (satir.tur.tip === 'tarih') {
+                        zamanListe.temizle();
+                        kutuKapat(false);
+                        zamanDugme.focus();
+                    } else {
+                        eklentiler.sil(satir);
+                        ekleDugme.focus();
+                    }
+                    sunucuyaEsle();
                     bildir(satir.tur.ad + ' kaldırıldı.');
-                    ekleDugme.focus();
                 });
             }
 
             function taslakEkle(tur) {
-                if (eklentiler.engel(tur)) return;   // görevde zaten Zaman eklentisi var
                 var satir = eklentiler.ekle(tur, null);
                 satir.notId = not.id;
                 satir.odakla();
@@ -411,7 +565,7 @@
             }
             ekleDugme.addEventListener('click', function () {
                 E.turMenusu({
-                    turler: turler, engel: eklentiler.engel, ankraj: ekleDugme, odakDon: ekleDugme, secildi: taslakEkle,
+                    turler: turler.filter(function (t) { return t.tip !== 'tarih'; }), ankraj: ekleDugme, odakDon: ekleDugme, secildi: taslakEkle,
                     yeniTur: function () { E.turDialogu({ onKaydet: function (tur) { turler.push(tur); taslakEkle(tur); } }); }
                 });
             });
@@ -506,6 +660,7 @@
                 if (!acik || (sabitMi() && tetik)) tetikleyici = tetik || document.activeElement;
                 acik = true;
                 not = null;
+                kutuKapat(false);
                 panel.hidden = false;
                 bos.hidden = true;
                 kapatDugme.hidden = false;
@@ -540,6 +695,7 @@
             }
 
             function kapatTemiz(neden) {
+                kutuKapat(false);
                 acik = false;
                 panel.classList.remove('np--acik');
                 document.body.classList.remove('panel-acik');
@@ -595,7 +751,7 @@
                     z.is();
                 });
                 // Uçuştaki isteğin ardından bekleyen yeni değer de gönderilir
-                eklentiler.satirlar().forEach(function (satir) {
+                tumSatirlar().forEach(function (satir) {
                     if (satir.ucusta && satir.beklemede && satir.id !== null) {
                         satir.beklemede = false;
                         var d = satir.oku();
@@ -610,7 +766,7 @@
              * sayfadan ayrılmadan önce uyarır.
              */
             function kurtarilamayanVarMi() {
-                return acik && not && eklentiler.satirlar().some(function (satir) {
+                return acik && not && tumSatirlar().some(function (satir) {
                     return satir.mesgul() || (satir.id === null && satir.ucusta);
                 });
             }

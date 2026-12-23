@@ -17,43 +17,48 @@
         <p id="np-hata" class="bildirim bildirim--hata" role="alert" hidden></p>
 
         <div id="np-icerik" hidden>
+            <div class="np__bar">
+                <label class="np__tamam"><input type="checkbox" id="np-tamamlandi" aria-label="Tamamlandı"></label>
+                <span class="np__ayrac" aria-hidden="true"></span>
+                <button type="button" id="np-zaman" class="np__zaman" aria-haspopup="dialog" aria-expanded="false" aria-controls="np-zaman-kutu"></button>
+                <div id="np-zaman-kutu" class="np__kutu" role="dialog" aria-label="Zaman" hidden>
+                    <ul id="np-zaman-satir" class="eklenti-liste"></ul>
+                </div>
+                <button type="button" id="np-hat-dugme" class="ikon-dugme np__hat-dugme" aria-haspopup="dialog" aria-expanded="false" aria-controls="np-hat-kutu" title="Hatırlatıcı"><?= ikon('zil', 20) ?><span id="np-hat-sayi" class="np__hat-sayi" aria-hidden="true" hidden></span></button>
+                <div id="np-hat-kutu" class="np__kutu" role="dialog" aria-label="Hatırlatıcı" hidden>
+                    <fieldset class="np__hat-grup" id="np-hatirlatici" aria-describedby="np-hatirlatici-yardim">
+                        <legend class="gorsel-gizli">Görevin zamanından ne kadar önce hatırlatılsın (en çok <?= (int) Hatirlatici::EN_COK ?>)</legend>
+                        <?php foreach (Hatirlatici::SECENEKLER as $dk): ?>
+                            <label class="np__hat" data-gun="<?= in_array($dk, Hatirlatici::GUN_SECENEKLERI, true) ? '1' : '0' ?>"><input type="checkbox" value="<?= (int) $dk ?>"><span data-ad="<?= e(Hatirlatici::secenekAdi($dk)) ?>" data-saatsiz-ad="<?= e(Hatirlatici::secenekAdi($dk, true)) ?>"><?= e(Hatirlatici::secenekAdi($dk)) ?></span></label>
+                        <?php endforeach; ?>
+                    </fieldset>
+                    <p id="np-hatirlatici-yardim" class="alan__yardim"></p>
+                </div>
+                <button type="button" id="np-onemli" class="onemli-dugme np__onem" data-onem="0" aria-haspopup="menu" aria-expanded="false" aria-label="Önem: yok"><?= ikon('bayrak', 18) ?></button>
+            </div>
+
             <label class="gorsel-gizli" for="np-baslik">Başlık</label>
             <input type="text" id="np-baslik" class="np__baslik" maxlength="120" autocomplete="off" aria-describedby="np-baslik-hata">
             <p id="np-baslik-hata" class="alan__hata" role="alert" hidden></p>
 
-            <div class="np__satir">
-                <label class="np__tamam"><input type="checkbox" id="np-tamamlandi"><span>Tamamlandı</span></label>
-                <button type="button" id="np-onemli" class="onemli-dugme" data-onem="0" aria-label="Önem yok. Değiştirmek için basın"><?= ikon('bayrak', 18) ?>Önem yok</button>
-            </div>
-
-            <div class="np__alanlar">
-                <div class="np__alan"><label for="np-liste">Liste</label><select id="np-liste" class="girdi"></select></div>
-                <div class="np__alan"><label for="np-bolum">Bölüm</label><select id="np-bolum" class="girdi"></select></div>
+            <div class="np__yer">
+                <label class="gorsel-gizli" for="np-liste">Liste</label><select id="np-liste" class="girdi"></select>
+                <span aria-hidden="true">›</span>
+                <label class="gorsel-gizli" for="np-bolum">Bölüm</label><select id="np-bolum" class="girdi"></select>
             </div>
 
             <section aria-labelledby="np-eklentiler-baslik" class="np__eklentiler">
-                <h3 id="np-eklentiler-baslik" class="np__alt-baslik">Eklentiler</h3>
+                <h3 id="np-eklentiler-baslik" class="gorsel-gizli">Eklentiler</h3>
                 <ul id="np-eklentiler" class="eklenti-liste"></ul>
                 <button type="button" id="np-eklenti-ekle" class="eklenti-ekle-dugme" aria-haspopup="listbox" aria-expanded="false">
                     <?= ikon('arti', 18) ?><span>Eklenti ekle</span>
                 </button>
             </section>
 
-            <section aria-labelledby="np-hatirlatici-baslik" class="np__hatirlatici">
-                <h3 id="np-hatirlatici-baslik" class="np__alt-baslik">Hatırlatıcı</h3>
-                <fieldset class="np__hat-grup" id="np-hatirlatici" aria-describedby="np-hatirlatici-yardim">
-                    <legend class="gorsel-gizli">Görevin zamanından ne kadar önce hatırlatılsın (en çok <?= (int) Hatirlatici::EN_COK ?>)</legend>
-                    <?php foreach (Hatirlatici::SECENEKLER as $dk): ?>
-                        <label class="np__hat" data-gun="<?= in_array($dk, Hatirlatici::GUN_SECENEKLERI, true) ? '1' : '0' ?>"><input type="checkbox" value="<?= (int) $dk ?>"><span data-ad="<?= e(Hatirlatici::secenekAdi($dk)) ?>" data-saatsiz-ad="<?= e(Hatirlatici::secenekAdi($dk, true)) ?>"><?= e(Hatirlatici::secenekAdi($dk)) ?></span></label>
-                    <?php endforeach; ?>
-                </fieldset>
-                <p id="np-hatirlatici-yardim" class="alan__yardim"></p>
-            </section>
-
-            <p class="soluk np__olusturma">Oluşturulma: <span id="np-olusturma"></span></p>
-            <div class="np__eylemler">
+            <div class="np__alt">
                 <a class="dugme dugme--ikincil" id="np-sablon-yap" href="/asistan/sablon/yeni">Bu görevi şablon yap</a>
-                <button type="button" id="np-cope-at" class="dugme dugme--tehlike"><?= ikon('cop', 18) ?><span>Çöpe at</span></button>
+                <span class="soluk np__olusturma"><span class="gorsel-gizli">Oluşturulma: </span><span id="np-olusturma"></span></span>
+                <button type="button" id="np-cope-at" class="dugme dugme--tehlike np__cop" aria-label="Çöpe at" title="Çöpe at"><?= ikon('cop', 18) ?></button>
             </div>
         </div>
     </div>

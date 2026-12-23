@@ -124,12 +124,14 @@
         return r;
     };
 
-    /** Önem döngü düğmesinin görünümünü ayarlar (simge + sayı ya da "Önem yok") ve erişilebilir adını verir. */
+    /** Önem düğmesinin görünümü: bayrak simgesi + (önem varsa) sayı; erişilebilir ad "Önem: yok" / "Önem: 3". */
     Ajanda.onemDugmesiniCiz = function (dugme, onem) {
         dugme.dataset.onem = String(onem);
         dugme.className = dugme.className.replace(/\bonem-\d\b/g, '').trim() + (onem ? ' onem-' + onem : '');
-        dugme.setAttribute('aria-label', onem ? 'Önem: ' + onem + ' / 5. Değiştirmek için basın' : 'Önem yok. Değiştirmek için basın');
-        dugme.replaceChildren(Ajanda.ikon('bayrak', 18), document.createTextNode(onem ? String(onem) : 'Önem yok'));
+        dugme.setAttribute('aria-label', 'Önem: ' + (onem || 'yok'));
+        dugme.title = onem ? 'Önem: ' + onem + ' / 5' : 'Önem yok';
+        dugme.replaceChildren(Ajanda.ikon('bayrak', 18));
+        if (onem) dugme.appendChild(document.createTextNode(String(onem)));
     };
 
     /** Sayfa yeniden yüklendikten sonra gösterilecek tek seferlik bildirim (silme gibi sayfa değiştiren işlemler için). */
@@ -176,7 +178,7 @@
 
     var acikAcilirMenu = null;
     /**
-     * "…" düğmelerinin açtığı küçük menü. ogeler: [{ad, ikon?, tehlike?, calistir()}]. ↑/↓/Home/End gezer, Enter seçer,
+     * "…" düğmelerinin açtığı küçük menü. ogeler: [{ad, ikon?, tehlike?, secili? (seçim menüsü: true/false), calistir()}]. ↑/↓/Home/End gezer, Enter seçer,
      * Esc kapatır (odak düğmeye döner), dışarı tıklayınca ya da Tab ile kapanır.
      */
     Ajanda.acilirMenu = function (ankraj, ogeler) {
@@ -185,6 +187,7 @@
         var dugmeler = ogeler.map(function (o) {
             var d = Ajanda.el('button', { type: 'button', role: 'menuitem', 'class': 'acilir-menu__oge' + (o.tehlike ? ' acilir-menu__oge--tehlike' : ''), tabindex: '-1' },
                 o.ikon ? Ajanda.ikon(o.ikon, 18) : null, Ajanda.el('span', null, o.ad));
+            if (o.secili !== undefined) { d.setAttribute('role', 'menuitemradio'); d.setAttribute('aria-checked', String(o.secili)); }
             d.addEventListener('click', function () { kapat(true); o.calistir(); });
             kutu.appendChild(d);
             return d;
@@ -217,7 +220,7 @@
         document.addEventListener('mousedown', disariTikla, true);
         document.addEventListener('keydown', tus, true);
         acikAcilirMenu = kapat;
-        dugmeler[0].focus();
+        (kutu.querySelector('[aria-checked="true"]') || dugmeler[0]).focus();
     };
 
     /* ---------- "/" kısayolu: arama ---------- */

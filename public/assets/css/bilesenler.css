@@ -152,6 +152,7 @@ fieldset.alan > legend { padding: 0; margin-bottom: var(--b-1); font-weight: 600
 }
 .acilir-menu__oge:hover { background: var(--hover); }
 .acilir-menu__oge--tehlike { color: var(--hata); }
+.acilir-menu__oge[aria-checked="true"] { background: var(--secili); font-weight: var(--agirlik-baslik); }
 
 /* ---------- Segment (görünüm seçici): aria-pressed düğmeleri ---------- */
 .segment { display: inline-flex; gap: 2px; padding: 2px; border-radius: var(--kose-dugme); box-shadow: var(--ic-cizgi-guclu); }

@@ -88,7 +88,7 @@
 
     var YAPICILAR = {
         konum: function (t, b, o) { return tekAlan('input', { type: 'text', maxlength: 250, placeholder: 'Yer ya da adres' }, t, o); },
-        uzun_metin: function (t, b, o) { return tekAlan('textarea', { rows: 3, maxlength: 5000 }, t, o); },
+        uzun_metin: function (t, b, o) { return tekAlan('textarea', { rows: 3, maxlength: 5000, placeholder: t.ad }, t, o); },
         sayi: function (t, b, o) { return sayisal(t, o, '0', null, (t.ayarlar && t.ayarlar.birim) || null); },
         para: function (t, b, o) { return sayisal(t, o, '0,00', '₺', null); },
 
@@ -194,7 +194,7 @@
             var dugme = el('label', { 'class': 'dugme dugme--ikincil dosya-girdi__dugme' }, dugmeYazi, secici);
             var durum = el('span', { 'class': 'dosya-girdi__durum', role: 'status' });
             var baglanti = el('a', { 'class': 'dosya-girdi__baglanti', hidden: '', rel: 'noopener' }, 'İndir');
-            var yardim = el('span', { 'class': 'dosya-girdi__yardim soluk' }, DOSYA_YARDIM);
+            var yardim = olaylar.dosyaYardimsiz ? null : el('span', { 'class': 'dosya-girdi__yardim soluk' }, DOSYA_YARDIM);
 
             function goster() {
                 dugmeYazi.textContent = yuk ? 'Dosyayı değiştir' : 'Dosya seç';
@@ -242,11 +242,11 @@
     /**
      * @param {{ad:string, tip:string, ayarlar:object}} tur
      * @param {*} deger başlangıç değeri (API biçiminde) ya da null
-     * @param {{degisti:function, hata:function, bitisZorunlu:boolean}} olaylar (bitisZorunlu yalnızca Zaman girdisinde)
+     * @param {{degisti:function, hata:function, bitisZorunlu:boolean, dosyaYardimsiz:boolean}} olaylar (bitisZorunlu yalnızca Zaman girdisinde)
      */
     E.girdi = function (tur, deger, olaylar) {
         olaylar = olaylar || {};
-        var kendi = { degisti: olaylar.degisti || bos(), hata: olaylar.hata, bitisZorunlu: olaylar.bitisZorunlu === true };
+        var kendi = { degisti: olaylar.degisti || bos(), hata: olaylar.hata, bitisZorunlu: olaylar.bitisZorunlu === true, dosyaYardimsiz: olaylar.dosyaYardimsiz === true };
         var g = YAPICILAR[tur.tip](tur, deger, kendi);
         if (!g.hata) g.hata = function () { return null; };
         if (deger != null) g.yaz(deger);
@@ -261,7 +261,8 @@
 
     /**
      * ul içindeki eklenti satırlarını yönetir.
-     * secenekler: { degisti(satir), kaldirIstegi(satir) }
+     * secenekler: { degisti(satir), kaldirIstegi(satir), sira?(tur) → sayı (küçük olan üstte), etiketGizli?(tur) → görünen ad gizlensin,
+     *               dosyaYardimsiz?, kaldirYazisi? (kaldır düğmesi simge yerine yazılı) }
      * Görevde en çok bir tarih-tipli eklenti olur (Zaman): engel(tur) menüde devre dışı nedenini verir.
      */
     E.liste = function (ul, secenekler) {
@@ -282,13 +283,16 @@
                 var satir = { tur: tur, id: kimlik || null, sonDeger: deger == null ? null : deger };
                 satir.girdi = E.girdi(tur, deger, {
                     degisti: function () { satir.hataTemizle(); if (secenekler.degisti) secenekler.degisti(satir); },
-                    hata: function (m) { satir.hataGoster(m); }
+                    hata: function (m) { satir.hataGoster(m); },
+                    dosyaYardimsiz: secenekler.dosyaYardimsiz
                 });
-                var kaldir = el('button', { type: 'button', 'class': 'ikon-dugme eklenti-satir__kaldir', 'aria-label': tur.ad + ' eklentisini kaldır' }, E.ikon('kapat', 18));
+                var kaldir = secenekler.kaldirYazisi
+                    ? el('button', { type: 'button', 'class': 'dugme dugme--tehlike eklenti-satir__kaldir' }, secenekler.kaldirYazisi)
+                    : el('button', { type: 'button', 'class': 'ikon-dugme eklenti-satir__kaldir', 'aria-label': tur.ad + ' eklentisini kaldır' }, E.ikon('kapat', 18));
                 kaldir.addEventListener('click', function () { secenekler.kaldirIstegi(satir); });
                 satir.eleman = el('li', { 'class': 'eklenti-satir' },
                     el('div', { 'class': 'eklenti-satir__ust' },
-                        el('span', { 'class': 'eklenti-satir__ad' }, tur.ad),
+                        el('span', { 'class': secenekler.etiketGizli && secenekler.etiketGizli(tur) ? 'gorsel-gizli' : 'eklenti-satir__ad' }, tur.ad),
                         el('div', { 'class': 'eklenti-satir__girdi' }, satir.girdi.eleman),
                         kaldir),
                     hataP);
@@ -312,9 +316,13 @@
                         if (d.length) a.setAttribute('aria-describedby', d.join(' ')); else a.removeAttribute('aria-describedby');
                     });
                 };
+                satir.hatali = function () { return !hataP.hidden; };
                 satir.odakla = function () { satir.girdi.odakla(); };
                 satir.kaldirDugmesi = kaldir;
-                ul.appendChild(satir.eleman);
+                var sonraki = null;
+                if (secenekler.sira) sonraki = satirlar.filter(function (s) { return secenekler.sira(s.tur) > secenekler.sira(tur); })
+                    .sort(function (a, b) { return secenekler.sira(a.tur) - secenekler.sira(b.tur); })[0];
+                ul.insertBefore(satir.eleman, sonraki ? sonraki.eleman : null);
                 satirlar.push(satir);
                 return satir;
             },

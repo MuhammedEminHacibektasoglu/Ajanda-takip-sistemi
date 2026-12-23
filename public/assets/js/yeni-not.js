@@ -109,9 +109,7 @@
     // Önem düğmesi yuvarlak: yalnızca simge + sayı (ad aria-label ve title'da)
     function onemCiz(n) {
         Ajanda.onemDugmesiniCiz(onemli, n);
-        onemli.removeChild(onemli.lastChild); // "Önem yok" / sayı metni
-        if (n) onemli.appendChild(document.createTextNode(String(n)));
-        onemli.title = n ? 'Önem: ' + n + ' / 5' : 'Önem yok';
+        onemli.setAttribute('aria-label', (n ? 'Önem: ' + n + ' / 5' : 'Önem yok') + '. Değiştirmek için basın');
     }
     onemCiz(0);
     onemli.addEventListener('click', function () {

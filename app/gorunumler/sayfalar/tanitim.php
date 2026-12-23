@@ -1,7 +1,7 @@
 <?php
 // Herkese açık tanıtım sayfası. Beklenen: $markaAd, $depo (['sahip','ad','adres'] ya da null)
 $goruntuler = [
-    ['takvim', 'Takvim',          'Gün, hafta, ay ve yıl görünümleri. Güne ya da saate tıklayıp görevi doğrudan o tarihe ekle.', 'Hafta görünümünde takvim: saatli görevler ve birkaç güne yayılan bir proje.'],
+    ['takvim', 'Takvim',          'Gün, hafta, ay ve yıl görünümleri. Güne ya da saate tıklayıp görev ekle; haftalık dersini bir kez yaz, dönem sonuna kadar tekrarlansın.', 'Hafta görünümünde takvim: dersler, saatli görevler ve birkaç güne yayılan bir proje.'],
     ['kanban', 'Liste ve Kanban', 'Görevleri bölümlere ayır, ilerledikçe sütundan sütuna taşı. Aynı liste iki görünümde de açılır.', 'Okul listesinin Kanban görünümü: Genel, Sürüyor ve Teslim edildi sütunları.'],
 ];
 $ozellikler = [

@@ -6,12 +6,13 @@ $bolumler = [
         'Listeler konuları ayırır (Okul, Ev). Her liste bölümlere ayrılabilir; Kanban görünümünde her bölüm bir sütundur.',
         'Bir göreve tıklayınca ayrıntıları açılır. Değişiklikler kendiliğinden kaydedilir.',
         'Bayrak düğmesiyle göreve düşük, orta ya da yüksek önem ver. Orta ve yüksek önemliler, tarihleri uzak olsa da Gelen Kutusu\'nda görünür.',
-        'Çöpe atılan görev Çöp kutusundan geri alınabilir. Oradan kalıcı silinen görev geri gelmez.',
+        'Çöpe atılan görev Çöp kutusundan geri alınabilir. Tekrarlanan görevde yalnızca onu ya da onu ve sonrakileri atabilirsin. Oradan kalıcı silinen görev geri gelmez.',
     ],
     'Eklentiler' => [
         'Başlık dışındaki her şey eklentidir: zaman, açıklama, para, adres, dosya. Görevin içindeki "Eklenti ekle" ile eklenir.',
         'Zaman eklentisinde saati boş bırakırsan görev tüm gün sayılır. Bitiş eklersen takvimde o süreye yayılır.',
         'Ders, toplantı, randevu için Zaman içindeki "Bu bir etkinlik" kutusunu işaretle. Aynı saate başka bir görev koyarsan uyarılırsın; etkinlik bitince kendiliğinden tamamlanır.',
+        'Haftalık ders gibi görevler için Zaman içindeki "Her hafta tekrarla" kutusunu işaretleyip son tarihi seç. Her hafta için ayrı bir görev oluşur (en çok 52); birini değiştirmek ötekileri etkilemez.',
         'Sayı takip etmek istersen (okunan sayfa, km) Ayarlar › Eklentiler\'den kendi türünü oluştur. Toplamlarını İstatistik gösterir.',
     ],
     'Gelen Kutusu ve bildirimler' => [

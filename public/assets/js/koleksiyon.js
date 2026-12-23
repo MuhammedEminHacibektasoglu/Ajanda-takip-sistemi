@@ -21,6 +21,7 @@
     var bildirimP = document.getElementById('notlar-bildirim');
     var baslikH = document.getElementById('sayfa-baslik');
     var onaydaki = null;                                     // kalıcı silme onayı bekleyen not (Çöp)
+    var cikanlar = {};                                       // listeden çıkan görevler (id → son hâl): panelden geri dönebilir
 
     function bildir(mesaj, hata) {
         bildirimP.classList.toggle('nsayfa__bildirim--hata', !!hata);
@@ -171,6 +172,7 @@
         if (i >= 0) {
             O.menuSayilari(notlar[i], yeni);
             notlar.splice(i, 1);
+            if (yeni) cikanlar[yeni.id] = yeni;
         }
         bildir(mesaj);
         ciz();
@@ -184,17 +186,22 @@
         listeler: listeler,
         onDegisti: function (yeni) {
             var i = notlar.findIndex(function (x) { return x.id === yeni.id; });
-            if (i < 0) return;
-            O.menuSayilari(notlar[i], yeni);
+            var eski = i < 0 ? cikanlar[yeni.id] : notlar[i];
+            if (!eski) return;
+            O.menuSayilari(eski, yeni);
             var cikti = yeni.silindi ? 'çöp kutusuna taşındı.'
                 : mod === 'tamamlananlar' && !yeni.tamamlandi ? 'yeniden açıldı, ' + yerMetni(yeni) + ' yerine döndü.'
                 : mod === 'etiket' && !yeni.etiketler.some(function (e) { return e.id === veri.etiket_id; }) ? 'artık bu etiketi taşımıyor.'
                 : null;
             if (cikti) {
-                notlar.splice(i, 1);
-                bildir('“' + yeni.baslik + '” ' + cikti);
+                cikanlar[yeni.id] = yeni;
+                if (i >= 0) {
+                    notlar.splice(i, 1);
+                    bildir('“' + yeni.baslik + '” ' + cikti);
+                }
             } else {
-                notlar[i] = yeni;
+                delete cikanlar[yeni.id];
+                if (i < 0) notlar.push(yeni); else notlar[i] = yeni;
             }
             ciz();
         },

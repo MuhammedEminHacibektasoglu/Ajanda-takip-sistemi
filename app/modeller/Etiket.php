@@ -59,19 +59,6 @@ class Etiket
         return $ad;
     }
 
-    public static function olustur(int $kullaniciId, mixed $ad): array
-    {
-        $ad = self::adiTemizle($ad);
-        $id = Veritabani::islem(function () use ($kullaniciId, $ad): int {
-            Kota::kilitle($kullaniciId);
-            if (self::adlaBul($kullaniciId, $ad) !== null) {
-                self::adKullaniliyor();
-            }
-            return self::ekleIci($kullaniciId, $ad);
-        });
-        return self::bul($id, $kullaniciId) + ['sayi' => 0];
-    }
-
     /** Yeniden adlandırır; kullanıcının etiketi değilse null. */
     public static function adlandir(int $id, int $kullaniciId, mixed $ad): ?array
     {

@@ -111,6 +111,7 @@
 
             /** Bekleyen zamanlayıcıları hemen çalıştırır; hepsi (zincirleme yeniden kayıtlar dahil) bitince çözülür. */
             function hepsiniKaydet() {
+                if (not) etiketAlani.gonder(); // Enter'a basılmadan bırakılan etiket yazısı da kaydedilir
                 Object.keys(zamanlayicilar).forEach(function (k) {
                     var z = zamanlayicilar[k];
                     clearTimeout(z.sayac);
@@ -206,11 +207,13 @@
                     if (y.tamam) {
                         guncelle(y.veri);
                         y.veri.etiketler.forEach(Ajanda.etiketKaydi);
+                        if (Ajanda.menu) Ajanda.menu.etiketleriCiz(); // tamamlanmış görevde sayı değişmez; yeni etiket yine görünmeli
                         if (aciktaMi(notId)) { etiketleriGoster(); bildir(mesaj); }
                     } else if (aciktaMi(notId)) {
                         etiketAlani.hata((y.alanlar && y.alanlar.ad) || y.hata);
                         if (govde.ad) etiketAlani.girdi.value = govde.ad;
                     }
+                    return y; // hepsiniKaydet: eklenemeyen etiket "kaydedilemeyen değişiklik"tir
                 }));
             }
 
@@ -797,6 +800,7 @@
             window.addEventListener('pagehide', function () {
                 if (!acik || !not) return;
                 ayriliyor = true;
+                etiketAlani.gonder();
                 Object.keys(zamanlayicilar).forEach(function (k) {
                     var z = zamanlayicilar[k];
                     clearTimeout(z.sayac);

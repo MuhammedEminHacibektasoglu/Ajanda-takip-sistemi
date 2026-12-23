@@ -3,16 +3,6 @@
 
 class EtiketApiDenetleyici extends ApiDenetleyici
 {
-    public function listele(): void
-    {
-        $this->yap(fn() => Etiket::hepsi($this->kullaniciId()));
-    }
-
-    public function olustur(): void
-    {
-        $this->yap(fn() => Etiket::olustur($this->kullaniciId(), $this->metinAlani($this->govde(), 'ad')), 201);
-    }
-
     public function guncelle(array $p): void
     {
         $this->yap(fn() => Etiket::adlandir($this->id($p), $this->kullaniciId(), $this->metinAlani($this->govde(), 'ad'))

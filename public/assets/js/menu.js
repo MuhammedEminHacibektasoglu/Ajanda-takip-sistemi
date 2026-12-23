@@ -30,7 +30,9 @@
             eski.forEach(function (e) { var k = Ajanda.etiketKaydi(e); k.sayi = Math.max(0, k.sayi - 1); });
             yeni.forEach(function (e) { Ajanda.etiketKaydi(e).sayi += 1; });
             etiketleriCiz();
-        }
+        },
+        /** Etiketler kartını yeniden çizer (yeni bir etiket kaydedilince). */
+        etiketleriCiz: function () { etiketleriCiz(); }
     };
     // ---------- İpucu: Esc, odağı ve fareyi oynatmadan kapatır (WCAG 1.4.13); öğeden ayrılınca yine çalışır ----------
     document.addEventListener('keydown', function (o) {

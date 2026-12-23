@@ -112,8 +112,6 @@ return function (Router $r): void {
     $r->post('/api/eklenti-turleri/{id}/sil', [EklentiTuruApiDenetleyici::class, 'sil'], $giris);
     $r->post('/api/notlar/{id}/tasi', [NotApiDenetleyici::class, 'tasi'], $giris);
     $r->post('/api/notlar/{id}/kalici-sil', [NotApiDenetleyici::class, 'kaliciSil'], $giris);
-    $r->get('/api/etiketler', [EtiketApiDenetleyici::class, 'listele'], $giris);
-    $r->post('/api/etiketler', [EtiketApiDenetleyici::class, 'olustur'], $giris);
     $r->post('/api/etiketler/{id}', [EtiketApiDenetleyici::class, 'guncelle'], $giris);
     $r->post('/api/etiketler/{id}/sil', [EtiketApiDenetleyici::class, 'sil'], $giris);
     $r->post('/api/notlar/{id}/etiketler', [EtiketApiDenetleyici::class, 'goreveEkle'], $giris);

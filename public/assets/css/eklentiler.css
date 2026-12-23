@@ -91,7 +91,7 @@ select.girdi { padding-right: var(--b-2); }
 
 /* Etiket alanı: çipler + "Etiket ekle" girdisi (görev paneli ve Yeni Görev) */
 .etiket-alan { display: flex; flex-wrap: wrap; align-items: center; gap: var(--b-2); margin-bottom: var(--b-4); }
-.etiket-liste { display: contents; list-style: none; }
+.etiket-liste { display: flex; flex-wrap: wrap; gap: var(--b-2); min-width: 0; margin: 0; padding: 0; list-style: none; }
 .etiket-liste[hidden] { display: none; }
 .etiket { display: inline-flex; align-items: center; min-width: 0; min-height: var(--dokunma); padding-left: var(--b-3); border-radius: var(--kose-dugme); box-shadow: var(--ic-cizgi-guclu); font-size: var(--boyut-sm); }
 .etiket__ad { overflow-wrap: anywhere; min-width: 0; }

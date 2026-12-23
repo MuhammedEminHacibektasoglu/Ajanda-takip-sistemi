@@ -8,7 +8,7 @@
  *
  * Değer biçimleri sunucudakiyle aynıdır (bkz. app/core/EklentiBicim.php):
  *   uzun_metin, konum → string | sayi, para → metin olarak yazılan sayı
- *   tarih (Zaman) → {tarih, saat, bitis_tarih, bitis_saat, guvence} (bitiş isteğe bağlı, güvence yalnızca bitişle) | dosya → yükleme id'si (okurken)
+ *   tarih (Zaman) → {tarih, saat, bitis_tarih, bitis_saat, guvence} (bitiş isteğe bağlı, guvence = "Bu bir etkinlik", yalnızca bitişle) | dosya → yükleme id'si (okurken)
  * oku(): boş girdide null döner. hata(): istemci tarafı eksik/yanlış bilgi için mesaj ya da null (sunucu yine doğrular).
  * Kullanıcı metni her zaman textContent/value ile eklenir, innerHTML kullanılmaz.
  */
@@ -29,6 +29,26 @@
     };
     var DOSYA_UZANTILARI = '.pdf,.txt,.md,.png,.jpg,.jpeg,.webp,.docx';
     var DOSYA_YARDIM = 'pdf, txt, md, png, jpg, jpeg, webp, docx · en çok 5 MB';
+    E.ETKINLIK_YARDIM = 'Ders, toplantı, randevu gibi. Aynı saate başka görev koyarsan uyarılırsın; bitince kendiliğinden tamamlanır.';
+    /**
+     * Etkinliğin bitişini önerir: saatliyse bir saat sonrası (gece yarısını aşabilir), saatsizse aynı gün. Dönen işlev girdiler değişince çağrılır.
+     * Yalnızca boş bitişe ya da kendi son önerisine yazar; öneri böylece değişen başlangıcı izler, kullanıcının yazdığı bitişe dokunulmaz.
+     */
+    E.bitisOnerici = function (isaret, bitisTarih, bitisSaat, baslangic) {
+        var son = null;
+        return function () {
+            var b = baslangic();
+            if (!isaret.checked || !b.tarih) return;
+            var ayniGun = bitisTarih.value === b.tarih;
+            var bos = !bitisSaat.value && (!bitisTarih.value || ayniGun);
+            var bizim = son && bitisSaat.value === son.saat && (ayniGun || bitisTarih.value === son.tarih);
+            if (!bos && !bizim) return;
+            // Yalnızca duvar saati hesabı ("Z" ile), saat dilimi dönüşümü yok
+            var d = b.saat ? new Date(Date.parse(b.tarih + 'T' + b.saat + ':00Z') + 3600000).toISOString() : null;
+            son = d ? { tarih: d.slice(0, 10), saat: d.slice(11, 16) } : { tarih: b.tarih, saat: '' };
+            bitisTarih.value = son.tarih; bitisSaat.value = son.saat;
+        };
+    };
     var DOSYA_EN_COK = 5 * 1024 * 1024;
 
     var IKONLAR = { kapat: 'M18 6 6 18M6 6l12 12', arti: 'M12 5v14M5 12h14' };
@@ -94,7 +114,8 @@
 
         /**
          * Zaman: başlangıç günü + isteğe bağlı saat; "Bitiş ekle" ile bitiş günü + isteğe bağlı saat açılır, "Bitişi kaldır" kapatır.
-         * Zamansal güvence yalnızca bitiş görünürken vardır; bitiş kalkınca güvence de kalkar.
+         * "Bu bir etkinlik" (değerde guvence) bitiş ister: işaretlenince bitiş açılır (saatliyse 1 saat sonrası), bitiş kalkınca işaret de kalkar.
+         * olaylar.etkinlikYok: işaret gösterilmez (takip sorusunda anlamı yok).
          * olaylar.bitisZorunlu: bitiş hep açık ve zorunlu (asistan "Bitişi de sor"), kaldırma düğmesi yok.
          */
         tarih: function (tur, baslangic, olaylar) {
@@ -108,9 +129,10 @@
             var ekleDugme = el('button', { type: 'button', 'class': 'dugme dugme--ikincil tarih-girdi__dugme' }, 'Bitiş ekle');
             var kaldirDugme = zorunlu ? null : el('button', { type: 'button', 'class': 'dugme dugme--ikincil tarih-girdi__dugme' }, 'Bitişi kaldır');
             var bitisBolumu = el('div', { 'class': 'tarih-girdi__bitis', hidden: '' },
-                el('div', { 'class': 'tarih-girdi__satir' }, el('span', { 'class': 'tarih-girdi__etiket soluk', 'aria-hidden': 'true' }, 'Bitiş'), bitisTarih, bitisSaat, kaldirDugme),
-                el('label', { 'class': 'onay-satir' }, guvence, el('span', null, 'Zamansal güvence')),
-                el('p', { 'class': 'tarih-girdi__yardim soluk', id: 'tg-yardim-' + n }, 'Başka güvenceli görevlerle çakışırsa uyarılırsın.'));
+                el('div', { 'class': 'tarih-girdi__satir' }, el('span', { 'class': 'tarih-girdi__etiket soluk', 'aria-hidden': 'true' }, 'Bitiş'), bitisTarih, bitisSaat, kaldirDugme));
+            var etkinlikBolumu = olaylar.etkinlikYok ? null : el('div', null,
+                el('label', { 'class': 'onay-satir' }, guvence, el('span', null, 'Bu bir etkinlik')),
+                el('p', { 'class': 'tarih-girdi__yardim soluk', id: 'tg-yardim-' + n }, Ajanda.eklentiler.ETKINLIK_YARDIM));
             var bitisAcik = false;
 
             function bitisKur(ac) {
@@ -137,7 +159,11 @@
             tarih.addEventListener('input', function () {
                 if (bitisAcik && tarih.value && (!bitisTarih.value || bitisTarih.value < tarih.value)) bitisTarih.value = tarih.value;
             });
-            // Bitiş alanları elle boşaltılırsa güvence de kalkar (sunucu bitişsiz güvenceyi saklamaz)
+            // Etkinliğin bitişi olmalı: boşsa önerilir. Aşağıdaki "degisti" dinleyicilerinden önce bağlanır ki kayıt öneriyle gitsin
+            var oner = E.bitisOnerici(guvence, bitisTarih, bitisSaat, function () { return { tarih: tarih.value, saat: saat.value }; });
+            guvence.addEventListener('input', function () { if (guvence.checked && !bitisAcik) bitisKur(true); });
+            [guvence, tarih, saat].forEach(function (g) { g.addEventListener('input', oner); });
+            // Bitiş alanları elle boşaltılırsa etkinlik işareti de kalkar (sunucu bitişsiz etkinlik saklamaz)
             [bitisTarih, bitisSaat].forEach(function (g) {
                 g.addEventListener('input', function () { if (!bitisTarih.value && !bitisSaat.value) guvence.checked = false; });
             });
@@ -150,7 +176,8 @@
                 eleman: el('div', { 'class': 'tarih-girdi' },
                     el('div', { 'class': 'tarih-girdi__satir' }, el('span', { 'class': 'tarih-girdi__etiket soluk', 'aria-hidden': 'true' }, 'Başlangıç'), tarih, saat),
                     bitisBolumu, ekleDugme,
-                    el('p', { 'class': 'tarih-girdi__yardim soluk' }, 'Saat boş kalırsa tüm gün olur.')),
+                    el('p', { 'class': 'tarih-girdi__yardim soluk' }, 'Saat boş kalırsa tüm gün olur.'),
+                    etkinlikBolumu),
                 oku: function () {
                     // Tümüyle boşsa null; yarım doldurulmuş (gün yok ama saat/bitiş var) satır atılmasın, hata() bildirsin
                     if (!tarih.value && !saat.value && !bitisTarih.value && !bitisSaat.value) return null;
@@ -178,7 +205,8 @@
                     if (bitisSaat.value && !saat.value) return 'Bitiş saati için başlangıç saatini de girin.';
                     var bas = tarih.value + ' ' + (saat.value || '00:00');
                     var bit = bitisTarih.value + ' ' + (bitisSaat.value || saat.value || '00:00');
-                    return bit < bas ? 'Bitiş, başlangıçtan önce olamaz.' : null;
+                    if (bit < bas) return 'Bitiş, başlangıçtan önce olamaz.';
+                    return guvence.checked && saat.value && bit === bas ? 'Etkinliğin bitişi başlangıcından sonra olmalı.' : null;
                 },
                 odakla: function () { tarih.focus(); },
                 mesgul: function () { return false; }
@@ -242,11 +270,12 @@
     /**
      * @param {{ad:string, tip:string, ayarlar:object}} tur
      * @param {*} deger başlangıç değeri (API biçiminde) ya da null
-     * @param {{degisti:function, hata:function, bitisZorunlu:boolean, dosyaYardimsiz:boolean}} olaylar (bitisZorunlu yalnızca Zaman girdisinde)
+     * @param {{degisti:function, hata:function, bitisZorunlu:boolean, etkinlikYok:boolean, dosyaYardimsiz:boolean}} olaylar (bitisZorunlu ve etkinlikYok yalnızca Zaman girdisinde)
      */
     E.girdi = function (tur, deger, olaylar) {
         olaylar = olaylar || {};
-        var kendi = { degisti: olaylar.degisti || bos(), hata: olaylar.hata, bitisZorunlu: olaylar.bitisZorunlu === true, dosyaYardimsiz: olaylar.dosyaYardimsiz === true };
+        var kendi = { degisti: olaylar.degisti || bos(), hata: olaylar.hata, bitisZorunlu: olaylar.bitisZorunlu === true, etkinlikYok: olaylar.etkinlikYok === true,
+            dosyaYardimsiz: olaylar.dosyaYardimsiz === true };
         var g = YAPICILAR[tur.tip](tur, deger, kendi);
         if (!g.hata) g.hata = function () { return null; };
         if (deger != null) g.yaz(deger);

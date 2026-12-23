@@ -82,7 +82,7 @@
     /**
      * Hızlı ekleme kutusu. sec.gun: başlangıç gün numarası; sec.saat: "HH:MM" | null; sec.bitisGun (gün numarası) / sec.bitisSaat:
      * sürükleme seçiminden gelen bitiş (yoksa null). sec.ekle({baslik, listeId, saat, bitisTarih ("Y-m-d"|null), bitisSaat, guvence}) → Promise.
-     * Bitiş boşsa bitişsiz, doluysa bitişli Zaman eklenir; "Zamansal güvence" yalnızca bitiş doluyken görünür.
+     * Bitiş boşsa bitişsiz, doluysa bitişli Zaman eklenir; "Bu bir etkinlik" işaretlenince boş bitiş önerilir, bitiş boşaltılınca işaret kalkar.
      */
     E.ekleKutusu = function (sec) {
         var n = ++sayac;
@@ -107,11 +107,11 @@
         var bitisSaat = el('input', { type: 'time', id: 'tk-e-bsaat-' + n, 'class': 'girdi', 'aria-label': 'Bitiş saati (isteğe bağlı)', 'aria-describedby': 'tk-e-bhata-' + n });
         if (aralikli || ayniGunSaatli) bitisGun.value = O.gunMetni(sec.bitisGun);
         if (sec.bitisSaat) bitisSaat.value = sec.bitisSaat;
-        var guvence = el('input', { type: 'checkbox', id: 'tk-e-guvence-' + n });
-        var guvenceSatiri = el('label', { 'class': 'onay-satir', 'for': 'tk-e-guvence-' + n, hidden: '' }, guvence, el('span', null, 'Zamansal güvence'));
-        function guvenceGoster() { guvenceSatiri.hidden = !(bitisGun.value || bitisSaat.value); if (guvenceSatiri.hidden) guvence.checked = false; }
-        [bitisGun, bitisSaat].forEach(function (g) { g.addEventListener('input', guvenceGoster); g.addEventListener('change', guvenceGoster); });
-        guvenceGoster();
+        var guvence = el('input', { type: 'checkbox', id: 'tk-e-guvence-' + n, 'aria-describedby': 'tk-e-gyardim-' + n });
+        var guvenceSatiri = el('label', { 'class': 'onay-satir', 'for': 'tk-e-guvence-' + n }, guvence, el('span', null, 'Bu bir etkinlik'));
+        var oner = Ajanda.eklentiler.bitisOnerici(guvence, bitisGun, bitisSaat, function () { return { tarih: gunMetni, saat: saat.value }; });
+        [guvence, saat].forEach(function (g) { g.addEventListener('input', oner); });
+        [bitisGun, bitisSaat].forEach(function (g) { g.addEventListener('input', function () { if (!bitisGun.value && !bitisSaat.value) guvence.checked = false; }); });
         var hata = el('p', { 'class': 'alan__hata', id: 'tk-e-hata-' + n, role: 'alert', hidden: '' });
         var bitisHata = el('p', { 'class': 'alan__hata', id: 'tk-e-bhata-' + n, role: 'alert', hidden: '' });
         var iptal = el('button', { type: 'button', 'class': 'dugme dugme--ikincil' }, 'Vazgeç');
@@ -124,6 +124,7 @@
             el('div', { 'class': 'tk-pop__satir tk-pop__satir--bitis' }, bitisGun, bitisSaat),
             bitisHata,
             guvenceSatiri,
+            el('p', { 'class': 'tk-pop__yardim soluk', id: 'tk-e-gyardim-' + n }, Ajanda.eklentiler.ETKINLIK_YARDIM),
             hata,
             el('div', { 'class': 'tk-pop__eylem' }, iptal, ekle));
         var kutu = el('div', { 'class': 'tk-pop', role: 'dialog', 'aria-modal': 'true', tabindex: '-1',

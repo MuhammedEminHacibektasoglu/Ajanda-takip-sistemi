@@ -35,6 +35,7 @@
         return E.girdi({ ad: q.metin, tip: q.tip, ayarlar: q.ayarlar }, null, {
             degisti: function () { atlandi[i] = false; hataGoster(''); },   // atlanmış soruya dönüp yazılan değer korunur
             hata: function (m) { hataGoster(m); },
+            etkinlikYok: takip,
             bitisZorunlu: q.bitis_sor === true   // "Bitişi de sor": bitiş alanı açık ve zorunlu
         });
     });
@@ -65,7 +66,7 @@
         if (d === null) return 'Atlandı';
         if (q.tip === 'tarih') {
             var bas = gunMetni(d.tarih) + (d.saat ? ' ' + d.saat : '');
-            return d.bitis_tarih ? bas + ' – ' + gunMetni(d.bitis_tarih) + (d.bitis_saat ? ' ' + d.bitis_saat : '') + (d.guvence ? ' (güvenceli)' : '') : bas;
+            return d.bitis_tarih ? bas + ' – ' + gunMetni(d.bitis_tarih) + (d.bitis_saat ? ' ' + d.bitis_saat : '') + (d.guvence ? ' (etkinlik)' : '') : bas;
         }
         if (q.tip === 'para') return '₺' + d;
         if (q.tip === 'sayi') { var br = q.ayarlar && q.ayarlar.birim; return String(d) + (br ? ' ' + br : ''); }

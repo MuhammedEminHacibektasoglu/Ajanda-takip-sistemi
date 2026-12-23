@@ -109,7 +109,7 @@ class NotEklentisi
             }
             $ayarlar = $eklenti['ayarlar'] === null ? [] : json_decode($eklenti['ayarlar'], true);
             if ($eklenti['tip'] === 'tarih' && is_array($deger) && !array_key_exists('guvence', $deger)) {
-                // Girdide yoksa mevcut güvence korunur; bitiş kalkıyorsa güvence de kalkar (bitişsiz zamanda güvence olmaz)
+                // Girdide yoksa mevcut etkinlik işareti korunur; bitiş kalkıyorsa o da kalkar (etkinliğin bitişi olmalı)
                 $deger['guvence'] = (int) $eklenti['guvence'] === 1 && (!empty($deger['bitis_tarih']) || !empty($deger['bitis_saat']));
             }
             $s = EklentiBicim::sutunlar($eklenti['tip'], $ayarlar, $deger, $tz);
@@ -191,20 +191,22 @@ class NotEklentisi
     }
 
     /**
-     * Zamansal güvence: güvenceli (bitişli) bir Zaman yazılacaksa, aynı kullanıcının başka, açık (tamamlanmamış, çöpte olmayan)
-     * ve güvenceli görevlerinin aralıklarıyla KESİN çakışıp çakışmadığına bakar (uç uca değmek çakışma değildir); çakışırsa
-     * CakismaHatasi (409) atar. $notId 0 = henüz oluşmamış görev. Yazmadan önce, kullanıcı satırı kilitliyken çağrılır.
-     * Takip kaydı (notlar.takip) düzenlenirken de denetlenmez.
-     * Bilinçli: çöpten geri alma ve tamamlanmayı kaldırma denetlenmez.
+     * Etkinlik çakışması (sütun adı: guvence). Yazılacak Zaman, aynı kullanıcının başka açık (tamamlanmamış, çöpte olmayan)
+     * görevleriyle çakışıyorsa ve iki taraftan EN AZ BİRİ etkinlikse CakismaHatasi (409) atar. $notId 0 = henüz oluşmamış görev.
+     * Yazmadan önce, kullanıcı satırı kilitliyken çağrılır. Uç uca değmek çakışma değildir; bitişsiz saatli görev bir andır.
+     * Saatsiz etkinlik yalnızca başka etkinliklerle karşılaştırılır; saatsiz sıradan görev hiç denetlenmez (bütün gün uyarı olmasın).
+     * Görevin kendisi tamamlanmışsa (takip kaydı dahil) denetlenmez. Bilinçli: çöpten geri alma ve yeniden açma da denetlenmez.
      * Saatli aralık UTC'dir; saatsiz aralık kullanıcının saat diliminde başlangıç günü 00:00'dan bitiş gününü izleyen 00:00'a sürer.
      * @throws CakismaHatasi
      */
     public static function cakismaDenetle(int $kullaniciId, int $notId, string $tip, array $sutunlar, string $tz): void
     {
-        if (self::$cakismaOnayli || $tip !== 'tarih' || (int) $sutunlar['guvence'] !== 1) {
+        $etkinlik = (int) ($sutunlar['guvence'] ?? 0) === 1;
+        $saatli = (int) ($sutunlar['saat_var'] ?? 0) === 1;
+        if (self::$cakismaOnayli || $tip !== 'tarih' || (!$etkinlik && !$saatli)) {
             return;
         }
-        $t = Veritabani::baglan()->prepare('SELECT takip FROM notlar WHERE id = ? AND kullanici_id = ?');
+        $t = Veritabani::baglan()->prepare('SELECT tamamlandi_at IS NOT NULL FROM notlar WHERE id = ? AND kullanici_id = ?');
         $t->execute([$notId, $kullaniciId]);
         if ((int) $t->fetchColumn() === 1) {
             return;
@@ -215,12 +217,14 @@ class NotEklentisi
         $s = Veritabani::baglan()->prepare(
             'SELECT n.id AS not_id, n.baslik, e.deger_tarih, e.deger_bitis, e.saat_var, e.guvence
              FROM not_eklentileri e JOIN notlar n ON n.id = e.not_id AND n.kullanici_id = e.kullanici_id
-             WHERE e.kullanici_id = ? AND e.guvence = 1 AND e.ana_tarih = 1 AND n.id <> ?
+             WHERE e.kullanici_id = ? AND e.ana_tarih = 1 AND n.id <> ?
+               AND ((e.guvence = 1 AND (e.saat_var = 1 OR ? = 1)) OR (e.saat_var = 1 AND ? = 1))
                AND n.tamamlandi_at IS NULL AND n.silindi_at IS NULL
                AND e.deger_tarih < ? AND COALESCE(e.deger_bitis, e.deger_tarih) > ?
              ORDER BY e.deger_tarih, n.id'
         );
-        $s->execute([$kullaniciId, $notId, gmdate('Y-m-d H:i:s', $bit + $pay), gmdate('Y-m-d H:i:s', $bas - $pay)]);
+        $s->execute([$kullaniciId, $notId, (int) $etkinlik, (int) ($etkinlik && $saatli),
+            gmdate('Y-m-d H:i:s', $bit + $pay), gmdate('Y-m-d H:i:s', $bas - $pay)]);
         $bulunan = [];
         foreach ($s->fetchAll() as $satir) {
             [$b, $e] = self::aralikSaniye($satir, $tz);
@@ -234,12 +238,44 @@ class NotEklentisi
         }
     }
 
-    /** Tarih sütunlarından [başlangıç, bitiş) UNIX saniyesi. */
+    /**
+     * Cron: bitişi geçmiş açık etkinlikleri, bitiş anıyla tamamlar (geçmiş ders gecikmiş iş değildir). Tamamlanan sayısını verir.
+     */
+    public static function gecenEtkinlikleriTamamla(DateTimeImmutable $simdi): int
+    {
+        $pdo = Veritabani::baglan();
+        // Kaba süzgeç: saatsiz bitiş yerel gündür, saat dilimi için bir gün pay; kesin eleme PHP'de
+        $s = $pdo->prepare(
+            'SELECT e.id, e.kullanici_id, e.deger_tarih, e.deger_bitis, e.saat_var
+             FROM not_eklentileri e JOIN notlar n ON n.id = e.not_id
+             WHERE e.guvence = 1 AND e.ana_tarih = 1 AND n.tamamlandi_at IS NULL AND n.silindi_at IS NULL AND e.deger_bitis < ?'
+        );
+        $s->execute([$simdi->setTimezone(new DateTimeZone('UTC'))->modify('+1 day')->format('Y-m-d H:i:s')]);
+        // Okuma ile yazma arasında zamanı değiştirilen ya da işareti kalkan etkinliğe dokunulmaz
+        $yaz = $pdo->prepare(
+            'UPDATE notlar n JOIN not_eklentileri e ON e.not_id = n.id SET n.tamamlandi_at = ?
+             WHERE e.id = ? AND e.guvence = 1 AND e.saat_var = ? AND e.deger_bitis = ? AND n.tamamlandi_at IS NULL AND n.silindi_at IS NULL'
+        );
+        $dilimler = [];
+        $sayi = 0;
+        foreach ($s->fetchAll() as $e) {
+            $tz = $dilimler[$e['kullanici_id']] ??= Kullanici::saatDilimi((int) $e['kullanici_id']);
+            $bit = self::aralikSaniye($e, $tz)[1];
+            if ($bit <= $simdi->getTimestamp()) {
+                // Saatsizde gün sonu ertesi 00:00'dır; bir saniye geri alınır ki kendi gününde tamamlanmış görünsün
+                $yaz->execute([gmdate('Y-m-d H:i:s', $bit - ((int) $e['saat_var'] === 1 ? 0 : 1)), $e['id'], $e['saat_var'], $e['deger_bitis']]);
+                $sayi += $yaz->rowCount();
+            }
+        }
+        return $sayi;
+    }
+
+    /** Tarih sütunlarından [başlangıç, bitiş) UNIX saniyesi. Bitişsiz saatli değer bir saniyelik andır (aralığın başına denk gelse de içinde sayılır). */
     private static function aralikSaniye(array $s, string $tz): array
     {
         if ((int) $s['saat_var'] === 1) {
             $bas = (new DateTimeImmutable($s['deger_tarih'], new DateTimeZone('UTC')))->getTimestamp();
-            return [$bas, $s['deger_bitis'] === null ? $bas : (new DateTimeImmutable($s['deger_bitis'], new DateTimeZone('UTC')))->getTimestamp()];
+            return [$bas, max($bas + 1, $s['deger_bitis'] === null ? 0 : (new DateTimeImmutable($s['deger_bitis'], new DateTimeZone('UTC')))->getTimestamp())];
         }
         $yerel = new DateTimeZone($tz);
         $b = new DateTimeImmutable(substr($s['deger_tarih'], 0, 10), $yerel);

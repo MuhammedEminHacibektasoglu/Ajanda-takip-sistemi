@@ -11,6 +11,7 @@ $bolumler = [
     'Eklentiler' => [
         'Başlık dışındaki her şey eklentidir: zaman, açıklama, para, adres, dosya. Görevin içindeki "Eklenti ekle" ile eklenir.',
         'Zaman eklentisinde saati boş bırakırsan görev tüm gün sayılır. Bitiş eklersen takvimde o süreye yayılır.',
+        'Ders, toplantı, randevu için Zaman içindeki "Bu bir etkinlik" kutusunu işaretle. Aynı saate başka bir görev koyarsan uyarılırsın; etkinlik bitince kendiliğinden tamamlanır.',
         'Sayı takip etmek istersen (okunan sayfa, km) Ayarlar › Eklentiler\'den kendi türünü oluştur. Toplamlarını İstatistik gösterir.',
     ],
     'Gelen Kutusu ve bildirimler' => [

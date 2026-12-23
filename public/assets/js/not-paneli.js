@@ -161,7 +161,9 @@
 
             /** $canli: sayfa ayrılırken iptal edilmemesi gereken istek (taslak eklentinin oluşturulması; bkz. eklentiDene). */
             function istek(adres, govde, canli) {
-                return izle(Ajanda.api(adres, { yontem: 'POST', govde: govde || {}, keepalive: ayriliyor || !!canli }));
+                govde = govde || {};
+                if (ayriliyor) govde.onayla = true;   // kapanan sayfada çakışma sorulamaz: değişiklik kaybolacağına kaydedilir
+                return izle(Ajanda.api(adres, { yontem: 'POST', govde: govde, keepalive: ayriliyor || !!canli }));
             }
 
             /** Yanıttaki not, açık not değilse (geç gelen yanıt) panele dokunmaz; yalnızca dışarıya haber verilir. */

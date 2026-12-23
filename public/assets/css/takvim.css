@@ -170,6 +170,7 @@ button.sa__gun:hover { background: var(--hover); }
 .tk-pop .onay-satir { display: flex; align-items: center; gap: var(--b-3); min-height: var(--dokunma); margin-top: var(--b-1); font-size: var(--boyut-md); cursor: pointer; }
 .tk-pop .onay-satir[hidden] { display: none; }
 .tk-pop .onay-satir input { flex: none; width: var(--onay-boyut); height: var(--onay-boyut); margin: 0; }
+.tk-pop__yardim { margin: 0; font-size: var(--boyut-xs); }
 .tk-pop__form .alan__hata { margin-top: var(--b-2); }
 .tk-pop__eylem { display: flex; justify-content: flex-end; gap: var(--b-2); margin-top: var(--b-3); }
 .tk-pop__liste { list-style: none; margin: var(--b-2) 0 0; padding: 0; }

@@ -43,7 +43,7 @@
             .then(function (yanit) { return yanit.json(); })
             .catch(function () { return { tamam: false, hata: 'Sunucuya ulaşılamadı. Bağlantınızı kontrol edin.' }; })
             .then(function (y) {
-                // Zamansal güvence çakışması (409): kullanıcı onaylarsa aynı istek `onayla: true` ile yinelenir; vazgeçerse
+                // Etkinlik çakışması (409): kullanıcı onaylarsa aynı istek `onayla: true` ile yinelenir; vazgeçerse
                 // çağıran yine çakışma hatası yanıtını (tamam:false, cakisma:true) alır ve işlemi geri alır / mesaj gösterir.
                 if (y.tamam || !y.cakisma || !secenekler.govde || secenekler.govde.onayla) return y;
                 return Ajanda.cakismaOnayi(y).then(function (evet) {
@@ -74,7 +74,7 @@
             var vazgec = Ajanda.el('button', { type: 'button', 'class': 'dugme dugme--ikincil' }, 'Vazgeç');
             var yine = Ajanda.el('button', { type: 'button', 'class': 'dugme dugme--birincil' }, 'Yine de kaydet');
             var pencere = Ajanda.pencere('Zaman çakışması', [
-                Ajanda.el('p', null, yanit.hata || 'Bu zaman aralığı güvenceli başka görevlerle çakışıyor.'),
+                Ajanda.el('p', null, yanit.hata || 'Bu zamanda başka bir görev ya da etkinlik var.'),
                 liste,
                 fazla > 0 ? Ajanda.el('p', null, 've ' + fazla + ' görev daha.') : null,
                 Ajanda.el('p', null, 'Yine de kaydedilsin mi?'),

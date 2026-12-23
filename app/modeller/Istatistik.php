@@ -1,6 +1,6 @@
 <?php
 // İstatistik sayfası verisi: son 12 hafta (Pazartesi başlangıçlı) ya da son 12 ay, kullanıcının saat diliminde.
-// Çöpteki görevler hiçbir yerde sayılmaz. Takip kayıtları (notlar.takip) para/sayı toplamlarına girer, "tamamlanan" ve "zamanında" sayılarına girmez. Her sorgu kullanici_id ile süzülür; SQL yalnızca dar sütun okur,
+// Çöpteki görevler hiçbir yerde sayılmaz. Takip kayıtları (notlar.takip) ve etkinlikler para/sayı toplamlarına girer, "tamamlanan" ve "zamanında" sayılarına girmez. Her sorgu kullanici_id ile süzülür; SQL yalnızca dar sütun okur,
 // dönem kovalarına bölme PHP'dedir (saat dilimi dönüşümü için; MySQL saat dilimi tablosu hostingte olmayabilir).
 // Tarih kuralı (belgeler/mimari-api.md §5b): saatli değer UTC'den kullanıcı dilimine çevrilip güne düşer, saatsiz değer dönüşümsüzdür.
 // "Görevin zamanı": Zaman eklentisinin başlangıç günü, yoksa oluşturma günü.
@@ -47,7 +47,8 @@ class Istatistik
 
         // 1. Tamamlanan görevler (tamamlanma anına göre)
         $tamamlanan = $sifirlar;
-        $s = $pdo->prepare('SELECT tamamlandi_at FROM notlar WHERE kullanici_id = ? AND takip = 0 AND silindi_at IS NULL AND tamamlandi_at >= ? AND tamamlandi_at < ?');
+        $s = $pdo->prepare('SELECT tamamlandi_at FROM notlar n WHERE kullanici_id = ? AND takip = 0 AND silindi_at IS NULL AND tamamlandi_at >= ? AND tamamlandi_at < ?
+             AND NOT EXISTS (SELECT 1 FROM not_eklentileri e WHERE e.not_id = n.id AND e.guvence = 1)');
         $s->execute([$kid, $altUtc, $ustUtc]);
         while (($satir = $s->fetchColumn()) !== false) {
             $k = $kovaNo($yerelGun($satir));
@@ -144,7 +145,7 @@ class Istatistik
         $s = $pdo->prepare(
             'SELECT n.tamamlandi_at, e.deger_tarih, e.deger_bitis, e.saat_var
              FROM notlar n JOIN not_eklentileri e ON e.not_id = n.id AND e.ana_tarih = 1
-             WHERE n.kullanici_id = ? AND e.kullanici_id = ? AND n.takip = 0 AND n.silindi_at IS NULL AND n.tamamlandi_at >= ? AND n.tamamlandi_at < ?'
+             WHERE n.kullanici_id = ? AND e.kullanici_id = ? AND n.takip = 0 AND e.guvence = 0 AND n.silindi_at IS NULL AND n.tamamlandi_at >= ? AND n.tamamlandi_at < ?'
         );
         $s->execute([$kid, $kid, $altUtc, $ustUtc]);
         while (($r = $s->fetch()) !== false) {

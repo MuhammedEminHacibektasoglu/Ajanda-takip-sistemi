@@ -2,7 +2,7 @@
 // Bildirim cron'u (hostingte her 15 dakikada bir). Ayrıntı: cron/BENIOKU.md
 //   php cron/bildirimler.php [--ayrinti] [--simdi="2026-12-10 06:00"]
 //
-// Adım sırası: (a), (c), (d), (e), en son (b). Özet en son çalışır: ağır kullanıcı bellek/zaman harcasa da öteki işler tamamlanmış olur.
+// Adım sırası: (a), (f), (c), (d), (e), en son (b). Özet en son çalışır: ağır kullanıcı bellek/zaman harcasa da öteki işler tamamlanmış olur.
 //   (a) Zamanı gelmiş hatırlatıcılar → site içi bildirim (Hatirlatici::vadesiGelenleriIsle)
 //   (b) E-posta özeti (OzetEpostasi::hepsiniGonder); her kullanıcıdan önce bellek memory_limit'in %70'ini aşmışsa kalanlar sonraki çalıştırmaya
 //   (c) Periyodik asistan soruları: zamanı gelen şablon için bekleyen kayıt + bildirim (AsistanBekleyen::vadesiGelenleriIsle)
@@ -10,6 +10,7 @@
 //   (e) Eski kayıt temizliği (Temizlik::hepsi): süresi dolmuş/kullanılmış e-posta jetonları (7 gün), başarısız giriş denemeleri ve hız kayıtları (30 gün),
 //       bağsız yüklemeler (24 sa; DB + disk), biten periyodik soru kayıtları (90 gün), eski oturum dosyaları (depo/oturumlar/sess_*),
 //       7 günden eski doğrulanmamış 'kullanici' hesapları (en çok 100; HesapSilme çekirdeği, denetim kaydı 'otomatik_sil'). Sayılar --ayrinti çıktısında.
+//   (f) Bitişi geçmiş etkinlikler tamamlanır (NotEklentisi::gecenEtkinlikleriTamamla); özetten önce ki dünkü ders "gecikenler"e girmesin
 // Zaman bütçesi: config cron.butce_sn (varsayılan 240 sn). Aşılınca e-posta özetinde kalan kullanıcılar bir sonraki çalıştırmaya kalır.
 // Tek örnek (flock). Yalnızca komut satırından çalışır; web'den çağrılırsa 404. Hatalar depo/gunluk/cron.log'a yazılır.
 // --simdi: şimdiki anı UTC olarak verir (örn. "2026-12-10 06:00"); YALNIZCA geliştirme ortamında (config uygulama.ortam = 'gelistirme').
@@ -105,6 +106,12 @@ try {
     } catch (Throwable $h) {
         $durum = 1;
         Gunluk::yaz('hata', 'Hatırlatıcılar işlenemedi: ' . $h->getMessage(), CRON_GUNLUK);
+    }
+    try {
+        $satirlar[] = 'etkinlik: ' . NotEklentisi::gecenEtkinlikleriTamamla($simdi) . ' geçmiş etkinlik tamamlandı';
+    } catch (Throwable $h) {
+        $durum = 1;
+        Gunluk::yaz('hata', 'Geçen etkinlikler tamamlanamadı: ' . $h->getMessage(), CRON_GUNLUK);
     }
     try {
         $c = AsistanBekleyen::vadesiGelenleriIsle($simdi);

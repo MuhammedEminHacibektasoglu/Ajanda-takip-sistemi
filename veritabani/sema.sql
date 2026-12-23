@@ -189,7 +189,7 @@ CREATE TABLE eklenti_turleri (
 -- ana_tarih: YALNIZCA 1 ya da NULL olmalı (0 yazılmaz! 0 değerleri birbirine eşit sayılır, ikinci "ana olmayan"
 -- eklenti benzersizlik hatası verir). Her tarih-tipli eklenti (Zaman) 1 yazılır, diğerleri NULL.
 -- UNIQUE(not_id, ana_tarih) sayesinde görevde en çok bir zaman eklentisi olur (MySQL'de NULL'lar birbirine eşit sayılmaz).
--- guvence: zamansal güvence; yalnızca bitişi (deger_bitis) olan zamanda 1 olabilir (uygulama zorlar).
+-- guvence: "Bu bir etkinlik" (çakışmada uyarır, bitince cron tamamlar); yalnızca bitişi (deger_bitis) olan zamanda 1 olabilir (uygulama zorlar).
 -- Tür silinirse eklentileri de silinir (arayüz önceden uyarır).
 CREATE TABLE not_eklentileri (
     id            INT UNSIGNED  NOT NULL AUTO_INCREMENT,

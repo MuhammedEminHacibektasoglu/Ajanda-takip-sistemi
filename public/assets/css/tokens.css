@@ -103,7 +103,6 @@
     --ayrinti-genislik-sabit: clamp(400px, calc(100vw - var(--ray-genislik) - 520px - var(--b-10) - var(--b-6)), 840px); /* sabit kip (≥1280px): içerik alanı = 100vw − ray − panel − sol dolgu 40 − aralık 24; ~520px kalır */
     --cekmece-genislik: 280px;   /* mobil çekmece menü */
     --ust-cubuk-yukseklik: 56px; /* mobil üst çubuk */
-    --menu-liste-yukseklik: 40vh; /* Görevler alt sütununda liste alanı; fazlası kaydırılır */
     --dokunma: 44px;       /* en küçük dokunma hedefi */
     --sutun-genislik: 272px;     /* Kanban sütunu */
     --zaman-satir: 52px;         /* zaman çizelgesinde bir çubuk satırı */
@@ -120,4 +119,11 @@
 /* Görev sayfalarında alt sütun da yer kaplar: sabit panel daralır, orta listeye ~456px kalır */
 body:has(.gorev-duzen) {
     --ayrinti-genislik-sabit: clamp(400px, calc(100vw - var(--ray-genislik) - var(--gorev-sutun) - 480px - var(--b-10) - var(--b-6)), 840px);
+}
+@media (min-width: 1100px) and (max-width: 1279px) {
+    /* Görev sayfaları 1100px'den itibaren sabit panellidir: alt sütun ve panel daralır, orta listeye ~420px kalır */
+    body:has(.gorev-duzen) {
+        --gorev-sutun: 216px;
+        --ayrinti-genislik-sabit: clamp(340px, calc(100vw - var(--ray-genislik) - var(--gorev-sutun) - 432px - 3 * var(--b-4)), 440px);
+    }
 }

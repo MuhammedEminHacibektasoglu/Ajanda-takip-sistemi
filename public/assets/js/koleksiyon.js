@@ -20,7 +20,6 @@
     var bildirimP = document.getElementById('notlar-bildirim');
     var baslikH = document.getElementById('sayfa-baslik');
     var onaydaki = null;                                     // kalıcı silme onayı bekleyen not (Çöp)
-    var panel = null;
 
     function bildir(mesaj, hata) {
         bildirimP.classList.toggle('nsayfa__bildirim--hata', !!hata);
@@ -91,7 +90,7 @@
         var siradaki = komsu(n.id, 'baslik');
         Ajanda.api('/api/notlar/' + n.id, { yontem: 'POST', govde: { tamamlandi: false } }).then(function (y) {
             if (!y.tamam) { bildir('Kaydedilemedi: ' + y.hata, true); ciz(); return; }
-            if (panel) panel.guncelle(y.veri);
+            panel.guncelle(y.veri);
             cikar(n, y.veri, '“' + y.veri.baslik + '” yeniden açıldı, ' + yerMetni(y.veri) + ' yerine döndü.', siradaki);
         });
     }
@@ -158,29 +157,32 @@
         if (!(odakAnahtari && O.odakGeri(govde, [odakAnahtari]))) baslikH.focus();
     }
 
-    if (mod === 'tamamlananlar') {
-        panel = Ajanda.notPaneli.kur({
-            turler: veri.turler,
-            listeler: listeler,
-            onDegisti: function (yeni) {
-                var i = notlar.findIndex(function (x) { return x.id === yeni.id; });
-                if (i < 0) return;
-                if (!yeni.tamamlandi || yeni.silindi) {
-                    O.menuSayilari(notlar[i], yeni);
-                    notlar.splice(i, 1);
-                    bildir(yeni.silindi ? '“' + yeni.baslik + '” çöp kutusuna taşındı.' : '“' + yeni.baslik + '” yeniden açıldı, ' + yerMetni(yeni) + ' yerine döndü.');
-                } else {
-                    notlar[i] = yeni;
-                }
-                ciz();
-            },
-            onKapandi: function (neden, not) {
-                if (not && !O.odakGeri(govde, ['not-' + not.id + '-baslik'])) baslikH.focus();
+    // Çöp kutusunda panel açılmaz; sağda yalnızca boş durum durur
+    var panel = Ajanda.notPaneli.kur({
+        sabit: true,
+        turler: veri.turler,
+        listeler: listeler,
+        onDegisti: function (yeni) {
+            var i = notlar.findIndex(function (x) { return x.id === yeni.id; });
+            if (i < 0) return;
+            if (!yeni.tamamlandi || yeni.silindi) {
+                O.menuSayilari(notlar[i], yeni);
+                notlar.splice(i, 1);
+                bildir(yeni.silindi ? '“' + yeni.baslik + '” çöp kutusuna taşındı.' : '“' + yeni.baslik + '” yeniden açıldı, ' + yerMetni(yeni) + ' yerine döndü.');
+            } else {
+                notlar[i] = yeni;
             }
-        });
-    }
+            ciz();
+        },
+        onKapandi: function (neden, not) {
+            if (not && !O.odakGeri(govde, ['not-' + not.id + '-baslik'])) baslikH.focus();
+        }
+    });
 
     var bekleyen = Ajanda.bekleyenBildirim();
     if (bekleyen) bildir(bekleyen);
     ciz();
+    // Sabit panel açık görevi adrese yazar (?not=): yenilenince yine açılır
+    var acilacak = Number(new URLSearchParams(location.search).get('not'));
+    if (mod === 'tamamlananlar' && notlar.some(function (n) { return n.id === acilacak; })) panel.ac(acilacak, null);
 })();

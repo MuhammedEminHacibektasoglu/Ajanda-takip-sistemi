@@ -11,6 +11,7 @@ $gorunumler = ['liste' => 'Liste', 'kanban' => 'Kanban'];
             <h1 class="sayfa-baslik" id="sayfa-baslik" tabindex="-1"><?= e($liste['ad']) ?></h1>
         </div>
         <div class="nsayfa__eylemler">
+        <button type="button" class="dugme dugme--ikincil gorev-sutun-ac" id="gorev-sutun-ac" popovertarget="gorev-sutun" aria-expanded="false" aria-controls="gorev-sutun" hidden><?= ikon('gorunum-liste', 18) ?><span>Listeler</span></button>
         <a class="dugme dugme--ikincil" href="/yeni-gorev"><?= ikon('arti', 18) ?><span>Yeni görev</span></a>
         <div class="segment segment--ikonlu" role="group" aria-label="Görünüm" id="gorunum-secici">
             <?php foreach ($gorunumler as $kod => $ad): ?>

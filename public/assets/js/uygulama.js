@@ -208,7 +208,7 @@
             else if (o.key === 'End') { o.preventDefault(); dugmeler[dugmeler.length - 1].focus(); }
             else if (o.key === 'Tab') kapat(false);
         }
-        document.body.appendChild(kutu);
+        (ankraj.closest('[popover]') || document.body).appendChild(kutu); // popover en üst katmandadır: menü onun içinde açılır
         var k = ankraj.getBoundingClientRect();
         var g = kutu.offsetWidth, y = kutu.offsetHeight;
         kutu.style.left = Math.max(8, Math.min(k.right - g, window.innerWidth - g - 8)) + 'px';

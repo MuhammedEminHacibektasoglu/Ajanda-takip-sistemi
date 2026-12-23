@@ -59,14 +59,27 @@
 
 .np__eylemler { display: flex; flex-wrap: wrap; gap: var(--b-2); }
 
-/* Sabit kip (≥1280px; yalnızca kur({sabit:true}) olan sayfalar): sağda hep görünür, içerik daralır, geniş alanlar yan yana */
+/* Sabit kip (≥1280px, görev sayfalarında ≥1100px; yalnızca kur({sabit:true}) olan sayfalar): sağda hep görünür, içerik daralır, geniş alanlar yan yana */
 body.panel-sabit .icerik { padding-right: calc(var(--ayrinti-genislik-sabit) + var(--b-6)); }
 .np--sabit .np__ust { min-height: calc(var(--dokunma) + var(--b-4) + 1px); }
 .np--sabit { width: var(--ayrinti-genislik-sabit); transform: none; transition: none; z-index: 20; }
 #np-kapat[hidden] { display: none; }
 .np--sabit .np__bos { margin: var(--b-2) 0; }
-.np--sabit .eklenti-liste { --eklenti-ad-genislik: 148px; }
-.np--sabit .eklenti-satir__ust { grid-template-columns: var(--eklenti-ad-genislik) 1fr var(--dokunma); }
-.np--sabit .eklenti-satir__ad { grid-column: auto; min-height: var(--dokunma); font-size: inherit; }
-.np--sabit .eklenti-satir__hata { margin-left: calc(var(--eklenti-ad-genislik) + var(--b-2)); }
-.np--sabit .np__hat-grup { grid-template-columns: 1fr 1fr 1fr; }
+/* Yan yana alanlar geniş panel ister; 1100–1279px'deki dar görev paneli açılır panel gibi alt alta dizer */
+@media (min-width: 1280px) {
+    .np--sabit .eklenti-liste { --eklenti-ad-genislik: 148px; }
+    .np--sabit .eklenti-satir__ust { grid-template-columns: var(--eklenti-ad-genislik) 1fr var(--dokunma); }
+    .np--sabit .eklenti-satir__ad { grid-column: auto; min-height: var(--dokunma); font-size: inherit; }
+    .np--sabit .eklenti-satir__hata { margin-left: calc(var(--eklenti-ad-genislik) + var(--b-2)); }
+    .np--sabit .np__hat-grup { grid-template-columns: 1fr 1fr 1fr; }
+}
+@media (min-width: 1100px) and (max-width: 1279px) {
+    .icerik:has(.gorev-duzen) { padding-left: var(--b-4); }
+    body.panel-sabit .icerik:has(.gorev-duzen) { padding-right: calc(var(--ayrinti-genislik-sabit) + var(--b-4)); }
+    .icerik .gorev-duzen { gap: var(--b-4); }
+    .gorev-sutun .menu__liste .menu__oge { gap: var(--b-2); padding-left: var(--b-2); } /* dar sütunda liste adı kırpılmasın */
+}
+/* Görev sayfalarında 1100px altında açılan panel listeyi daraltmaz, üstüne biner */
+@media (min-width: 1000px) and (max-width: 1099px) {
+    body.panel-acik .icerik:has(.gorev-duzen) { padding-right: var(--b-10); }
+}

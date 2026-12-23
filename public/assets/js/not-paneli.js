@@ -9,7 +9,7 @@
  * Her eklenti satırı için aynı anda en çok BİR istek uçar; uçuştayken gelen düzenleme "beklemede" işaretlenir ve
  * yanıt gelince satırın SON değeriyle yeniden kaydedilir (yanıtlar sıralı kalır, geri alma değeri bayatlamaz).
  * Başka nota geçmeden önce ve sayfadan ayrılırken (pagehide, keepalive) bekleyen kayıtlar gönderilir.
- * Sabit kip: kur({sabit:true}) ve ≥1280px ise panel sağda hep görünür (rol "complementary", odağı hapsetmez);
+ * Sabit kip: kur({sabit:true}) ve ≥1280px (görev sayfalarında ≥1100px) ise panel sağda hep görünür (rol "complementary", odağı hapsetmez);
  * görev seçili değilken boş durum gösterir; ✕/Esc seçimi kaldırır, ?not= adresten silinir. Ekran daralırsa açılır panele döner.
  * 1000px altında panel üstte açılan sayfadır: arka plan inert olur; Esc ya da ✕ kapatır, odak tetikleyiciye döner.
  */
@@ -60,7 +60,7 @@
             var acSayaci = 0;        // art arda ac() çağrılarında yalnızca sonuncusu geçerli
             var satirSayaci = 0;
             var kucuk = window.matchMedia('(max-width: 999px)');
-            var genis = secenekler.sabit ? window.matchMedia('(min-width: 1280px)') : null;
+            var genis = secenekler.sabit ? window.matchMedia(document.querySelector('.gorev-duzen') ? '(min-width: 1100px)' : '(min-width: 1280px)') : null;
             var bos = document.getElementById('np-bos');
             var kapatDugme = document.getElementById('np-kapat');
             function sabitMi() { return !!genis && genis.matches; }
@@ -454,7 +454,7 @@
             }
             kucuk.addEventListener('change', gorunumuUygula);
 
-            /** Sabit kip ile açılır kip arasında geçiş (kurulumda ve 1280px sınırı aşılınca). */
+            /** Sabit kip ile açılır kip arasında geçiş (kurulumda ve genişlik sınırı aşılınca). */
             function sabitiUygula() {
                 var sabit = sabitMi();
                 document.body.classList.toggle('panel-sabit', sabit);

@@ -1,15 +1,33 @@
 /* Notlar sayfaları: Liste, Kanban, Zaman çizelgesi, Tamamlananlar, Çöp kutusu. Değerler tokens.css'ten. */
 
 .gorev-duzen { display: grid; grid-template-columns: var(--gorev-sutun) minmax(0, 1fr); gap: var(--b-6); align-items: start; }
+/* Alt sütun sayfayı kaydırmaz: listeler kendi kartında kayar (nav'ın kaydırması yalnızca çok alçak pencere içindir) */
 .gorev-sutun {
-    position: sticky; top: var(--b-4); max-height: calc(100vh - var(--b-8)); overflow-y: auto;
-    display: flex; flex-direction: column; gap: var(--b-1); padding: var(--b-2);
-    border-radius: var(--kose-kart); background: var(--menu-zemin);
+    position: sticky; top: var(--b-8); max-height: calc(100vh - 2 * var(--b-8)); overflow-y: auto;
+    display: flex; flex-direction: column; gap: var(--b-2);
 }
 .gorev-sutun > * { flex: none; }
-@media (max-width: 720px) {
+.gorev-kart { padding: var(--b-2); border-radius: var(--kose-kart); background: var(--menu-zemin); }
+.gorev-kart[hidden] { display: none; }
+.gorev-sutun > .gorev-kart--listeler { flex: 0 1 auto; display: flex; flex-direction: column; gap: var(--b-1); min-height: calc(4 * var(--dokunma)); }
+.gorev-kart__ust { display: flex; align-items: center; justify-content: space-between; min-height: var(--dokunma); padding-left: var(--b-3); }
+.gorev-kart__baslik { font-size: var(--boyut-md); }
+.gorev-kart ul { list-style: none; margin: 0; padding: 0; }
+:where(.gorev-sutun) > .menu__oge { background: var(--menu-zemin); border-radius: var(--kose-kart); }
+.ikon-dugme.gorev-sutun__kapat, .gorev-sutun-ac { display: none; }
+
+/* Dar ekran: sütun gizlenir, "Listeler" düğmesiyle soldan açılır (menu.js popover özniteliğini koyar) */
+@media (max-width: 899px) {
     .gorev-duzen { grid-template-columns: minmax(0, 1fr); gap: var(--b-4); }
     .gorev-sutun { position: static; max-height: none; }
+    .gorev-sutun-ac { display: inline-flex; }
+    .gorev-sutun[popover] {
+        position: fixed; inset: 0 auto 0 0; width: min(var(--cekmece-genislik), 85vw); height: 100%; max-width: none; margin: 0;
+        padding: var(--b-2); border: 0; background: var(--zemin); color: var(--metin); box-shadow: var(--ic-cizgi-guclu);
+    }
+    .gorev-sutun[popover]:not(:popover-open) { display: none; }
+    .gorev-sutun[popover]::backdrop { background: var(--ortu); }
+    .gorev-sutun[popover] > .gorev-sutun__kapat { display: inline-flex; align-self: flex-end; }
 }
 .nsayfa__eylemler { display: flex; flex-wrap: wrap; align-items: center; gap: var(--b-2); }
 .nsayfa__ust { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--b-3); margin-bottom: var(--b-4); }

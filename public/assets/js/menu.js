@@ -1,5 +1,5 @@
 /*
- * Profil açılır menüsü (her sayfada) ve Görevler alt sütunundaki liste yönetimi: "Liste ekle", her listede "…" (düzenle, sil) ve rozet sayıları.
+ * Profil açılır menüsü (her sayfada) ve Görevler alt sütunu: dar ekranda çekmece, "Liste ekle", her listede "…" (düzenle, sil) ve rozet sayıları.
  * Sütun sunucuda çizilir; ad/renk/simge değişince ya da liste eklenip silinince sayfa yeniden yüklenir
  * (bildirim Ajanda.sonrakiBildirim ile yeni sayfada gösterilir). Sayılar sayfa içinde Ajanda.menu ile güncellenir.
  */
@@ -62,6 +62,36 @@
 
     if (!kap || !ekleDugme) return;
 
+    // ---------- Dar ekran: alt sütun "Listeler" düğmesiyle açılan popover (Esc, dışarı tıklama ve tek açık popover tarayıcıdan) ----------
+    var sutun = document.getElementById('gorev-sutun');
+    var sutunAc = document.getElementById('gorev-sutun-ac');
+    var dar = window.matchMedia('(max-width: 899px)');
+    function sutunuUygula() {
+        if (dar.matches) sutun.setAttribute('popover', 'auto');
+        else { sutun.removeAttribute('popover'); sutunAc.setAttribute('aria-expanded', 'false'); }
+    }
+    sutunAc.hidden = false;
+    dar.addEventListener('change', sutunuUygula);
+    sutunuUygula();
+    sutun.addEventListener('toggle', function (o) {
+        var acik = o.newState === 'open';
+        sutunAc.setAttribute('aria-expanded', acik ? 'true' : 'false');
+        if (acik) (sutun.querySelector('[aria-current]') || sutun.querySelector('button')).focus();
+        // Arka plana tıklayınca odak sütunu saran öğeye (#icerik) ya da gövdeye düşer: "Listeler" düğmesine döner
+        else if (dar.matches && (document.activeElement.contains(sutun) || sutun.contains(document.activeElement))) sutunAc.focus();
+    });
+    // Sekmeyle dışarı çıkınca kapanır
+    sutun.addEventListener('focusout', function (o) {
+        var h = o.relatedTarget;
+        if (h && h !== sutunAc && !sutun.contains(h) && sutun.matches(':popover-open')) sutun.hidePopover();
+    });
+    /** Pencere açılmadan çekmece kapanır; pencere kapanınca odak "Listeler" düğmesine döner. */
+    function sutunuKapat() {
+        if (!sutun.matches(':popover-open')) return;
+        sutun.hidePopover();
+        sutunAc.focus();
+    }
+
     function listeBul(id) { return veri.listeler.filter(function (l) { return l.id === id; })[0]; }
     function suAnkiListe() {
         var s = document.getElementById('notlar-sayfasi');
@@ -81,7 +111,8 @@
         return kutu;
     }
 
-    function listeFormu(mevcut, odakDon) {
+    function listeFormu(mevcut) {
+        sutunuKapat();
         var n = ++sayac;
         var sistem = !!(mevcut && mevcut.sistem);
         var ad = el('input', { type: 'text', id: 'lf-ad-' + n, 'class': 'girdi', maxlength: 24, autocomplete: 'off', 'aria-describedby': 'lf-hata-' + n });
@@ -127,6 +158,7 @@
 
     // ---------- Silme onayı ----------
     function silOnayi(liste) {
+        sutunuKapat();
         var genel = el('p', { 'class': 'bildirim bildirim--hata', role: 'alert', hidden: '', tabindex: '-1' });
         var vazgec = el('button', { type: 'button', 'class': 'dugme dugme--ikincil' }, 'Vazgeç');
         var onay = el('button', { type: 'button', 'class': 'dugme dugme--tehlike-dolu' }, 'Evet, listeyi sil');
@@ -150,13 +182,13 @@
     }
 
     // ---------- Olaylar ----------
-    ekleDugme.addEventListener('click', function () { listeFormu(null, ekleDugme); });
+    ekleDugme.addEventListener('click', function () { listeFormu(null); });
     kap.addEventListener('click', function (o) {
         var dugme = o.target.closest('[data-liste-daha]');
         if (!dugme) return;
         var liste = listeBul(Number(dugme.getAttribute('data-liste-daha')));
         if (!liste) return;
-        var ogeler = [{ ad: 'Ad, renk ve simge…', ikon: 'gorunum-liste', calistir: function () { listeFormu(liste, dugme); } }];
+        var ogeler = [{ ad: 'Ad, renk ve simge…', ikon: 'gorunum-liste', calistir: function () { listeFormu(liste); } }];
         if (!liste.sistem) ogeler.push({ ad: 'Sil…', ikon: 'cop', tehlike: true, calistir: function () { silOnayi(liste); } });
         Ajanda.acilirMenu(dugme, ogeler);
     });

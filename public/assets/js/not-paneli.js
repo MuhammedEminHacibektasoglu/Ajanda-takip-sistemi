@@ -209,7 +209,17 @@
                 s = zamanListe.ekle(tur, z ? z.deger : null, z ? z.id : null);
                 s.notId = not.id;
                 kaldirDugmesiniAyarla(s);
+                // Kayıtlı tarihte geçersiz düzenlemeyi geri alan düğme (Esc'in dokunmatik karşılığı); geri alınacak şey yoksa gizli
+                var vazgec = el('button', { type: 'button', 'class': 'dugme dugme--ikincil eklenti-satir__kaldir', hidden: '' }, 'Vazgeç');
+                vazgec.addEventListener('click', kutudanVazgec);
+                s.kaldirDugmesi.after(vazgec);
+                s.vazgecDugmesi = vazgec;
             }
+            function vazgecDugmesiniAyarla() {
+                var s = zamanListe.satirlar()[0];
+                if (s) s.vazgecDugmesi.hidden = !(s.id !== null && zamanGecersiz());
+            }
+            ['input', 'change', 'click'].forEach(function (olay) { zamanKutu.addEventListener(olay, vazgecDugmesiniAyarla); });
             /** Kayıtlı değer varsa "Tarihi kaldır", taslakta "Vazgeç" (Esc'in düğme karşılığı: dokunmatikte geçersiz taslaktan çıkış). */
             function kaldirDugmesiniAyarla(s) {
                 s.kaldirDugmesi.textContent = s.id === null ? 'Vazgeç' : 'Tarihi kaldır';

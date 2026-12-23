@@ -1,12 +1,14 @@
 <?php
 // Herkese açık tanıtım sayfası. Beklenen: $markaAd, $depo (['sahip','ad','adres'] ya da null), $yildiz (int ya da null)
+$goruntuler = [
+    ['takvim', 'Takvim',          'Gün, hafta, ay ve yıl görünümleri. Güne ya da saate tıklayıp görevi doğrudan o tarihe ekle.', 'Hafta görünümünde takvim: saatli görevler ve birkaç güne yayılan bir proje.'],
+    ['kanban', 'Liste ve Kanban', 'Görevleri bölümlere ayır, ilerledikçe sütundan sütuna taşı. Aynı liste iki görünümde de açılır.', 'Okul listesinin Kanban görünümü: Genel, Sürüyor ve Teslim edildi sütunları.'],
+];
 $ozellikler = [
-    ['ek',             'Kısa görevler, eklentiler', 'Görev yalnızca bir başlıktır. Zaman, açıklama, para, adres, dosya gibi her ayrıntı istediğin zaman eklenti olarak eklenir.'],
-    ['asistan',        'Asistan',                  'Ödev gibi tekrar eden görevler için şablon seç; asistan soruları sorsun, görev kendiliğinden oluşsun.'],
-    ['gelen-kutusu',   'Gelen Kutusu',             'Bugünün ve yaklaşan günlerin görevleri tek ekranda, gün gün ajanda düzeninde.'],
-    ['gorunum-kanban', 'Liste, Kanban, Zaman çizelgesi', 'Görevleri bölümlere ayır, sütunlar arasında taşı; tarihli olanları Zaman çizelgesi sekmesinde günlere yayılan çubuklar olarak gör.'],
-    ['takvim',         'Takvim',                   'Gün, hafta, ay ve yıl görünümleri. Güne ya da saate tıklayıp görevi doğrudan o tarihe ekle.'],
-    ['zil',            'Hatırlatma ve e-posta özeti', 'Görevin zamanından önce bildirim al; istersen günlük ya da haftalık özet e-postası gelsin.'],
+    ['asistan',       'Asistan',         'Ödev gibi tekrar eden görevler için şablon seç; asistan soruları sorsun, görev kendiliğinden oluşsun.'],
+    ['gelen-kutusu',  'Gelen Kutusu',    'Geciken, bugünkü ve yaklaşan görevler tek ekranda, gün gün.'],
+    ['gorunum-zaman', 'Zaman çizelgesi', 'Tarihli görevleri günlere yayılan çubuklar olarak gör.'],
+    ['zil',           'Hatırlatma',      'Görevin zamanından önce bildirim al; istersen günlük ya da haftalık özet e-postası gelsin.'],
 ];
 $adimlar = [
     ['Görevi yaz',                       'Aklına geleni başlık olarak kaydet. "Mat101 ödevi" yeter.'],
@@ -15,10 +17,10 @@ $adimlar = [
 ];
 ?>
 <section class="t-kahraman" aria-labelledby="t-baslik">
-    <div class="t-kap t-kahraman__ic">
-        <div class="t-kahraman__metin">
-            <h1 id="t-baslik">Görevini kısaca yaz. Gerisini eklentiler hatırlasın.</h1>
-            <p class="t-kahraman__aciklama">Görevin yalnızca başlığı olur; tarih, açıklama, para, dosya gibi ayrıntılar eklenti olarak eklenir. Asistan soru sorarak görev oluşturur, Gelen Kutusu bugünü ve yaklaşanları hatırlatır.</p>
+    <div class="t-kap">
+        <h1 id="t-baslik"><span>Görevini kısaca yaz.</span> <span>Gerisini eklentiler hatırlasın.</span></h1>
+        <div class="t-kahraman__alt">
+            <p class="t-kahraman__aciklama">Görev yalnızca bir başlıktır. Tarih, açıklama, para ya da dosya gerektiğinde eklenti olarak gelir.</p>
             <div class="t-eylemler">
                 <a class="dugme dugme--birincil t-dugme-buyuk" href="/kayit">Ücretsiz hesap aç</a>
                 <?php if ($depo): ?>
@@ -26,24 +28,26 @@ $adimlar = [
                 <?php endif; ?>
             </div>
         </div>
-        <div class="t-taslak" role="img" aria-label="Örnek görev: Mat101 ödevi. Eklentiler: Tarih 12 Ara, Açıklama Ünite 3 soruları, Dosya odev.pdf.">
-            <div class="t-taslak__kart" aria-hidden="true">
-                <p class="t-taslak__liste">Görevlerim</p>
-                <p class="t-taslak__baslik">Mat101 ödevi</p>
-                <ul class="t-taslak__eklentiler">
-                    <li><span class="t-taslak__ad">Tarih</span><span class="t-taslak__deger"><?= ikon('takvim', 16) ?>12 Ara</span></li>
-                    <li><span class="t-taslak__ad">Açıklama</span><span class="t-taslak__deger">Ünite 3 soruları</span></li>
-                    <li><span class="t-taslak__ad">Dosya</span><span class="t-taslak__deger"><?= ikon('ek', 16) ?>odev.pdf</span></li>
-                </ul>
-                <p class="t-taslak__ek"><?= ikon('arti', 16) ?>Eklenti ekle</p>
-            </div>
-        </div>
+        <picture class="t-sahne">
+            <source media="(max-width: 720px)" srcset="/assets/gorsel/gelen-kutusu-dar.webp" width="840" height="1280">
+            <img src="/assets/gorsel/gorevler.webp" width="2400" height="1480" fetchpriority="high"
+                 alt="Uygulamadan bir ekran: görevler alt alta, yanlarında tarihleri, önemleri ve listeleri.">
+        </picture>
     </div>
 </section>
 
 <section class="t-bolum" id="ozellikler" aria-labelledby="t-ozellikler-baslik">
     <div class="t-kap">
         <h2 id="t-ozellikler-baslik" class="t-bolum__baslik">Görevi sade tut, ayrıntıyı sonra ekle</h2>
+        <div class="t-goruntuler">
+            <?php foreach ($goruntuler as [$gDosya, $gBaslik, $gMetin, $gAlt]): ?>
+                <article>
+                    <img class="t-goruntu" src="/assets/gorsel/<?= e($gDosya) ?>.webp" width="1600" height="897" loading="lazy" alt="<?= e($gAlt) ?>">
+                    <h3><?= e($gBaslik) ?></h3>
+                    <p><?= e($gMetin) ?></p>
+                </article>
+            <?php endforeach; ?>
+        </div>
         <ul class="t-izgara">
             <?php foreach ($ozellikler as [$ozIkon, $ozBaslik, $ozMetin]): ?>
                 <li class="t-ozellik">

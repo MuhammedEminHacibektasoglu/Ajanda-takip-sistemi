@@ -1,12 +1,43 @@
 <?php
-// Yardım: şimdilik şablon. Dosya sınırları Yukleme modeliyle (ve eklentiler.js DOSYA_YARDIM ile) aynı tutulur.
+// Yardım. Dosya sınırları Yukleme modeliyle (ve eklentiler.js DOSYA_YARDIM ile) aynı tutulur.
+$bolumler = [
+    'Görevler' => [
+        'Görev kısa bir başlıktır. Görevler sayfasındaki "Görev ekle" satırına yazıp Enter\'a bas ya da "Yeni görev" düğmesini kullan.',
+        'Listeler konuları ayırır (Okul, Ev). Her liste bölümlere ayrılabilir; Kanban görünümünde her bölüm bir sütundur.',
+        'Bir göreve tıklayınca ayrıntıları açılır. Değişiklikler kendiliğinden kaydedilir.',
+        'Önem 1 ile 5 arasındadır. Bayrak düğmesine her basışta bir artar, 5\'ten sonra kalkar.',
+        'Çöpe atılan görev Çöp kutusundan geri alınabilir. Oradan kalıcı silinen görev geri gelmez.',
+    ],
+    'Eklentiler' => [
+        'Başlık dışındaki her şey eklentidir: zaman, açıklama, para, adres, dosya. Görevin içindeki "Eklenti ekle" ile eklenir.',
+        'Zaman eklentisinde saati boş bırakırsan görev tüm gün sayılır. Bitiş eklersen takvimde o süreye yayılır.',
+        'Sayı takip etmek istersen (okunan sayfa, km) Ayarlar › Eklentiler\'den kendi türünü oluştur. Toplamlarını İstatistik gösterir.',
+    ],
+    'Gelen Kutusu ve bildirimler' => [
+        'Gelen Kutusu geciken, bugünkü ve yaklaşan görevleri gün gün gösterir. Saat simgesiyle görevi ileri bir güne erteleyebilirsin.',
+        'Hatırlatma için görevi aç ve zil düğmesinden ne kadar önce haber verileceğini seç. Görevin zamanı olmalıdır.',
+        'E-posta özetinin sıklığı ve saati Ayarlar › Bildirimler\'dedir.',
+    ],
+    'Takvim ve Zaman çizelgesi' => [
+        'Takvimde boş bir güne ya da saate tıklayınca görev o tarihe eklenir.',
+        'Zaman çizelgesi, tarihi olan görevleri günlere yayılan çubuklar olarak gösterir. İki sayfada da listeleri işaretleyerek süzebilirsin.',
+    ],
+    'Asistan' => [
+        'Görev şablonu soruları sırayla sorar, cevaplarından bir görev oluşturur. Hazır şablonu kopyalayıp değiştirebilir ya da kendin yapabilirsin.',
+        'Takip sorusu, seçtiğin gün ve saatte Gelen Kutusu\'na düşer. Uyku ya da harcama gibi düzenli kayıtlar için uygundur.',
+    ],
+    'Arama' => [
+        'Ara, görev başlıklarında ve metin eklentilerinde arar. Liste, etiket ve tarihle daraltabilirsin. Çöpteki görevler aranmaz.',
+    ],
+];
 ?>
 <div class="metin">
     <h1 class="sayfa-baslik">Yardım</h1>
-    <p>Günlük Ajanda'yı kullanırken işine yarayacak kısa bilgiler burada toplanır.</p>
-    <?php foreach (['Görevler', 'Eklentiler', 'Takvim', 'Asistan'] as $bolum): ?>
-        <h2><?= e($bolum) ?></h2>
-        <p class="soluk">Yakında.</p>
+    <?php foreach ($bolumler as $baslik => $maddeler): ?>
+        <h2><?= e($baslik) ?></h2>
+        <ul>
+            <?php foreach ($maddeler as $madde): ?><li><?= e($madde) ?></li><?php endforeach; ?>
+        </ul>
     <?php endforeach; ?>
     <h2>Dosya eklentisi</h2>
     <p>İzin verilen dosyalar: pdf, txt, md, png, jpg, jpeg, webp, docx · en çok <?= (int) (Yukleme::EN_COK_BAYT / 1024 / 1024) ?> MB.</p>

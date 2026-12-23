@@ -17,6 +17,12 @@
 /* ---------- Grup başlığı (Gecikenler, Önemli) ---------- */
 .gk-grup { margin: 0 0 var(--b-6); }
 .gk-grup__baslik { display: flex; align-items: center; gap: var(--b-2); margin-bottom: var(--b-2); font-size: var(--boyut-md); }
+/* Katlanır grup (30 günden eski gecikenler, Tarihsiz) */
+.gk-katlanir > summary { display: flex; align-items: center; gap: var(--b-2); min-height: var(--dokunma); font-size: var(--boyut-md); font-weight: var(--agirlik-baslik); cursor: pointer; list-style: none; }
+.gk-katlanir h2 { margin: 0; font-size: inherit; font-weight: inherit; }
+.gk-katlanir > summary::-webkit-details-marker { display: none; }
+.gk-katlanir > summary:hover { background: var(--hover); }
+.gk-katlanir:not([open]) > summary .ikon { transform: rotate(-90deg); }
 .gk-liste { list-style: none; margin: 0; padding: 0; }
 
 /* ---------- Gün grubu ---------- */

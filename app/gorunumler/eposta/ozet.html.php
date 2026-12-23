@@ -1,5 +1,5 @@
 <?php
-// Beklenen: $ad, $tarih_metni, $haftalik, $bugun, $gecikenler, $yaklasan, $hatirlaticilar, $gelen_kutusu, $ayar_baglantisi
+// Beklenen: $ad, $tarih_metni, $haftalik, $bugun, $gecikenler, $eski_geciken, $yaklasan, $hatirlaticilar, $gelen_kutusu, $ayar_baglantisi
 $baslikStili = 'font-size:14px;font-weight:bold;color:#5a6153;margin:24px 0 8px;';
 $liste = function (array $satirlar): string {
     $h = '<ul style="margin:0;padding-left:20px;">';
@@ -22,6 +22,9 @@ $liste = function (array $satirlar): string {
 <?php if ($gecikenler): ?>
 <h2 style="<?= $baslikStili ?>">Gecikenler</h2>
 <?= $liste(array_map([OzetEpostasi::class, 'gecikenSatiri'], $gecikenler)) ?>
+<?php endif; ?>
+<?php if ($eski_geciken): ?>
+<p style="margin:16px 0 8px;color:#5a6153;">30 günden uzun süredir geciken <?= (int) $eski_geciken ?> görev daha var.</p>
 <?php endif; ?>
 <?php if ($bugun): ?>
 <h2 style="<?= $baslikStili ?>">Bugün</h2>

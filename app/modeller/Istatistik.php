@@ -167,7 +167,7 @@ class Istatistik
         }
 
         // Şu an geciken: tamamlanmamış, bitiş (son) günü bugünden önce. Tanım Gelen Kutusu'ndaki "Gecikenler" ile aynıdır
-        // (GelenKutusu::sonGun; gün temelli), yalnızca 30 günlük geri sınır yoktur.
+        // (GelenKutusu::sonGun; gün temelli), eski gecikenler dahildir.
         $bugun = $simdi->format('Y-m-d');
         $geciken = 0;
         $s = $pdo->prepare(

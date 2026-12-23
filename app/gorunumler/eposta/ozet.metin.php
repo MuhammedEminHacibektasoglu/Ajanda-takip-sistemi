@@ -1,5 +1,5 @@
 <?php
-// Beklenen: $ad, $tarih_metni, $haftalik, $bugun, $gecikenler, $yaklasan, $hatirlaticilar, $gelen_kutusu, $ayar_baglantisi
+// Beklenen: $ad, $tarih_metni, $haftalik, $bugun, $gecikenler, $eski_geciken, $yaklasan, $hatirlaticilar, $gelen_kutusu, $ayar_baglantisi
 ?>
 Merhaba<?= $ad !== '' ? ' ' . $ad : '' ?>,
 
@@ -18,6 +18,10 @@ GECİKENLER
 - <?= OzetEpostasi::gecikenSatiri($o) ?>
 
 <?php endforeach; endif; ?>
+<?php if ($eski_geciken): ?>
+
+30 günden uzun süredir geciken <?= (int) $eski_geciken ?> görev daha var.
+<?php endif; ?>
 <?php if ($bugun): ?>
 
 BUGÜN

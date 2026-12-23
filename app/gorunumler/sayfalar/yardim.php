@@ -14,7 +14,7 @@ $bolumler = [
         'Sayı takip etmek istersen (okunan sayfa, km) Ayarlar › Eklentiler\'den kendi türünü oluştur. Toplamlarını İstatistik gösterir.',
     ],
     'Gelen Kutusu ve bildirimler' => [
-        'Gelen Kutusu geciken, bugünkü ve yaklaşan görevleri gün gün gösterir. Saat simgesiyle görevi ileri bir güne erteleyebilirsin.',
+        'Gelen Kutusu geciken, bugünkü ve yaklaşan görevleri gün gün gösterir. Uzun süredir gecikenler ve tarihsizler, başlığına basınca açılan gruplardadır. Saat simgesiyle görevi ileri bir güne erteleyebilirsin.',
         'Hatırlatma için görevi aç ve zil düğmesinden ne kadar önce haber verileceğini seç. Görevin zamanı olmalıdır.',
         'E-posta özetinin sıklığı ve saati Ayarlar › Bildirimler\'dedir.',
     ],

@@ -1,6 +1,6 @@
 /*
  * Gelen Kutusu: Ajanda düzeni (Gün / Hafta), gecikenler, önemli notlar, tamamlama, erteleme, not ayrıntı paneli.
- * Veri: GET /api/gelen-kutusu?gorunum&tarih → {gecikenler, gunler:[{tarih, notlar}], onemli, bugun, gun_sayisi}.
+ * Veri: GET /api/gelen-kutusu?gorunum&tarih → {gecikenler, eski_gecikenler:{toplam, notlar}, gunler:[{tarih, notlar}], onemli, tarihsiz:{toplam, notlar}, bugun, gun_sayisi}.
  * İlk veri sayfaya gömülüdür; ‹ › ve görünüm seçici sayfayı yenilemez (history.pushState + popstate).
  * Gün hesapları metin günleri üzerindendir (notlar-ortak.js gün numaraları): saat dilimi kayması olmaz; "bugün" sunucudan gelir.
  * Her değişiklik yerel veriyi günceller ya da veriyi yeniden alır; çizim her seferinde baştan yapılır, odak ve kaydırma korunur.
@@ -32,6 +32,7 @@
     var bugunNo = O.gunNo(veri.bugun);
     var yuklemeSirasi = 0;
     var tazeleZamani = null;
+    var acikGruplar = {};   // katlanır grup anahtarı -> açık mı (çizim baştan yapıldığı için burada tutulur)
 
     // Periyodik soru kartlarının kabı ve veriyi tazeleme kancası
     Ajanda.gelenKutusu = { sorularKap: document.getElementById('gk-sorular'), yenile: function () { return yukle(true); },
@@ -63,7 +64,7 @@
     /** Notun her yerdeki (gecikenler, günler, önemli) kopyalarına işlem uygular. */
     function herKopya(notId, is) {
         veri.gecikenler.forEach(function (o) { if (o.id === notId) is(o); });
-        veri.onemli.forEach(function (o) { if (o.id === notId) is(o); });
+        [veri.onemli, veri.eski_gecikenler.notlar, veri.tarihsiz.notlar].forEach(function (g) { g.forEach(function (o) { if (o.id === notId) is(o); }); });
         veri.gunler.forEach(function (g) { g.notlar.forEach(function (o) { if (o.id === notId) is(o); }); });
     }
 
@@ -109,14 +110,36 @@
         return el('h2', { 'class': 'gk-grup__baslik', id: id }, ad, el('span', { 'class': 'rozet' }, String(sayi)));
     }
 
-    function gecikenGrubu() {
+    function gecikenListesi(notlar) {
         var ul = el('ul', { 'class': 'gk-liste' });
-        veri.gecikenler.forEach(function (o) {
+        notlar.forEach(function (o) {
             var son = o.bitis_tarih || o.tarih;
-            var metin = kisaGun(son) + (o.saat && !o.bitis_tarih ? ' ' + o.saat : '') + ' · ' + o.gecikme_gun + ' gün gecikti';
+            var yil = o.gecikme_gun > 300 ? ' ' + son.slice(0, 4) : '';   // "9 Ara" bir yıl öncesiyse yanıltmasın
+            var metin = kisaGun(son) + yil + (o.saat && !o.bitis_tarih ? ' ' + o.saat : '') + ' · ' + o.gecikme_gun + ' gün gecikti';
             ul.appendChild(el('li', null, kart(o, 'geciken', ustMetin('gk-kart__tarih gk-kart__tarih--gecikme', metin))));
         });
-        return el('section', { 'class': 'gk-grup', 'aria-labelledby': 'gk-geciken' }, grupBasligi('Gecikenler', veri.gecikenler.length, 'gk-geciken'), ul);
+        return ul;
+    }
+
+    function gecikenGrubu() {
+        return el('section', { 'class': 'gk-grup', 'aria-labelledby': 'gk-geciken' }, grupBasligi('Gecikenler', veri.gecikenler.length, 'gk-geciken'), gecikenListesi(veri.gecikenler));
+    }
+
+    /** Kapalı gelen grup. grup: {toplam, notlar}; toplam gösterilenden çoksa altında söylenir. */
+    function katlanirGrup(anahtar, ad, grup, liste) {
+        var d = el('details', { 'class': 'gk-grup gk-katlanir' },
+            el('summary', { 'data-odak': 'grup-' + anahtar }, Ajanda.ikon('ok-asagi', 16), el('h2', null, ad), el('span', { 'class': 'rozet' }, String(grup.toplam))),
+            liste,
+            grup.toplam > grup.notlar.length ? el('p', { 'class': 'soluk' }, 'İlk ' + grup.notlar.length + ' görev gösteriliyor. Kalanlar kendi listelerinde.') : null);
+        d.open = !!acikGruplar[anahtar];
+        d.addEventListener('toggle', function () { acikGruplar[anahtar] = d.open; });
+        return d;
+    }
+
+    function tarihsizListesi() {
+        var ul = el('ul', { 'class': 'gk-liste' });
+        veri.tarihsiz.notlar.forEach(function (o) { ul.appendChild(el('li', null, kart(o, 'tarihsiz', null))); });
+        return ul;
     }
 
     function onemliGrubu() {
@@ -176,10 +199,12 @@
         // Aralıktaki not sayısı sunucu sınırını aştıysa liste eksik olabilir
         if (veri.kesildi) parcalar.push(el('p', { 'class': 'gk__kesildi', role: 'status' }, 'Bu aralıkta çok fazla görev var; liste eksik olabilir. Daha dar bir aralığa bakın.'));
         if (veri.gecikenler.length) parcalar.push(gecikenGrubu());
+        if (veri.eski_gecikenler.toplam) parcalar.push(katlanirGrup('eski', '30 günden uzun süredir gecikenler', veri.eski_gecikenler, gecikenListesi(veri.eski_gecikenler.notlar)));
         var tamamenBos = !veri.gecikenler.length && !veri.onemli.length && veri.gunler.every(function (g) { return g.notlar.length === 0; });
         var onceki = null;
         veri.gunler.forEach(function (g) { parcalar.push(gunGrubu(g, onceki, tamamenBos && gorunum === 'gun')); onceki = g.tarih; });
         if (veri.onemli.length) parcalar.push(onemliGrubu());
+        if (veri.tarihsiz.toplam) parcalar.push(katlanirGrup('tarihsiz', 'Tarihsiz', veri.tarihsiz, tarihsizListesi()));
         govde.replaceChildren.apply(govde, parcalar);
         govde.removeAttribute('aria-busy');
 
@@ -196,9 +221,14 @@
         window.scrollTo(0, kaydirma);
     }
 
-    /** Bir notun odak anahtarının ilk kopyasını odaklar; yoksa başlığa gider. */
+    /** Odak anahtarı onek ile başlayan ilk GÖRÜNÜR kopya (kapalı gruptaki öğe odaklanamaz). */
+    function gorunenKopya(onek) {
+        return Array.prototype.find.call(govde.querySelectorAll('[data-odak^="' + onek + '"]'), function (h) { return !h.closest('details:not([open])'); });
+    }
+
+    /** Bir notun görünen ilk kopyasını odaklar; yoksa başlığa gider. */
     function notaOdakla(notId) {
-        var h = govde.querySelector('[data-odak^="not-' + notId + '-"]');
+        var h = gorunenKopya('not-' + notId + '-');
         if (h) h.focus(); else baslikH.focus();
     }
 
@@ -284,8 +314,8 @@
         });
     }
     function dugmeyeDon(o) {
-        var h = govde.querySelector('[data-odak^="ertele-' + o.id + '-"]');
-        if (h) h.focus();
+        var h = gorunenKopya('ertele-' + o.id + '-');
+        if (h) h.focus(); else baslikH.focus();
     }
 
     // ---------- Not ayrıntı paneli ----------

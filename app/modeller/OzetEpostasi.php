@@ -129,6 +129,7 @@ class OzetEpostasi
         $gonderildi = false;
         try {
             $veri = self::icerik($kid, $tz, $bugun, max(1, min(30, (int) $k['gun_sayisi'])), $simdi);
+            // Yalnızca eski geciken varsa da boştur: aynı sayı her gün postalanmaz
             if (!$veri['bugun'] && !$veri['gecikenler'] && !$veri['yaklasan'] && !$veri['hatirlaticilar']) {
                 return 'bos';   // boş özet gönderilmez; son_ozet kalır, gün kapanır
             }
@@ -175,7 +176,7 @@ class OzetEpostasi
 
     /**
      * Özetin içeriği: tamamlanmamış notlar (tamamlananlar özete girmez).
-     * @return array{bugun:array, gecikenler:array, yaklasan:array, hatirlaticilar:array, hatirlatici_idleri:int[]}
+     * @return array{bugun:array, gecikenler:array, eski_geciken:int, yaklasan:array, hatirlaticilar:array, hatirlatici_idleri:int[]}
      */
     public static function icerik(int $kullaniciId, string $tz, string $bugun, int $n, DateTimeImmutable $simdi): array
     {
@@ -201,6 +202,7 @@ class OzetEpostasi
         return [
             'bugun' => $bugunNotlari,
             'gecikenler' => $gk['gecikenler'],
+            'eski_geciken' => $gk['eski_gecikenler']['toplam'],
             'yaklasan' => $yaklasan,
             'hatirlaticilar' => array_column($hat, 'mesaj'),
             'hatirlatici_idleri' => array_map('intval', array_column($hat, 'id')),

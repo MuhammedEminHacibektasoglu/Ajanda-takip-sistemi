@@ -6,8 +6,8 @@
 
 class GelenKutusu
 {
-    public const GECIKEN_GUN = 30;    // gecikenler en çok bu kadar gün geriye bakar
-    private const ONEMLI_SINIRI = 100;
+    public const GECIKEN_GUN = 30;    // daha eski gecikenler ayrı, kapalı grupta (eski_gecikenler)
+    private const GRUP_SINIRI = 100;  // Önemli, eski gecikenler ve tarihsizlerde gösterilen en çok not
     private const OZET_EN_COK = 3;    // kartta özetlenen eklenti sayısı
 
     /**
@@ -28,7 +28,9 @@ class GelenKutusu
      * @param string $ref     referans gün (kullanıcının saat diliminde 'Y-m-d')
      * @param string $bugun   kullanıcının saat diliminde bugün
      * @param int    $n       "yaklaşan" gün sayısı (gün görünümünde ref .. ref+N)
-     * @return array{gorunum:string, tarih:string, bugun:string, gun_sayisi:int, gecikenler:array, gunler:array, onemli:array, kesildi:bool}
+     * @return array{gorunum:string, tarih:string, bugun:string, gun_sayisi:int, gecikenler:array, eski_gecikenler:array{toplam:int, notlar:array},
+     *   gunler:array, onemli:array, tarihsiz:array{toplam:int, notlar:array}, kesildi:bool}
+     *   eski_gecikenler, onemli ve tarihsiz yalnızca bugünün gün görünümünde dolar. Önemli bir eski geciken iki grupta da görünür.
      *   kesildi: aralıktaki not sayısı Takvim::SINIR'ı aştı, liste eksik olabilir (arayüz uyarı gösterir)
      *   gunler: [{tarih, notlar:[öğe]}] (gün görünümünde yalnızca notu olan günler + referans gün; haftada 7 günün hepsi)
      *   öğe: takvim öğesi alanları + eklenti_ozeti, saat_etiketi ("Gün boyu"|"Devam"|"08:30"), aralik, gun_etiketi ("2/3. gün")
@@ -83,15 +85,18 @@ class GelenKutusu
         }
 
         $onemli = [];
+        $eski = $tarihsiz = ['toplam' => 0, 'notlar' => []];
         if ($gecikenVar) {
             $gosterilen = array_flip(array_merge(
                 array_column($gecikenler, 'id'),
                 ...array_map(fn(array $g) => array_column($g['notlar'], 'id'), $sonuc)
             ));
             $onemli = self::onemliler($kullaniciId, $tz, $gosterilen);
+            $eski = self::eskiGecikenler($kullaniciId, $tz, $oku->format('Y-m-d'), $bugun);
+            $tarihsiz = self::tarihsizler($kullaniciId, $tz, array_column($onemli, 'id'));
         }
         return ['gorunum' => $gorunum, 'tarih' => $ref, 'bugun' => $bugun, 'gun_sayisi' => $n,
-            'gecikenler' => $gecikenler, 'gunler' => $sonuc, 'onemli' => $onemli, 'kesildi' => $sorgu['kesildi']];
+            'gecikenler' => $gecikenler, 'eski_gecikenler' => $eski, 'gunler' => $sonuc, 'onemli' => $onemli, 'tarihsiz' => $tarihsiz, 'kesildi' => $sorgu['kesildi']];
     }
 
     /** Notun son günü ('Y-m-d'): bitişi yoksa ilk gün; saatli notun bitişi gece yarısındaysa (00:00) bir önceki gün. */
@@ -130,17 +135,62 @@ class GelenKutusu
      */
     private static function onemliler(int $kullaniciId, string $tz, array $gosterilen): array
     {
+        // Sınır süzgeçten SONRA uygulanır: sorgu, zaten gösterilenleri karşılayacak kadar fazla satır çeker
+        $satirlar = self::acikNotlar($kullaniciId, 'AND n.onem >= 3', [], 'n.onem DESC, e.deger_tarih IS NULL, e.deger_tarih, n.id', self::GRUP_SINIRI + count($gosterilen));
+        $satirlar = array_values(array_filter($satirlar, fn(array $r) => !isset($gosterilen[(int) $r['id']])));
+        return self::ogeler(array_slice($satirlar, 0, self::GRUP_SINIRI), $kullaniciId, $tz);
+    }
+
+    /**
+     * GECIKEN_GUN'den uzun süredir geciken görevler, en yeni gecikme üstte. toplam gerçek sayıdır, notlar en çok GRUP_SINIRI öğe.
+     * @param string $sinirGun son günü bundan önce olanlar ('Y-m-d')
+     * @return array{toplam:int, notlar:array}
+     */
+    private static function eskiGecikenler(int $kullaniciId, string $tz, string $sinirGun, string $bugun): array
+    {
+        $utc = new DateTimeZone('UTC');
+        // Kaba süzgeç (SQL) saat dilimi için bir gün paylıdır; kesin eleme yerel son güne göre PHP'de
+        $satirlar = array_filter(
+            self::acikNotlar($kullaniciId, 'AND COALESCE(e.deger_bitis, e.deger_tarih) < ?', [(new DateTimeImmutable($sinirGun, $utc))->modify('+1 day')->format('Y-m-d H:i:s')],
+                'COALESCE(e.deger_bitis, e.deger_tarih) DESC, n.id'),
+            fn(array $r) => self::sonGun(EklentiBicim::deger('tarih', $r, $tz)) < $sinirGun
+        );
+        $notlar = array_map(function (array $o) use ($utc, $bugun): array {
+            $o['gecikme_gun'] = (int) (new DateTimeImmutable(self::sonGun($o), $utc))->diff(new DateTimeImmutable($bugun, $utc))->days;
+            return $o;
+        }, self::ogeler(array_slice($satirlar, 0, self::GRUP_SINIRI), $kullaniciId, $tz));
+        return ['toplam' => count($satirlar), 'notlar' => $notlar];
+    }
+
+    /**
+     * Zamanı olmayan görevler, en yeni üstte; Önemli grubunda gösterilenler ($gosterilen: id listesi) atlanır.
+     * @return array{toplam:int, notlar:array}
+     */
+    private static function tarihsizler(int $kullaniciId, string $tz, array $gosterilen): array
+    {
+        $kosul = 'AND e.id IS NULL' . ($gosterilen ? ' AND n.id NOT IN (' . implode(',', array_fill(0, count($gosterilen), '?')) . ')' : '');
+        $satirlar = self::acikNotlar($kullaniciId, $kosul, $gosterilen, 'n.id DESC');
+        return ['toplam' => count($satirlar), 'notlar' => self::ogeler(array_slice($satirlar, 0, self::GRUP_SINIRI), $kullaniciId, $tz)];
+    }
+
+    /** Açık (tamamlanmamış, çöpte olmayan) notların ham satırları. $kosul ve $sira bu sınıfın sabit parçalarıdır; değerler ? ile bağlanır. */
+    private static function acikNotlar(int $kullaniciId, string $kosul, array $degerler, string $sira, ?int $sinir = null): array
+    {
         $s = Veritabani::baglan()->prepare(
-            'SELECT n.id, n.baslik, n.liste_id, n.onem, n.tamamlandi_at, l.ad AS liste_ad, l.renk AS liste_renk,
+            "SELECT n.id, n.baslik, n.liste_id, n.onem, l.ad AS liste_ad, l.renk AS liste_renk,
                     e.id AS eklenti_id, e.deger_tarih, e.deger_bitis, e.saat_var
              FROM notlar n JOIN listeler l ON l.id = n.liste_id
              LEFT JOIN not_eklentileri e ON e.not_id = n.id AND e.ana_tarih = 1
-             WHERE n.kullanici_id = ? AND n.onem >= 3 AND n.silindi_at IS NULL AND n.tamamlandi_at IS NULL
-             ORDER BY n.onem DESC, e.deger_tarih IS NULL, e.deger_tarih, n.id LIMIT ' . (self::ONEMLI_SINIRI + count($gosterilen))
+             WHERE n.kullanici_id = ? AND n.silindi_at IS NULL AND n.tamamlandi_at IS NULL $kosul
+             ORDER BY $sira" . ($sinir === null ? '' : " LIMIT $sinir")
         );
-        $s->execute([$kullaniciId]);
-        // Sınır süzgeçten SONRA uygulanır: sorgu, zaten gösterilenleri karşılayacak kadar fazla satır çeker
-        $satirlar = array_slice(array_values(array_filter($s->fetchAll(), fn(array $r) => !isset($gosterilen[(int) $r['id']]))), 0, self::ONEMLI_SINIRI);
+        $s->execute(array_merge([$kullaniciId], $degerler));
+        return $s->fetchAll();
+    }
+
+    /** acikNotlar() satırlarını kart öğesine çevirir. */
+    private static function ogeler(array $satirlar, int $kullaniciId, string $tz): array
+    {
         $ozetler = self::eklentiOzetleri(array_map('intval', array_column($satirlar, 'id')), $kullaniciId, $tz);
         return array_map(function (array $r) use ($tz, $ozetler): array {
             $t = $r['eklenti_id'] === null ? ['tarih' => null, 'saat' => null, 'bitis_tarih' => null, 'bitis_saat' => null]
@@ -152,7 +202,7 @@ class GelenKutusu
                 'tarih' => $t['tarih'], 'saat' => $t['saat'], 'bitis_tarih' => $t['bitis_tarih'], 'bitis_saat' => $t['bitis_saat'],
                 'eklenti_ozeti' => $ozetler[(int) $r['id']] ?? '',
             ];
-        }, $satirlar);
+        }, array_values($satirlar));
     }
 
     /**

@@ -72,6 +72,24 @@
             var genis = secenekler.sabit ? window.matchMedia(document.querySelector('.gorev-duzen') ? '(min-width: 1100px)' : '(min-width: 1280px)') : null;
             function sabitMi() { return !!genis && genis.matches; }
 
+            // ---------- Açık görevin sayfadaki işareti ----------
+            // Görünümler kendini yeniden çizdiği için işaret burada, panel açıkken izlenerek konur (aria-current; görünüşü CSS'te)
+            var icerikAlani = document.getElementById('icerik');
+            var acikId = null;
+            var OGELER = ':is(.ls__baslik, .gk-kart__baslik, .zc__cubuk, .tk-not)';
+            function acikIsaretle() {
+                icerikAlani.querySelectorAll(':is(' + OGELER + ', .ara-sonuc__baglanti)[aria-current]').forEach(function (e) { e.removeAttribute('aria-current'); });
+                if (acikId === null) return;
+                icerikAlani.querySelectorAll(OGELER + '[data-odak^="not-' + acikId + '-"], .ara-sonuc__baglanti[data-not-id="' + acikId + '"]').forEach(function (e) { e.setAttribute('aria-current', 'true'); });
+            }
+            var cizimIzleyici = new MutationObserver(acikIsaretle);
+            function acikGorev(id) {
+                acikId = id;
+                cizimIzleyici.disconnect();
+                if (id !== null) cizimIzleyici.observe(icerikAlani, { childList: true, subtree: true });
+                acikIsaretle();
+            }
+
             function satirDegisti(satir) {
                 satir.anahtar = satir.anahtar || 'e' + (++satirSayaci);
                 planla(satir.anahtar, BEKLEME, function () { eklentiKaydet(satir); });
@@ -710,6 +728,7 @@
                 if (!acik || (sabitMi() && tetik)) tetikleyici = tetik || document.activeElement;
                 acik = true;
                 not = null;
+                acikGorev(Number(notId));
                 kutuKapat(false);
                 panel.hidden = false;
                 icerik.hidden = true;
@@ -748,6 +767,7 @@
             function kapatTemiz(neden) {
                 kutuKapat(false);
                 acik = false;
+                acikGorev(null);
                 panel.classList.remove('np--acik');
                 document.body.classList.remove('panel-acik', 'panel-sabit');
                 panel.hidden = true;

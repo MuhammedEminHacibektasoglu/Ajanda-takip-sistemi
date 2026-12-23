@@ -27,3 +27,4 @@
 .ara__form { display: flex; flex-direction: column; align-items: flex-start; }
 .ara__form > .alan, .ara__suzgec { align-self: stretch; }
 .ara__dugme { margin-top: var(--b-2); }
+.ara-sonuc:has(> .ara-sonuc__baglanti[aria-current]) { background: var(--secili); }

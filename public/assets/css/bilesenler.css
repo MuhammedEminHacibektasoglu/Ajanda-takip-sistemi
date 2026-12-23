@@ -112,9 +112,11 @@
     flex: none; display: inline-flex; align-items: center; justify-content: center;
     width: 28px; height: 28px; border-radius: var(--kose-dugme); color: var(--metin);
     background: color-mix(in srgb, var(--liste-renk, var(--liste-adacayi)) 40%, var(--yuzey));
-    box-shadow: inset 0 0 0 1.5px var(--liste-renk, var(--liste-adacayi));
-}
+    }
 .liste-kutu--buyuk { width: 36px; height: 36px; }
+/* Yan sütunlarda (liste seçimi, liste süzgeci) kutusuz: yalnızca liste renginde simge */
+:is(.gorev-sutun, .tk-suzgec__oge) .liste-kutu { background: none; box-shadow: none; color: color-mix(in srgb, var(--liste-renk) 60%, var(--metin)); }
+:is(.gorev-sutun, .tk-suzgec__oge) .liste-kutu, :is(.gorev-sutun, .tk-suzgec__oge) .liste-kutu .ikon { width: 20px; height: 20px; }
 
 /* ---------- Pencere (dialog): Ajanda.pencere ---------- */
 .pencere {

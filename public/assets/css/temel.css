@@ -62,7 +62,7 @@ input:is([type="checkbox"], [type="radio"]):disabled { opacity: 0.5; cursor: not
 
 /* ---------- Uygulama iskeleti: ana menü + içerik ---------- */
 .duzen { display: grid; grid-template-columns: var(--ray-genislik) 1fr; min-height: 100vh; }
-.icerik { padding: var(--b-8) var(--b-10); min-width: 0; }
+.icerik { padding: var(--b-6) var(--b-8); min-width: 0; }
 
 .menu {
     position: sticky; top: 0; height: 100vh;

@@ -1,8 +1,8 @@
 /* Gelen Kutusu: Ajanda düzeni. Solda gün (sayı + gün adı), ortada saat ve noktalı zaman çizgisi, sağda not kartı. */
 
-.gk { max-width: 760px; }
+.gk { max-width: 1080px; }
 
-.gk__ust { display: flex; flex-wrap: wrap; align-items: center; gap: var(--b-2) var(--b-3); }
+.gk__ust { min-height: var(--dokunma); display: flex; flex-wrap: wrap; align-items: center; gap: var(--b-2) var(--b-3); }
 .gk__baslik { flex: 1 1 180px; min-width: 0; font-size: var(--boyut-2xl); }
 .gk__baslik:focus { outline: none; }
 .gk__arac { display: inline-flex; align-items: center; gap: var(--b-1); }
@@ -16,8 +16,8 @@
 
 /* ---------- Grup başlığı (Gecikenler, Önemli) ---------- */
 .gk-grup { margin: 0 0 var(--b-6); }
-.gk-grup__baslik { display: flex; align-items: center; gap: var(--b-2); margin-bottom: var(--b-2); font-size: var(--boyut-sm); font-weight: 600; color: var(--metin-soluk); }
-.gk-liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--b-2); }
+.gk-grup__baslik { display: flex; align-items: center; gap: var(--b-2); margin-bottom: var(--b-2); font-size: var(--boyut-md); }
+.gk-liste { list-style: none; margin: 0; padding: 0; }
 
 /* ---------- Gün grubu ---------- */
 .gk-gun { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: var(--b-2) var(--b-3); padding: var(--b-3) 0; border-top: 1px solid var(--cizgi); }
@@ -25,57 +25,65 @@
 .gk-gun__sayi { font-size: var(--boyut-3xl); font-weight: 600; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .gk-gun__ad { font-size: var(--boyut-sm); color: var(--metin-soluk); }
 .gk-gun__ay { font-size: var(--boyut-sm); font-weight: 600; color: var(--metin-soluk); }
-.gk-gun--bugun .gk-gun__sayi { display: inline-flex; align-items: center; justify-content: center; min-width: 48px; height: 48px; padding: 0 var(--b-2); border-radius: var(--kose-etiket); background: var(--metin); color: var(--zemin); font-size: var(--boyut-xl); }
+.gk-gun--bugun .gk-gun__sayi { display: inline-flex; align-items: center; justify-content: center; min-width: 48px; height: 48px; padding: 0 var(--b-2); border-radius: var(--kose-etiket); background: var(--vurgu); color: var(--vurgu-metin); font-size: var(--boyut-xl); }
 .gk-gun__rozet { margin-top: var(--b-1); }
 .gk-gun__bos { margin: 0; padding: var(--b-2) 0; color: var(--metin-soluk); }
 .gk-gun__bos-eylem { display: flex; flex-wrap: wrap; gap: var(--b-2); margin-top: var(--b-3); }
 .gk-gun--bos .gk-gun__sayi { font-size: var(--boyut-xl); color: var(--metin-soluk); }
-.gk-gun--bos.gk-gun--bugun .gk-gun__sayi { color: var(--zemin); }
+.gk-gun--bos.gk-gun--bugun .gk-gun__sayi { color: var(--vurgu-metin); }
 .gk-gun--bos { padding: var(--b-2) 0; }
 
 /* ---------- Satır: saat sütunu + noktalı çizgi + kart ---------- */
 .gk-satir { position: relative; display: grid; grid-template-columns: 56px 16px minmax(0, 1fr); gap: 0 var(--b-2); align-items: start; }
 .gk-saat { padding-top: var(--b-3); text-align: right; font-size: var(--boyut-sm); color: var(--metin-soluk); font-variant-numeric: tabular-nums; }
 .gk-cizgi { position: relative; align-self: stretch; }
-/* Noktalı dikey çizgi satırlar arasında kesintisiz sürer; nokta kartın ilk satırıyla hizalı */
-.gk-cizgi::before { content: ""; position: absolute; left: 50%; top: 0; bottom: calc(var(--b-2) * -1); border-left: 2px dotted var(--cizgi-girdi); margin-left: -1px; }
-.gk-satir:last-child .gk-cizgi::before { bottom: 0; }
+/* Dikey çizgi satırlar arasında kesintisiz sürer; nokta satırın başlığıyla hizalı */
+.gk-cizgi::before { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; border-left: 1px solid var(--cizgi); }
 .gk-cizgi::after { content: ""; position: absolute; left: 50%; top: 18px; width: 9px; height: 9px; margin-left: -4px; border-radius: 50%; background: var(--zemin); box-shadow: inset 0 0 0 2px var(--metin-soluk); }
 .gk-satir--bitti .gk-cizgi::after { background: var(--metin-soluk); }
 
-/* ---------- Not kartı ---------- */
+/* ---------- Görev satırı: solda ad ve liste, sağda tarih/saat ---------- */
 .gk-kart {
     --nr: var(--liste-renk, var(--liste-adacayi));
-    position: relative; display: flex; align-items: flex-start; gap: var(--b-1); min-width: 0; padding: var(--b-1) var(--b-1) var(--b-1) var(--b-1);
-    background: var(--yuzey); border-radius: var(--kose-kart); box-shadow: inset 4px 0 0 var(--nr), var(--ic-cizgi);
+    position: relative; display: flex; align-items: flex-start; gap: var(--b-1); min-width: 0; padding: var(--b-1);
+    border-bottom: 1px solid var(--cizgi);
 }
-.gk-kart:hover { background: color-mix(in srgb, var(--nr) 12%, var(--yuzey)); }
+.gk-kart:hover { background: var(--hover); }
+.gk-kart:has(.gk-kart__baslik[aria-current]) { background: var(--secili); }
+.gk-kart__baslik[aria-current] { font-weight: var(--agirlik-baslik); }
+.gk-liste > :last-child .gk-kart { border-bottom: 0; }
 .gk-kart__onay { position: relative; z-index: 1; flex: none; display: inline-flex; align-items: center; justify-content: center; width: var(--dokunma); height: var(--dokunma); cursor: pointer; }
 .gk-kart__onay input { width: var(--onay-boyut); height: var(--onay-boyut); margin: 0; cursor: pointer; }
-.gk-kart__ic { flex: 1; min-width: 0; padding: var(--b-2) 0; }
+.gk-kart__ic { flex: 1; min-width: 0; padding: var(--b-2) 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--b-4); align-items: baseline; }
+.gk-kart__ic > * { grid-column: 1 / -1; }
+.gk-kart__ic > .gk-kart__baslik { grid-column: 1; grid-row: 1; }
+.gk-kart__ic > :is(.gk-kart__aralik, .gk-kart__tarih) { grid-column: 2; grid-row: 1; margin: 0; font-size: var(--boyut-sm); }
 .gk-kart__aralik { margin: 0 0 2px; font-size: var(--boyut-xs); color: var(--metin-soluk); font-variant-numeric: tabular-nums; }
 .gk-kart__baslik {
     display: block; width: 100%; padding: 0; border: 0; background: transparent; text-align: left;
-    font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; cursor: pointer;
+    font-weight: var(--agirlik-orta); line-height: 1.35; overflow-wrap: anywhere; cursor: pointer;
 }
 /* Kartın tamamı tıklanır; onay kutusu ve ertele düğmesi üstte kalır */
-.gk-kart__baslik::after { content: ""; position: absolute; inset: 0; border-radius: var(--kose-kart); }
+.gk-kart__baslik::after { content: ""; position: absolute; inset: 0; }
 .gk-kart__baslik:focus-visible { outline: none; }
-.gk-kart__baslik:focus-visible::after { outline: 2px solid var(--odak); outline-offset: 2px; }
+.gk-kart__baslik:focus-visible::after { outline: 2px solid var(--odak); outline-offset: -2px; }
 .gk-kart--bitti .gk-kart__baslik { text-decoration: line-through; color: var(--metin-soluk); font-weight: 400; }
 .gk-kart__alt { display: flex; flex-wrap: wrap; align-items: center; gap: 2px var(--b-2); margin: 2px 0 0; font-size: var(--boyut-sm); color: var(--metin-soluk); }
 .gk-kart__liste { display: inline-flex; align-items: center; gap: 6px; }
-.gk-kart__nokta { flex: none; width: 10px; height: 10px; border-radius: 3px; background: var(--nr); box-shadow: inset 0 0 0 1px var(--metin-soluk); }
+.gk-kart__nokta { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--nr); }
 .gk-kart__ozet { margin: 2px 0 0; font-size: var(--boyut-xs); color: var(--metin-soluk); overflow-wrap: anywhere; }
 .gk-kart__tarih { margin: 0 0 2px; font-size: var(--boyut-xs); color: var(--metin-soluk); }
-.gk-kart__tarih--gecikme { color: var(--hata); font-weight: 600; }
-.gk-kart__ertele { position: relative; z-index: 1; flex: none; }
+.gk-kart__tarih--gecikme { color: var(--hata); font-weight: var(--agirlik-orta); }
+.gk-kart__ertele { position: relative; z-index: 1; flex: none; color: var(--metin-soluk); }
 
 /* ---------- Boş durum ---------- */
 .gk-bos p { margin: 0 0 var(--b-3); }
 
 /* ---------- Dar ekran: gün başlığı notların üstüne geçer ---------- */
 @media (max-width: 560px) {
+    /* Tarih, adın altındaki satıra iner */
+    .gk-kart__ic { display: flex; flex-direction: column; gap: 2px; align-items: stretch; }
+    .gk-kart__ic > .gk-kart__baslik { order: -1; }
     .gk-gun { grid-template-columns: minmax(0, 1fr); }
     .gk-gun__tarih { flex-direction: row; align-items: baseline; gap: var(--b-2); }
     .gk-gun--bugun .gk-gun__sayi { min-width: 40px; height: 40px; font-size: var(--boyut-lg); }
@@ -90,17 +98,16 @@
 .gk-soru {
     display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--b-2) var(--b-4);
     padding: var(--b-3) var(--b-4); background: var(--yuzey); border-radius: var(--kose-kart); box-shadow: var(--ic-cizgi-guclu);
-    border-left: 4px solid var(--vurgu);
 }
 .gk-soru__metin { min-width: 0; overflow-wrap: anywhere; }
 .gk-soru__ad { font-weight: 600; }
 .gk-soru__eylemler { display: flex; flex-wrap: wrap; gap: var(--b-2); }
 
-.gk__kesildi { padding: var(--b-2) var(--b-3); border-radius: var(--kose-dugme); color: var(--metin); background: var(--yuzey); box-shadow: inset 3px 0 0 var(--liste-hardal), var(--ic-cizgi); }
+.gk__kesildi { padding: var(--b-2) var(--b-3); border-radius: var(--kose-dugme); color: var(--metin); background: var(--uyari-zemin); box-shadow: var(--ic-cizgi-guclu); }
 
 /* ---------- Bildirimler bölümü (katlanır; en üstte) ---------- */
 .gk-bildirimler { margin: 0 0 var(--b-6); }
-.gk-bildirimler__baslik { margin: 0 0 var(--b-2); font-size: var(--boyut-sm); font-weight: 600; }
+.gk-bildirimler__baslik { margin: 0 0 var(--b-2) calc(-1 * var(--b-2)); font-size: var(--boyut-sm); font-weight: 600; }
 .gk-bildirimler__dugme {
     display: inline-flex; align-items: center; gap: var(--b-1); min-height: var(--dokunma); padding: 0 var(--b-2); border: 0;
     border-radius: var(--kose-dugme); background: transparent; color: var(--metin-soluk); font: inherit; font-weight: inherit; cursor: pointer;
@@ -114,5 +121,5 @@
 .bildirim-oge { display: flex; flex-direction: column; gap: 2px; min-height: var(--dokunma); padding: var(--b-2) var(--b-3); border-radius: var(--kose-dugme); text-decoration: none; overflow-wrap: anywhere; box-shadow: var(--ic-cizgi); }
 button.bildirim-oge { width: 100%; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 a.bildirim-oge:hover, button.bildirim-oge:hover { background: var(--hover); }
-.bildirim-oge--yeni, button.bildirim-oge.bildirim-oge--yeni { background: var(--cip-zemin); box-shadow: inset 3px 0 0 var(--metin); font-weight: 600; }
+.bildirim-oge--yeni, button.bildirim-oge.bildirim-oge--yeni { background: var(--cip-zemin); font-weight: var(--agirlik-baslik); }
 .bildirim-oge__zaman { font-size: var(--boyut-xs); color: var(--metin-soluk); font-weight: 400; }

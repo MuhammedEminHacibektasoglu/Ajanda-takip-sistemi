@@ -146,7 +146,7 @@
                 });
                 var ekleDugme = el('button', { type: 'button', 'class': 'dugme dugme--birincil', 'data-odak': 'zc-ekle' }, Ajanda.ikon('arti', 18), el('span', null, 'Tarihli görev ekle'));
                 ekleDugme.addEventListener('click', function () { ekleKutusu(sec.bugun, ekleDugme); });
-                var aracKap = el('div', { 'class': 'zc-arac' }, onceki_, bugunDugme, sonraki, el('span', { 'class': 'zc-arac__bosluk' }), seg, ekleDugme);
+                var aracKap = el('div', { 'class': 'zc-arac' }, onceki_, bugunDugme, sonraki, seg, ekleDugme);
 
                 var parcalar = [aracKap];
                 var bilgi = [];

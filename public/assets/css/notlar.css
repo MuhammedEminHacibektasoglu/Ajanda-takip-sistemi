@@ -60,7 +60,7 @@
 /* ---------- Not satırı / kartı ---------- */
 .ls { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--b-1); min-height: 48px; padding: 0 var(--b-1); border-bottom: 1px solid var(--cizgi); }
 .ls__onay { flex: none; display: inline-flex; align-items: center; justify-content: center; width: var(--dokunma); height: var(--dokunma); cursor: pointer; }
-.ls__onay input { width: var(--onay-boyut); height: var(--onay-boyut); margin: 0; accent-color: var(--renk-murekkep); cursor: pointer; }
+.ls__onay input { width: var(--onay-boyut); height: var(--onay-boyut); margin: 0; cursor: pointer; }
 .ls__baslik {
     flex: 1; min-width: 0; min-height: var(--dokunma); padding: var(--b-2) var(--b-1); border: 0; background: transparent;
     text-align: left; cursor: pointer; overflow-wrap: anywhere;

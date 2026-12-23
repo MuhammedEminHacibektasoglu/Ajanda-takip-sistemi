@@ -41,7 +41,7 @@ select.girdi { padding-right: var(--b-2); }
 .tarih-girdi__bitis[hidden], .tarih-girdi__dugme[hidden] { display: none; }
 .tarih-girdi__dugme { align-self: flex-start; }
 .onay-satir { display: inline-flex; align-items: center; gap: var(--b-3); min-height: var(--dokunma); font-weight: 400; }
-.onay-satir input { width: var(--onay-boyut); height: var(--onay-boyut); accent-color: var(--renk-murekkep); }
+.onay-satir input { width: var(--onay-boyut); height: var(--onay-boyut); }
 .dosya-girdi { display: flex; flex-wrap: wrap; align-items: center; gap: var(--b-2) var(--b-3); }
 .dosya-girdi__dugme { position: relative; }
 .dosya-girdi__dugme:focus-within { outline: 2px solid var(--odak); outline-offset: 2px; }

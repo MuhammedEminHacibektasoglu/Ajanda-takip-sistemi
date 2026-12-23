@@ -3,11 +3,13 @@
 /* ---------- Düğme ---------- */
 .dugme {
     display: inline-flex; align-items: center; justify-content: center; gap: var(--b-2);
-    min-height: var(--dokunma); padding: 0 var(--b-4);
+    position: relative; min-height: var(--kontrol); padding: 0 var(--b-4);
     border: 0; border-radius: var(--kose-dugme);
-    font-weight: 600; text-decoration: none; cursor: pointer;
+    font-weight: var(--agirlik-orta); text-decoration: none; cursor: pointer;
 }
-.dugme--birincil { background: var(--vurgu); color: var(--metin); }
+/* Dokunma alanı: düğme daha alçak çizilse de tıklanan yükseklik 44px */
+.dugme::after, .segment__dugme::after { content: ""; position: absolute; inset: 50% 0 auto; height: var(--dokunma); transform: translateY(-50%); }
+.dugme--birincil { background: var(--vurgu); color: var(--vurgu-metin); }
 .dugme--birincil:hover { background: var(--vurgu-koyu); }
 .dugme--ikincil { background: transparent; box-shadow: var(--ic-cizgi-guclu); }
 .dugme--ikincil:hover { background: var(--hover); }
@@ -15,7 +17,7 @@
 
 /* ---------- Form alanı ---------- */
 .alan { display: flex; flex-direction: column; gap: var(--b-1); margin-bottom: var(--b-4); }
-.alan label { font-weight: 600; font-size: var(--boyut-sm); }
+.alan label { font-weight: var(--agirlik-orta); font-size: var(--boyut-sm); }
 .girdi {
     min-height: var(--dokunma); padding: 0 var(--b-3);
     background: var(--yuzey); border: 1px solid var(--cizgi-girdi); border-radius: var(--kose-girdi);
@@ -37,11 +39,11 @@
 .bildirim--hata { border-left-color: var(--hata); color: var(--hata); }
 
 /* ---------- Hesap formları ---------- */
-.dugme--tam { width: 100%; }
+.dugme--tam { width: 100%; min-height: var(--dokunma); } /* alt alta durduğu girdilerle aynı yükseklik */
 .kart--form { max-width: 440px; margin: 0 auto; }
 .acik__icerik:has(.kart--form) .sayfa-baslik { max-width: 440px; margin-left: auto; margin-right: auto; }
 
-.kayit-uyari { margin: 0 0 var(--b-3); padding: var(--b-3) var(--b-4); border-radius: var(--kose-kart); background: var(--alt-cubuk-zemin); box-shadow: var(--ic-cizgi-guclu); font-size: var(--boyut-sm); }
+.kayit-uyari { margin: 0 0 var(--b-3); padding: var(--b-3) var(--b-4); border-radius: var(--kose-kart); background: var(--uyari-zemin); box-shadow: var(--ic-cizgi-guclu); font-size: var(--boyut-sm); }
 .alan__yardim { margin: 0; color: var(--metin-soluk); font-size: var(--boyut-sm); }
 .alan__sarma, .alan__sifre { display: flex; gap: var(--b-2); }
 .alan__sarma > .girdi, .alan__sifre > .girdi { flex: 1; min-width: 0; }
@@ -51,7 +53,7 @@
 
 /* Onay kutusu: bağlantıları etiketin içinde, dokunma hedefi yine ≥44px */
 .alan .onay { display: flex; align-items: flex-start; gap: var(--b-3); min-height: var(--dokunma); font-weight: 400; font-size: var(--boyut-md); }
-.onay input { flex: none; width: var(--onay-boyut); height: var(--onay-boyut); margin: var(--b-2) 0 0; accent-color: var(--renk-murekkep); }
+.onay input { flex: none; width: var(--onay-boyut); height: var(--onay-boyut); margin: var(--b-2) 0 0; }
 .onay span a { display: inline-block; padding: var(--b-2) 0; }
 
 .form-baglantilar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--b-2) var(--b-4); margin: var(--b-4) 0 0; }
@@ -72,7 +74,7 @@
 .serit {
     display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--b-2) var(--b-4);
     padding: var(--b-3) var(--b-4); margin-bottom: var(--b-4);
-    background: var(--alt-cubuk-zemin); border-radius: var(--kose-kart); box-shadow: var(--ic-cizgi-guclu);
+    background: var(--uyari-zemin); border-radius: var(--kose-kart); box-shadow: var(--ic-cizgi-guclu);
 }
 .serit p { margin: 0; }
 
@@ -81,7 +83,7 @@
 .metin h2 { font-size: var(--boyut-lg); margin: var(--b-8) 0 var(--b-2); }
 .metin ul { margin: 0 0 var(--b-3); padding-left: var(--b-6); }
 .metin li { margin-bottom: var(--b-1); }
-.metin .uyari { padding: var(--b-3) var(--b-4); border-radius: var(--kose-kart); background: var(--alt-cubuk-zemin); box-shadow: var(--ic-cizgi-guclu); }
+.metin .uyari { padding: var(--b-3) var(--b-4); border-radius: var(--kose-kart); background: var(--uyari-zemin); box-shadow: var(--ic-cizgi-guclu); }
 .metin table { width: 100%; border-collapse: collapse; margin: 0 0 var(--b-4); font-size: var(--boyut-sm); }
 .metin th, .metin td { text-align: left; vertical-align: top; padding: var(--b-2) var(--b-3); border-bottom: 1px solid var(--cizgi); }
 
@@ -92,10 +94,10 @@
 /* ---------- Silme düğmeleri ve rozet (ortak) ---------- */
 .dugme--tehlike { background: transparent; color: var(--hata); box-shadow: inset 0 0 0 1px var(--hata); }
 .dugme--tehlike:hover { background: var(--hover); }
-.dugme--tehlike-dolu { background: var(--hata); color: var(--renk-kagit); }
+.dugme--tehlike-dolu { background: var(--hata); color: var(--renk-beyaz); }
 .rozet {
     display: inline-flex; align-items: center; padding: 0 var(--b-2); min-height: 20px;
-    border-radius: var(--kose-etiket); background: var(--cip-zemin); font-size: var(--boyut-xs); font-weight: 600;
+    border-radius: var(--kose-etiket); background: var(--cip-zemin); font-size: var(--boyut-xs); font-weight: var(--agirlik-orta);
 }
 .dugme[hidden] { display: none; } /* [hidden] düğmenin display değerini ezemesin */
 
@@ -127,7 +129,7 @@
 .cakisma-liste li + li { margin-top: var(--b-1); }
 .pencere__eylemler { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: var(--b-2); margin-top: var(--b-4); }
 fieldset.alan { border: 0; padding: 0; min-width: 0; }
-fieldset.alan > legend { padding: 0; margin-bottom: var(--b-1); font-weight: 600; font-size: var(--boyut-sm); }
+fieldset.alan > legend { padding: 0; margin-bottom: var(--b-1); font-weight: var(--agirlik-orta); font-size: var(--boyut-sm); }
 
 /* Renk ve simge seçici: radyo düğmeleri; seçili olan koyu halka alır */
 .secenekler { display: flex; flex-wrap: wrap; gap: var(--b-2); }
@@ -155,13 +157,13 @@ fieldset.alan > legend { padding: 0; margin-bottom: var(--b-1); font-weight: 600
 .acilir-menu__oge[aria-checked="true"] { background: var(--secili); font-weight: var(--agirlik-baslik); }
 
 /* ---------- Segment (görünüm seçici): aria-pressed düğmeleri ---------- */
-.segment { display: inline-flex; gap: 2px; padding: 2px; border-radius: var(--kose-dugme); box-shadow: var(--ic-cizgi-guclu); }
+.segment { display: inline-flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--hover); }
 .segment__dugme {
-    display: inline-flex; align-items: center; gap: var(--b-2); min-width: var(--dokunma); min-height: var(--dokunma); padding: 0 var(--b-3); justify-content: center;
-    border: 0; border-radius: 6px; background: transparent; cursor: pointer;
+    display: inline-flex; align-items: center; gap: var(--b-2); position: relative; min-width: var(--dokunma); min-height: calc(var(--kontrol) - 6px); padding: 0 var(--b-3); justify-content: center;
+    border: 0; border-radius: 7px; background: transparent; color: var(--metin-soluk); font-weight: var(--agirlik-orta); cursor: pointer;
 }
-.segment__dugme:hover { background: var(--hover); }
-.segment__dugme[aria-pressed="true"] { background: var(--secili); font-weight: 600; }
+.segment__dugme:hover { color: var(--metin); }
+.segment__dugme[aria-pressed="true"] { background: var(--yuzey); color: var(--metin); box-shadow: var(--ic-cizgi-guclu); }
 @media (max-width: 560px) {
     /* Dar ekranda simgeli segmentte yalnızca simge görünür; ad ekran okuyucu için yerinde kalır */
     .segment--ikonlu .segment__dugme > span {

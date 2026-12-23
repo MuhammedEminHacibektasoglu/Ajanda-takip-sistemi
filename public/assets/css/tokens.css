@@ -1,23 +1,27 @@
 /*
  * Tasarım değişkenleri — kimliğin tek kaynağı.
- * Yön: minimalizm (Obsidian/Linear yaklaşımı), bizim açık renk paletimizle.
- * Kurallar: gölge yok (1px iç çizgi ile derinlik), sistem yazı tipi,
+ * Yön: beyaz zemin, sakin arayüz; yeşil yalnızca seçili öğe ve ana eylemde.
+ * Kurallar: gölge yok (1px iç çizgi ile derinlik), Hanken Grotesk (yerel dosya),
  * 4px boşluk tabanı, köşeler 8–16px, yalnızca etiketler hap şeklinde.
  * Bileşenlerde ham renk kodu yazılmaz; buradaki anlamsal adlar kullanılır.
  */
+@font-face {
+    font-family: "Hanken Grotesk"; font-weight: 100 900; font-style: normal; font-display: swap;
+    src: url("../yazi/hanken-grotesk.woff2") format("woff2");
+}
 :root {
-    /* --- Paletimiz (ham renkler) --- */
-    --renk-adacayi:       #ccd5ae;
-    --renk-adacayi-acik:  #e9edc9;
-    --renk-kagit:         #fefae0;
-    --renk-krem:          #faedcd;
-    --renk-kraft:         #d4a373;
-
-    /* Palete eklenen koyu tonlar: açık renkler metin için yeterli kontrast vermez */
-    --renk-murekkep:        #3a2e22;  /* kâğıt üstünde ~12:1 */
-    --renk-murekkep-soluk:  #605039;  /* kâğıt üstünde 7,4:1; adaçayı seçili zeminde 5,1:1 (AA) */
-    --renk-zeytin:          #6f7c45;  /* "tamamlandı" vurgusu */
-    --renk-kirmizi:         #a4472f;  /* hata */
+    /* --- Paletimiz (ham renkler; Aşama 18, yön A: beyaz zemin, koyu adaçayı vurgu) --- */
+    --renk-beyaz:           #ffffff;
+    --renk-sis:             #f7f8f5;  /* yan sütun, Kanban sütunu */
+    --renk-ray:             #eef1e8;  /* ana menü */
+    --renk-adacayi:         #e1e8d0;  /* seçili öğe */
+    --renk-adacayi-orta:    #d5dfbd;  /* ana menüde seçili öğe */
+    --renk-yesil:           #4b5f2c;  /* vurgu: birincil düğme, işaretli kutu; üstünde beyaz metin 7,0:1 */
+    --renk-yesil-koyu:      #3b4c21;
+    --renk-kraft-acik:      #fbf1e3;  /* uyarı ve bilgi şeritleri */
+    --renk-murekkep:        #1f241b;
+    --renk-murekkep-soluk:  #5a6153;  /* beyazda ve seçili zeminde AA */
+    --renk-kirmizi:         #b03a22;
 
     /* Liste renkleri: yalnızca şerit/dolgu için. Anlamı ad + ikon taşır, renk tek başına yetmez. */
     --liste-adacayi: #aab98a;
@@ -28,54 +32,58 @@
     --liste-gul:     #c98a94;
 
     /* --- Anlamsal roller --- */
-    --zemin:          var(--renk-kagit);
-    --yuzey:          #fffdf3;                  /* kartlar, not alanı */
-    --menu-zemin:     var(--renk-adacayi-acik);
-    --alt-cubuk-zemin:var(--renk-krem);
+    --zemin:          var(--renk-beyaz);
+    --yuzey:          var(--renk-beyaz);       /* kartlar, not alanı */
+    --menu-zemin:     var(--renk-ray);
+    --alt-cubuk-zemin:var(--renk-sis);
     --metin:          var(--renk-murekkep);
     --metin-soluk:    var(--renk-murekkep-soluk);
-    --vurgu:          var(--renk-kraft);        /* birincil düğme dolgusu (üstünde koyu metin) */
-    --vurgu-koyu:     #c48f5c;                  /* birincil düğme üzerine gelince */
+    --vurgu:          var(--renk-yesil);        /* birincil düğme dolgusu */
+    --vurgu-metin:    var(--renk-beyaz);
+    --uyari-zemin:    var(--renk-kraft-acik);
+    --vurgu-koyu:     var(--renk-yesil-koyu);  /* birincil düğme üzerine gelince */
     --secili:         var(--renk-adacayi);      /* seçili menü, seçili gün */
-    --tamam:          var(--renk-zeytin);
+    --ray-secili:     var(--renk-adacayi-orta);
+    --tamam:          var(--renk-yesil);
     --hata:           var(--renk-kirmizi);
     --bugun-cizgi:    var(--renk-kirmizi);      /* zaman çizelgesinde "bugün" dikey çizgisi */
-    --cizgi:          rgba(58, 46, 34, 0.10);   /* ayırıcılar (dekoratif) */
-    --cizgi-girdi:    #9c8566;                  /* form alanı kenarı (≥3:1) */
-    --hover:          rgba(58, 46, 34, 0.06);
-    --hafta-sonu:     rgba(58, 46, 34, 0.04);   /* zaman çizelgesinde hafta sonu sütunları */
-    --ortu:           rgba(58, 46, 34, 0.40);   /* çekmece arkasındaki örtü */
+    --cizgi:          rgba(31, 36, 27, 0.10);   /* ayırıcılar (dekoratif) */
+    --cizgi-girdi:    #858d7b;                  /* form alanı kenarı (≥3:1) */
+    --hover:          rgba(31, 36, 27, 0.06);
+    --hafta-sonu:     rgba(31, 36, 27, 0.04);   /* zaman çizelgesinde hafta sonu sütunları */
+    --ortu:           rgba(31, 36, 27, 0.40);   /* çekmece arkasındaki örtü */
     /* Önem derecesi 1-5: soğuk mavi -> kehribar -> turuncu -> kırmızı; sayı her zaman yazılır (renk tek başına anlam taşımaz).
-       Metin/zemin oranları: 1 = 10,1:1 · 2 = 7,6:1 · 3 = 8,2:1 · 4 = 5,9:1 (mürekkep); 5 = 5,8:1 (kâğıt rengi metin) */
+       Metin/zemin oranları: 1 = 10,1:1 · 2 = 7,6:1 · 3 = 8,2:1 · 4 = 5,9:1 (mürekkep); 5 = 5,8:1 (beyaz metin) */
     --onem-1: #d3e4ee;  --onem-1-metin: var(--renk-murekkep);
     --onem-2: #a9c9de;  --onem-2-metin: var(--renk-murekkep);
     --onem-3: #f0c75e;  --onem-3-metin: var(--renk-murekkep);
     --onem-4: #f09a52;  --onem-4-metin: var(--renk-murekkep);
     --onem-5: var(--renk-kirmizi);  --onem-5-metin: var(--yuzey);
-    /* Grafikler (İstatistik): tek seri = tek renk; yüzey (#fffdf3) üstünde ≥3:1 (zeytin 4,4 · kraft koyu 5,8 · mavi 5,1). Sayı her zaman yazılır. */
-    --grafik-1: var(--renk-zeytin);
+    /* Grafikler (İstatistik): tek seri = tek renk; yüzey (beyaz) üstünde ≥3:1 (zeytin 4,4 · kraft koyu 5,8 · mavi 5,1). Sayı her zaman yazılır. */
+    --grafik-1: #6f7c45;
     --grafik-2: #8a5a2b;
     --grafik-3: #4a7385;
-    --grafik-izgara: rgba(58, 46, 34, 0.14);
-    --cip-zemin:      rgba(212, 163, 115, 0.22);
+    --grafik-izgara: rgba(31, 36, 27, 0.14);
+    --cip-zemin:      #eceee7;
     --odak:           var(--renk-murekkep);
 
     /* Gölge yerine iç çizgi ("inset glow") */
-    --ic-cizgi:        inset 0 0 0 1px rgba(58, 46, 34, 0.08);
-    --ic-cizgi-guclu:  inset 0 0 0 1px rgba(58, 46, 34, 0.16);
+    --ic-cizgi:        inset 0 0 0 1px rgba(31, 36, 27, 0.12);
+    --ic-cizgi-guclu:  inset 0 0 0 1px rgba(31, 36, 27, 0.18);
 
     /* --- Yazı --- */
-    --yazi: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+    --yazi: "Hanken Grotesk", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
     --yazi-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, monospace;
     --boyut-xs:  12px;
     --boyut-sm:  14px;
-    --boyut-md:  16px;
+    --boyut-md:  15px;
     --boyut-lg:  18px;
     --boyut-xl:  24px;
-    --boyut-2xl: 28px;
+    --boyut-2xl: 26px;
     --boyut-3xl: 36px;
+    --agirlik-orta: 500;     /* düğme, etiket, seçili öğe */
     --agirlik-baslik: 600;   /* başlıklar ve vurgu; 700 kullanılmaz */
-    --onay-boyut: 24px;      /* onay kutusu ve radyo: her yerde aynı (dokunma alanı 44px'lik etiket/sarmalayıcıdadır) */
+    --onay-boyut: 18px;      /* onay kutusu ve radyo: her yerde aynı (dokunma alanı 44px'lik etiket/sarmalayıcıdadır) */
 
     /* --- Boşluk (4px tabanı) --- */
     --b-1: 4px;
@@ -104,6 +112,7 @@
     --cekmece-genislik: 280px;   /* mobil çekmece menü */
     --ust-cubuk-yukseklik: 56px; /* mobil üst çubuk */
     --dokunma: 44px;       /* en küçük dokunma hedefi */
+    --kontrol: 36px;       /* düğmenin görünen yüksekliği (fare); dokunma alanı görünmez ek ile yine 44px */
     --sutun-genislik: 272px;     /* Kanban sütunu */
     --zaman-satir: 52px;         /* zaman çizelgesinde bir çubuk satırı */
     --takvim-yan: 252px;         /* takvimin sol paneli (mini ay + liste süzgeci); dokunmatikte 340px */
@@ -114,6 +123,11 @@
     --sure-hizli: 150ms;
     --sure-orta:  220ms;
     --egri: cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* Dokunmatik: düğmeler gerçekten 44px; girdilerde 16px yazı (iOS odakta yakınlaştırmasın) */
+@media (pointer: coarse) {
+    :root { --kontrol: 44px; --boyut-md: 16px; --onay-boyut: 22px; }
 }
 
 /* Görev sayfalarında alt sütun da yer kaplar: sabit panel daralır, orta listeye ~456px kalır */

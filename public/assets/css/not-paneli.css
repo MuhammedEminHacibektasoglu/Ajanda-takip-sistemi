@@ -19,7 +19,7 @@
 /* Üst bar: Tamamlandı · Zaman · Hatırlatıcı · Önem; açılır kutular barın altına, tam genişlikte açılır */
 .np__bar { position: relative; display: flex; align-items: center; gap: var(--b-1); margin-bottom: var(--b-2); }
 .np__tamam { flex: none; display: inline-flex; align-items: center; justify-content: center; width: var(--dokunma); height: var(--dokunma); cursor: pointer; }
-.np__tamam input { width: var(--onay-boyut); height: var(--onay-boyut); accent-color: var(--renk-murekkep); }
+.np__tamam input { width: var(--onay-boyut); height: var(--onay-boyut); }
 .np__ayrac { flex: none; align-self: stretch; width: 1px; margin: var(--b-2) 0; background: var(--cizgi-girdi); }
 .np__zaman {
     display: inline-flex; align-items: center; gap: var(--b-2); min-width: 0; min-height: var(--dokunma); margin-right: auto; padding: var(--b-1) var(--b-2);
@@ -83,7 +83,7 @@
 /* Hatırlatıcı: ana tarihten ne kadar önce (en çok 3 onay kutusu) */
 .np__hat-grup { display: grid; grid-template-columns: 1fr 1fr; gap: var(--b-1) var(--b-2); margin: 0; padding: 0; border: 0; min-width: 0; }
 .np__hat { display: flex; align-items: center; gap: var(--b-2); min-height: var(--dokunma); cursor: pointer; }
-.np__hat input { flex: none; width: var(--onay-boyut); height: var(--onay-boyut); margin: 0; accent-color: var(--renk-murekkep); }
+.np__hat input { flex: none; width: var(--onay-boyut); height: var(--onay-boyut); margin: 0; }
 .np__hat[hidden] { display: none; }
 .np__hat:has(input:disabled) { color: var(--metin-soluk); cursor: default; }
 .np__kutu .alan__yardim { margin: var(--b-1) 0 0; }

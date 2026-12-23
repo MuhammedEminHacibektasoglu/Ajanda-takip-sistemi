@@ -22,6 +22,25 @@ button, input, select, textarea { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--odak); outline-offset: 2px; }
 #icerik:focus, h1[tabindex="-1"]:focus, h2[tabindex="-1"]:focus { outline: none; } /* yalnızca programla odaklanır */
 
+/* Onay kutusu ve radyo: her yerde aynı çizim (boyutu bileşen verir) */
+input:is([type="checkbox"], [type="radio"]) {
+    appearance: none; display: inline-grid; place-content: center;
+    border: 1.5px solid var(--cizgi-girdi); border-radius: 5px; background: var(--yuzey); cursor: pointer;
+}
+input[type="radio"] { border-radius: 50%; }
+input:is([type="checkbox"], [type="radio"]):is(:checked, :indeterminate) { border-color: var(--vurgu); background: var(--vurgu); }
+input[type="checkbox"]:checked::after {
+    content: ""; width: 10px; height: 6px; border: solid var(--vurgu-metin); border-width: 0 0 2px 2px; transform: translateY(-1px) rotate(-45deg);
+}
+input[type="checkbox"]:indeterminate::after { content: ""; width: 8px; height: 2px; background: var(--vurgu-metin); }
+input[type="radio"]:checked::after { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--vurgu-metin); }
+input:is([type="checkbox"], [type="radio"]):disabled { opacity: 0.5; cursor: not-allowed; }
+/* Yüksek karşıtlık kipinde arka plan renkleri silinir: tarayıcının kendi kutusu kullanılır */
+@media (forced-colors: active) {
+    input:is([type="checkbox"], [type="radio"]) { appearance: auto; }
+    input:is([type="checkbox"], [type="radio"])::after { content: none !important; }
+}
+
 .ikon { flex: none; }
 .soluk { color: var(--metin-soluk); }
 
@@ -53,7 +72,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 .menu__ust { display: flex; align-items: center; justify-content: space-between; padding: var(--b-4); }
 .menu__orta { flex: 1; min-height: 0; overflow-y: auto; padding: 0 var(--b-2); display: flex; flex-direction: column; gap: var(--b-1); }
-.menu__alt { padding: var(--b-2); border-top: 1px solid var(--cizgi); display: flex; flex-direction: column; gap: var(--b-1); }
+.menu__alt { padding: var(--b-2); display: flex; flex-direction: column; gap: var(--b-1); }
 /* Listeler kendi kutusunda kaydırılır; alttaki öğeler itilmez. Dolgu odak çerçevesinin kesilmemesi içindir. */
 .menu__listeler {
     flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
@@ -95,7 +114,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 .menu__rozet[hidden] { display: none; }
 .menu__oge > span:not([class]), .menu__yazi { white-space: nowrap; }
-.menu__oge[aria-current="page"], .menu__oge--secili { background: var(--secili); font-weight: 600; }
+.menu__oge[aria-current="page"], .menu__oge--secili { background: var(--secili); font-weight: var(--agirlik-orta); }
 
 /* Profil açılır menüsü (popover: en üst katmanda, düğmenin yanında) */
 .profil-menu {
@@ -111,7 +130,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
     .menu__orta, .menu__alt { padding: var(--b-2); align-items: center; }
     .menu__orta { overflow: visible; }
     .menu__orta > .menu__oge, .menu__alt > .menu__oge { position: relative; justify-content: center; width: var(--dokunma); padding: 0; }
-    .menu__orta > [aria-current="page"], .menu__alt > [aria-current="page"], .menu__alt > .menu__oge--secili { box-shadow: inset 3px 0 0 var(--metin); }
+    .menu__orta > [aria-current="page"], .menu__alt > [aria-current="page"], .menu__alt > .menu__oge--secili { background: var(--ray-secili); }
     /* İpucu: ekran okuyucu adı bu yazıdan okur, bu yüzden görünmezken de DOM'da kalır (opacity) */
     .menu__orta .menu__yazi, .menu__alt > .menu__oge .menu__yazi {
         position: absolute; left: 100%; top: 50%; transform: translateY(-50%); opacity: 0; pointer-events: none;

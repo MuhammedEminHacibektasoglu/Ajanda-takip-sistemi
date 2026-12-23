@@ -23,7 +23,7 @@
 /* Aç/kapa anahtarı (role="switch"): durum yazıyla da söylenir */
 .as-anahtar {
     display: inline-flex; align-items: center; gap: var(--b-2); min-height: var(--dokunma); padding: 0 var(--b-3);
-    background: transparent; border: 0; border-radius: var(--kose-dugme); box-shadow: var(--ic-cizgi-guclu); font-weight: 600; cursor: pointer;
+    background: transparent; border: 0; border-radius: var(--kose-dugme); box-shadow: var(--ic-cizgi-guclu); font-weight: var(--agirlik-orta); cursor: pointer;
 }
 .as-anahtar:hover { background: var(--hover); }
 .as-anahtar:disabled { opacity: 0.5; cursor: not-allowed; }

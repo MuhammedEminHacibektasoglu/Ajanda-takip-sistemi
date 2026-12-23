@@ -51,7 +51,7 @@
 }
 .gk-kart:hover { background: color-mix(in srgb, var(--nr) 12%, var(--yuzey)); }
 .gk-kart__onay { position: relative; z-index: 1; flex: none; display: inline-flex; align-items: center; justify-content: center; width: var(--dokunma); height: var(--dokunma); cursor: pointer; }
-.gk-kart__onay input { width: var(--onay-boyut); height: var(--onay-boyut); margin: 0; accent-color: var(--renk-murekkep); cursor: pointer; }
+.gk-kart__onay input { width: var(--onay-boyut); height: var(--onay-boyut); margin: 0; cursor: pointer; }
 .gk-kart__ic { flex: 1; min-width: 0; padding: var(--b-2) 0; }
 .gk-kart__aralik { margin: 0 0 2px; font-size: var(--boyut-xs); color: var(--metin-soluk); font-variant-numeric: tabular-nums; }
 .gk-kart__baslik {

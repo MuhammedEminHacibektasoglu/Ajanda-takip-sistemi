@@ -20,6 +20,7 @@ $uygulamaAd = trim((string) Yapilandirma::al('uygulama.ad', '')) ?: 'Günlük Aj
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="<?= e($uygulamaAd) ?>">
 <?php endif; ?>
+<link rel="preload" href="/assets/yazi/hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/css/tokens.css">
 <link rel="stylesheet" href="/assets/css/temel.css">
 <link rel="stylesheet" href="/assets/css/bilesenler.css">

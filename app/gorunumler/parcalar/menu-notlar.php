@@ -1,9 +1,9 @@
 <?php
 // Görev sayfalarının sol alt sütunu: Listeler kartı (renkli simge + ad + açık not sayısı + "…", başlıkta "Liste ekle"),
-// Etiketler kartı (şimdilik gizli), ardından Tamamlananlar ve Çöp kutusu. 900px altında sütun, sayfa başlığındaki
+// Etiketler kartı (içini menu.js çizer), ardından Tamamlananlar ve Çöp kutusu. 900px altında sütun, sayfa başlığındaki
 // "Listeler" düğmesiyle açılan çekmecedir (popover). Etkileşim public/assets/js/menu.js'tedir.
 // Kendi işlev kapsamında çalışır: döngü değişkenleri sayfanın değişkenlerini ezmesin.
-// Beklenen: $menuListeleri (Liste::hepsi), $kimlik ('liste-<id>' | 'tamamlananlar' | 'cop')
+// Beklenen: $menuListeleri (Liste::hepsi), $kimlik ('liste-<id>' | 'etiket-<id>' | 'tamamlananlar' | 'cop')
 (function (array $listeler, string $secili): void {
 ?>
 <nav class="gorev-sutun" id="gorev-sutun" aria-label="Görev listeleri">
@@ -28,10 +28,10 @@
         <?php endforeach; ?>
         </div>
     </section>
-    <?php // Etiketler: Aşama 17 Faz 4 dolduracak ve gösterecek ?>
-    <section class="gorev-kart" id="etiket-kart" aria-labelledby="etiketler-baslik" hidden>
+    <section class="gorev-kart" id="etiket-kart" aria-labelledby="etiketler-baslik"
+             data-secili="<?= str_starts_with($secili, 'etiket-') ? (int) substr($secili, 7) : '' ?>">
         <div class="gorev-kart__ust"><h2 class="gorev-kart__baslik" id="etiketler-baslik">Etiketler</h2></div>
-        <ul id="menu-etiketler"></ul>
+        <ul id="menu-etiketler" class="menu__etiketler"></ul>
     </section>
     <a class="menu__oge" href="/gorevler/tamamlananlar" <?= $secili === 'tamamlananlar' ? 'aria-current="page"' : '' ?>><?= ikon('tamamlandi') ?><span>Tamamlananlar</span></a>
     <a class="menu__oge" href="/gorevler/cop" <?= $secili === 'cop' ? 'aria-current="page"' : '' ?>><?= ikon('cop') ?><span>Çöp kutusu</span></a>

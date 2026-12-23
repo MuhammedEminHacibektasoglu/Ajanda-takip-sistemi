@@ -18,8 +18,8 @@ if (Oturum::yoneticiMi()) {
     $profilOgeleri[] = ['yonetim', '/yonetim/kullanicilar', 'Yönetim', 'yonetim'];
 }
 $kimlik ??= '';
-// Liste, Tamamlananlar ve Çöp sayfaları (sol alt sütunlu) ile Yeni Görev menüde "Görevler" altındadır
-$altSutunlu = str_starts_with($kimlik, 'liste-') || in_array($kimlik, ['tamamlananlar', 'cop'], true);
+// Liste, etiket, Tamamlananlar ve Çöp sayfaları (sol alt sütunlu) ile Yeni Görev menüde "Görevler" altındadır
+$altSutunlu = str_starts_with($kimlik, 'liste-') || str_starts_with($kimlik, 'etiket-') || in_array($kimlik, ['tamamlananlar', 'cop'], true);
 $anaKimlik = $altSutunlu || $kimlik === 'yeni-not' ? 'gorevler' : $kimlik;
 $profilSecili = in_array($kimlik, array_column($profilOgeleri, 0), true);
 // Bildirimler (menü rozeti, Gelen Kutusu bölümü): açılışta okunmamış sayısı ve son bildirim id'si; sonrası public/assets/js/bildirim.js yoklamasıyla
@@ -118,11 +118,12 @@ $menuBaglantisi = function (array $oge, string $secilen) use ($bildirimVerisi): 
         <?= $icerik ?>
     </main>
 </div>
-<?php // Ortak veri: ikonlar (Ajanda.ikon), listeler (menü, seçiciler), liste renk ve simge seçenekleri ?>
+<?php // Ortak veri: ikonlar (Ajanda.ikon), listeler (menü, seçiciler), etiketler (alt sütun, etiket önerileri), liste renk ve simge seçenekleri ?>
 <script type="application/json" id="uygulama-verisi"><?= jsonGom([
     'ikonlar'   => ikonHaritasi(),
     'bildirim'  => $bildirimVerisi,
     'listeler'  => $menuListeleri,
+    'etiketler' => Etiket::hepsi($bildirimKullanici),
     'renkler'   => Liste::RENKLER,
     'simgeler'  => Liste::IKONLAR,
 ]) ?></script>

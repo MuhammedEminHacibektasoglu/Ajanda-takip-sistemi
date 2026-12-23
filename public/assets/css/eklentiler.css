@@ -88,3 +88,16 @@ select.girdi { padding-right: var(--b-2); }
     .eklenti-satir__hata { margin-left: 0; }
     .tarih-girdi__etiket { flex-basis: 100%; }
 }
+
+/* Etiket alanı: çipler + "Etiket ekle" girdisi (görev paneli ve Yeni Görev) */
+.etiket-alan { display: flex; flex-wrap: wrap; align-items: center; gap: var(--b-2); margin-bottom: var(--b-4); }
+.etiket-liste { display: contents; list-style: none; }
+.etiket-liste[hidden] { display: none; }
+.etiket { display: inline-flex; align-items: center; min-width: 0; min-height: var(--dokunma); padding-left: var(--b-3); border-radius: var(--kose-dugme); box-shadow: var(--ic-cizgi-guclu); font-size: var(--boyut-sm); }
+.etiket__ad { overflow-wrap: anywhere; min-width: 0; }
+.etiket__sil { flex: none; display: inline-flex; align-items: center; justify-content: center; width: var(--dokunma); height: var(--dokunma); border: 0; border-radius: var(--kose-dugme); background: transparent; cursor: pointer; }
+.etiket__sil:hover { background: var(--hover); }
+.etiket-form { display: flex; align-items: center; gap: var(--b-1); flex: 1 1 180px; min-width: 0; }
+.etiket-form__girdi { flex: 1; min-width: 0; min-height: var(--dokunma); font-size: var(--boyut-sm); }
+.etiket-alan__hata { flex-basis: 100%; margin: 0; }
+.etiket-alan__hata[hidden] { display: none; }

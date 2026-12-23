@@ -167,6 +167,7 @@
                 tamamlandi.checked = not.tamamlandi;
                 Ajanda.onemDugmesiniCiz(onemli, not.onem);
                 hatirlaticiGoster();
+                etiketleriGoster();
                 if (eski.liste_id !== not.liste_id || eski.bolum_id !== not.bolum_id || String(not.bolum_id) !== bolumSec.value) secicileriDoldur();
                 var bekleyenVar = Object.keys(zamanlayicilar).some(function (k) { return k !== 'baslik'; })
                     || eklentiler.satirlar().some(function (r) { return r.ucusta || r.beklemede || r.id === null || r.mesgul(); });
@@ -191,6 +192,28 @@
                 (liste ? liste.bolumler : []).forEach(function (b) { bolumSec.appendChild(el('option', { value: b.id }, b.ad)); });
                 bolumSec.value = String(not.bolum_id);
             }
+            // ---------- Etiketler ----------
+            var etiketAlani = Ajanda.etiketAlani(document.getElementById('np-etiketler'), {
+                ekle: function (ad) { etiketIstegi('', { ad: ad }, '“' + ad + '” etiketi eklendi.'); },
+                kaldir: function (e) { etiketIstegi('/' + e.id + '/sil', {}, '“' + e.ad + '” etiketi kaldırıldı.'); }
+            });
+            function etiketleriGoster() { etiketAlani.ciz(not.etiketler); }
+            function etiketIstegi(ek, govde, mesaj) {
+                var notId = not.id;
+                var p = cekirdekSirasi.then(function () { return istek('/api/notlar/' + notId + '/etiketler' + ek, govde); });
+                cekirdekSirasi = p.then(function () {}, function () {});
+                izle(p.then(function (y) {
+                    if (y.tamam) {
+                        guncelle(y.veri);
+                        y.veri.etiketler.forEach(Ajanda.etiketKaydi);
+                        if (aciktaMi(notId)) { etiketleriGoster(); bildir(mesaj); }
+                    } else if (aciktaMi(notId)) {
+                        etiketAlani.hata((y.alanlar && y.alanlar.ad) || y.hata);
+                        if (govde.ad) etiketAlani.girdi.value = govde.ad;
+                    }
+                }));
+            }
+
             function turDe(e) { return { id: e.tur_id, ad: e.tur_ad, tip: e.tip, ayarlar: e.ayarlar }; }
             function eklentileriDoldur() {
                 eklentiler.temizle();
@@ -329,6 +352,9 @@
                 eklentileriDoldur();
                 zamanKur();
                 hatirlaticiGoster();
+                etiketAlani.girdi.value = '';
+                etiketAlani.hata('');
+                etiketleriGoster();
                 bildir('');
             }
 

@@ -523,3 +523,78 @@
         return pencere;
     };
 })();
+
+/*
+ * Etiket alanı (görev paneli ve Yeni Görev): etiket çipleri (× ile kaldır) + öneri listeli girdi (Enter ya da "+" ekler).
+ *   var alan = Ajanda.etiketAlani(kap, { ekle(ad), kaldir(etiket) });  alan.ciz(etiketler);  alan.hata(mesaj);
+ */
+(function () {
+    'use strict';
+
+    var Ajanda = window.Ajanda;
+    var el = Ajanda.el;
+
+    /** Ortak veride (alt sütun, öneriler) etiketi bulur; yoksa ekler. */
+    Ajanda.etiketKaydi = function (etiket) {
+        var veri = Ajanda.uygulamaVerisi();
+        veri.etiketler = veri.etiketler || [];
+        var kayit = veri.etiketler.filter(function (e) { return e.id === etiket.id; })[0];
+        if (!kayit) {
+            kayit = { id: etiket.id, ad: etiket.ad, sayi: 0 };
+            veri.etiketler.push(kayit);
+            veri.etiketler.sort(function (a, b) { return a.ad.localeCompare(b.ad, 'tr'); });
+        }
+        return kayit;
+    };
+
+    Ajanda.etiketAlani = function (kap, secenekler) {
+        var kimlik = kap.id;
+        var ul = el('ul', { 'class': 'etiket-liste', 'aria-label': 'Etiketler' });
+        var girdi = el('input', { type: 'text', 'class': 'girdi etiket-form__girdi', id: kimlik + '-girdi', list: kimlik + '-oneri', maxlength: 50,
+            autocomplete: 'off', placeholder: 'Etiket ekle', 'aria-label': 'Etiket ekle', 'aria-describedby': kimlik + '-hata', enterkeyhint: 'done' });
+        var oneri = el('datalist', { id: kimlik + '-oneri' });
+        var form = el('form', { 'class': 'etiket-form', novalidate: '' }, girdi,
+            el('button', { type: 'submit', 'class': 'ikon-dugme', 'aria-label': 'Etiketi ekle', title: 'Etiketi ekle' }, Ajanda.ikon('arti', 18)), oneri);
+        var hataP = el('p', { 'class': 'alan__hata etiket-alan__hata', id: kimlik + '-hata', role: 'alert', hidden: '' });
+        kap.replaceChildren(ul, form, hataP);
+
+        function hata(m) {
+            hataP.textContent = m || '';
+            hataP.hidden = !m;
+            if (m) girdi.setAttribute('aria-invalid', 'true'); else girdi.removeAttribute('aria-invalid');
+        }
+        function gonder() {
+            var ad = girdi.value.trim();
+            if (!ad) return;
+            hata('');
+            girdi.value = '';
+            secenekler.ekle(ad);
+        }
+        form.addEventListener('submit', function (o) { o.preventDefault(); gonder(); });
+        girdi.addEventListener('input', function () { hata(''); });
+        // Esc önce yazılanı siler (panel kapanmaz); girdi boşken olağan davranışa bırakılır
+        girdi.addEventListener('keydown', function (o) {
+            if (o.key === 'Escape' && girdi.value) { o.preventDefault(); girdi.value = ''; hata(''); }
+        });
+
+        return {
+            girdi: girdi,
+            hata: hata,
+            gonder: gonder,
+            ciz: function (etiketler) {
+                var odakta = ul.contains(document.activeElement);
+                ul.replaceChildren.apply(ul, etiketler.map(function (e) {
+                    var sil = el('button', { type: 'button', 'class': 'etiket__sil', 'aria-label': '“' + e.ad + '” etiketini kaldır', title: 'Etiketi kaldır' }, Ajanda.ikon('kapat', 16));
+                    sil.addEventListener('click', function () { secenekler.kaldir(e); });
+                    return el('li', { 'class': 'etiket' }, el('span', { 'class': 'etiket__ad' }, e.ad), sil);
+                }));
+                ul.hidden = !etiketler.length;
+                var secili = etiketler.map(function (e) { return e.ad; });
+                oneri.replaceChildren.apply(oneri, (Ajanda.uygulamaVerisi().etiketler || [])
+                    .filter(function (e) { return secili.indexOf(e.ad) < 0; })
+                    .map(function (e) { return el('option', { value: e.ad }); }));
+                if (odakta) girdi.focus(); // kaldırılan çipin düğmesi gitti
+            }
+        };
+    };
+})();

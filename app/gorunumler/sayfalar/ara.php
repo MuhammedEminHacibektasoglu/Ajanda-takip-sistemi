@@ -1,5 +1,5 @@
 <?php
-// Beklenen: $filtre, $hatalar, $sonuc (null | NotArama::ara çıktısı), $menuListeleri, $sayfaVerisi. Yazdıkça arama public/assets/js/ara.js'tedir.
+// Beklenen: $filtre, $etiketler, $hatalar, $sonuc (null | NotArama::ara çıktısı), $menuListeleri, $sayfaVerisi. Yazdıkça arama public/assets/js/ara.js'tedir.
 $hata = fn(string $ad) => $hatalar[$ad] ?? null;
 $tanim = fn(string $ad) => $hata($ad) ? 'ara-hata-' . $ad : null;
 $sayfa = $sonuc['sayfa'] ?? 1;
@@ -34,6 +34,16 @@ if ($sonuc !== null) {
                 <p class="alan__hata" id="ara-hata-liste" <?= $hata('liste') ? '' : 'hidden' ?>><?= e($hata('liste') ?? '') ?></p>
             </div>
             <div class="alan">
+                <label for="ara-etiket">Etiket</label>
+                <select class="girdi" id="ara-etiket" name="etiket">
+                    <option value="">Tüm etiketler</option>
+                    <?php foreach ($etiketler as $et): ?>
+                        <option value="<?= (int) $et['id'] ?>" <?= $filtre['etiket_id'] === $et['id'] ? 'selected' : '' ?>><?= e($et['ad']) ?></option>
+                    <?php endforeach; ?>
+                </select>
+                <p class="alan__hata" id="ara-hata-etiket" <?= $hata('etiket') ? '' : 'hidden' ?>><?= e($hata('etiket') ?? '') ?></p>
+            </div>
+            <div class="alan">
                 <label for="ara-bas">Tarih: en erken</label>
                 <input class="girdi" type="date" id="ara-bas" name="baslangic" value="<?= e($filtre['baslangic'] ?? '') ?>" <?= $hata('baslangic') ? 'aria-invalid="true" aria-describedby="ara-hata-baslangic"' : '' ?>>
                 <p class="alan__hata" id="ara-hata-baslangic" <?= $hata('baslangic') ? '' : 'hidden' ?>><?= e($hata('baslangic') ?? '') ?></p>
@@ -59,7 +69,7 @@ if ($sonuc !== null) {
     <?php $sonrakiVar = $sonuc !== null && $goruntulenen < $sonuc['toplam']; ?>
     <?php
     $sonrakiAdres = '/ara?' . http_build_query(array_filter([
-        'q' => $filtre['q'], 'liste' => $filtre['liste_id'], 'tamamlanan' => $filtre['tamamlanan'] ? '1' : null,
+        'q' => $filtre['q'], 'liste' => $filtre['liste_id'], 'etiket' => $filtre['etiket_id'], 'tamamlanan' => $filtre['tamamlanan'] ? '1' : null,
         'baslangic' => $filtre['baslangic'], 'bitis' => $filtre['bitis'], 'sayfa' => $sayfa + 1,
     ], fn($d) => $d !== null && $d !== ''));
     ?>

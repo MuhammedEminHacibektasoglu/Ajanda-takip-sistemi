@@ -47,6 +47,8 @@
                 <label class="gorsel-gizli" for="np-bolum">Bölüm</label><select id="np-bolum" class="girdi"></select>
             </div>
 
+            <div id="np-etiketler" class="etiket-alan"></div>
+
             <section aria-labelledby="np-eklentiler-baslik" class="np__eklentiler">
                 <h3 id="np-eklentiler-baslik" class="gorsel-gizli">Eklentiler</h3>
                 <ul id="np-eklentiler" class="eklenti-liste"></ul>

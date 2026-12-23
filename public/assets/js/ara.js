@@ -15,6 +15,7 @@
     var form = document.getElementById('ara-form');
     var q = document.getElementById('ara-q');
     var liste = document.getElementById('ara-liste');
+    var etiket = document.getElementById('ara-etiket');
     var bas = document.getElementById('ara-bas');
     var bit = document.getElementById('ara-bit');
     var tamam = document.getElementById('ara-tamam');
@@ -43,6 +44,7 @@
         alanlar = alanlar || {};
         alanHatasi('q', q, alanlar.q);
         alanHatasi('liste', liste, alanlar.liste);
+        alanHatasi('etiket', etiket, alanlar.etiket);
         alanHatasi('baslangic', bas, alanlar.baslangic);
         alanHatasi('bitis', bit, alanlar.bitis);
     }
@@ -53,6 +55,7 @@
         var metin = q.value.trim();
         if (metin) p.set('q', metin);
         if (liste.value) p.set('liste', liste.value);
+        if (etiket.value) p.set('etiket', etiket.value);
         if (tamam.checked) p.set('tamamlanan', '1');
         if (bas.value) p.set('baslangic', bas.value);
         if (bit.value) p.set('bitis', bit.value);
@@ -145,7 +148,7 @@
     }
 
     q.addEventListener('input', beklet);
-    [liste, bas, bit, tamam].forEach(function (g) { g.addEventListener('change', function () { ara(1, false); }); });
+    [liste, etiket, bas, bit, tamam].forEach(function (g) { g.addEventListener('change', function () { ara(1, false); }); });
     form.addEventListener('submit', function (o) { o.preventDefault(); ara(1, false); });
     dahaD.addEventListener('click', function (o) {
         o.preventDefault();

@@ -84,6 +84,7 @@
         if (!Ajanda.menu) return;
         if (sayilir(eski)) Ajanda.menu.sayiDegistir(eski.liste_id, -1);
         if (sayilir(yeni)) Ajanda.menu.sayiDegistir(yeni.liste_id, 1);
+        Ajanda.menu.etiketSayilari(sayilir(eski) ? eski.etiketler : [], sayilir(yeni) ? yeni.etiketler : []);
     };
 
     /** Ek eklenti sayısı (ana tarih hariç) ve türlerinin adları. */

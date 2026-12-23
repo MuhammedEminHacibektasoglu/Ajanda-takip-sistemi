@@ -132,6 +132,22 @@
         sayac.textContent = uzunluk + ' / 120';
     });
 
+    // ---------- Etiketler (görevle birlikte kaydedilir) ----------
+    var etiketler = []; // {ad}
+    var kucult = function (s) { return s.toLocaleLowerCase('tr'); };
+    var etiketAlani = Ajanda.etiketAlani(document.getElementById('yn-etiketler'), {
+        ekle: function (ad) {
+            ad = ad.replace(/\s+/g, ' ');
+            if (!etiketler.some(function (e) { return kucult(e.ad) === kucult(ad); })) etiketler.push({ ad: ad });
+            etiketAlani.ciz(etiketler);
+        },
+        kaldir: function (e) {
+            etiketler.splice(etiketler.indexOf(e), 1);
+            etiketAlani.ciz(etiketler);
+        }
+    });
+    etiketAlani.ciz(etiketler);
+
     // ---------- Eklentiler ----------
     var liste = E.liste(document.getElementById('yn-eklentiler'), {
         kaldirIstegi: function (satir) {
@@ -213,6 +229,10 @@
         liste.temizle();
         bolumuGuncelle();
         onemCiz(0);
+        etiketler = [];
+        etiketAlani.girdi.value = '';
+        etiketAlani.hata('');
+        etiketAlani.ciz(etiketler);
         // Liste ve bölüm seçimi kalır: art arda aynı yere not eklemek kolay olsun
         baslik.focus();
     }
@@ -226,6 +246,7 @@
             baslik.focus();
             return;
         }
+        etiketAlani.gonder(); // girdide kalan yazı da etiket olur
         var kalemler = [];
         var satirlar = [];
         var mesgul = null;
@@ -252,12 +273,14 @@
             yontem: 'POST',
             govde: {
                 baslik: metin, liste_id: secili.liste.id, bolum_id: secili.bolum.id,
-                onem: Number(onemli.dataset.onem), eklentiler: kalemler
+                onem: Number(onemli.dataset.onem), eklentiler: kalemler,
+                etiketler: etiketler.map(function (e) { return e.ad; })
             }
         }).then(function (y) {
             kaydediyor = false;
             kaydetDugme.disabled = false;
             if (y.tamam) {
+                y.veri.etiketler.forEach(Ajanda.etiketKaydi);
                 bildir('basari', [
                     'Görev kaydedildi · ',
                     el('a', { href: '/gorevler/' + y.veri.liste_id + '?not=' + y.veri.id }, 'Görüntüle'),
@@ -271,6 +294,7 @@
             var a = y.alanlar || {};
             var ilkHata = null;
             if (a.baslik) { baslikHataGoster(a.baslik); ilkHata = baslik; }
+            if (a.etiketler) { etiketAlani.hata(a.etiketler); ilkHata = ilkHata || etiketAlani.girdi; }
             satirlar.forEach(function (s, i) {
                 if (a['eklentiler.' + i]) {
                     s.hataGoster(a['eklentiler.' + i]);
@@ -279,7 +303,7 @@
             });
             if (a.eklentiler) bildir('hata', a.eklentiler);
             else if (!ilkHata) bildir('hata', y.hata || 'Görev kaydedilemedi.');
-            if (ilkHata === baslik) baslik.focus(); else if (ilkHata) ilkHata.odakla();
+            if (ilkHata === baslik || ilkHata === etiketAlani.girdi) ilkHata.focus(); else if (ilkHata) ilkHata.odakla();
         });
     }
     kaydetDugme.addEventListener('click', kaydet);

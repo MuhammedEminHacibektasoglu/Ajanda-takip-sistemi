@@ -11,6 +11,8 @@
         </div>
         <p id="yn-baslik-hata" class="alan__hata" role="alert" hidden></p>
 
+        <div id="yn-etiketler" class="etiket-alan"></div>
+
         <section class="yeni-not__eklentiler" aria-labelledby="yn-eklentiler-baslik" hidden>
             <h2 id="yn-eklentiler-baslik" class="gorsel-gizli">Eklentiler</h2>
             <ul id="yn-eklentiler" class="eklenti-liste"></ul>

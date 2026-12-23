@@ -1,6 +1,6 @@
 /*
- * Profil açılır menüsü (her sayfada) ve Görevler alt sütunu: dar ekranda çekmece, "Liste ekle", her listede "…" (düzenle, sil) ve rozet sayıları.
- * Sütun sunucuda çizilir; ad/renk/simge değişince ya da liste eklenip silinince sayfa yeniden yüklenir
+ * Profil açılır menüsü (her sayfada) ve Görevler alt sütunu: dar ekranda çekmece, "Liste ekle", her listede "…" (düzenle, sil),
+ * etiketler (çizim, "…": yeniden adlandır, sil) ve rozet sayıları. Listeler sunucuda çizilir; ad/renk/simge değişince ya da liste eklenip silinince sayfa yeniden yüklenir
  * (bildirim Ajanda.sonrakiBildirim ile yeni sayfada gösterilir). Sayılar sayfa içinde Ajanda.menu ile güncellenir.
  */
 (function () {
@@ -23,6 +23,13 @@
         sayiDegistir: function (listeId, fark) {
             var l = veri.listeler.filter(function (x) { return x.id === listeId; })[0];
             if (l) Ajanda.menu.sayiAyarla(listeId, l.acik_sayi + fark);
+        },
+        /** Bir görevin sayılan eski ve yeni etiketleri arasındaki farkı etiket sayılarına yansıtır. */
+        etiketSayilari: function (eski, yeni) {
+            if (!eski.length && !yeni.length) return;
+            eski.forEach(function (e) { var k = Ajanda.etiketKaydi(e); k.sayi = Math.max(0, k.sayi - 1); });
+            yeni.forEach(function (e) { Ajanda.etiketKaydi(e).sayi += 1; });
+            etiketleriCiz();
         }
     };
     // ---------- İpucu: Esc, odağı ve fareyi oynatmadan kapatır (WCAG 1.4.13); öğeden ayrılınca yine çalışır ----------
@@ -91,6 +98,86 @@
         if (!sutun.matches(':popover-open')) return;
         sutun.hidePopover();
         sutunAc.focus();
+    }
+
+    // ---------- Etiketler ----------
+    var etiketKart = document.getElementById('etiket-kart');
+    var etiketUl = document.getElementById('menu-etiketler');
+    var seciliEtiket = Number(etiketKart.getAttribute('data-secili')) || null;
+
+    function etiketleriCiz() {
+        if (!etiketUl) return; // alt sütunsuz sayfa
+        var odak = etiketUl.contains(document.activeElement) ? document.activeElement.getAttribute('data-odak') : null;
+        var etiketler = veri.etiketler || [];
+        etiketUl.replaceChildren.apply(etiketUl, etiketler.map(function (e) {
+            var bag = el('a', { 'class': 'menu__oge', href: '/gorevler/etiket/' + e.id, title: e.ad, 'data-odak': 'etiket-' + e.id,
+                'aria-current': e.id === seciliEtiket ? 'page' : null },
+                Ajanda.ikon('etiket', 18), el('span', { 'class': 'menu__ad' }, e.ad),
+                el('span', { 'class': 'menu__sayi' }, String(e.sayi), el('span', { 'class': 'gorsel-gizli' }, ' açık görev')));
+            var daha = el('button', { type: 'button', 'class': 'menu__daha', 'aria-haspopup': 'menu', 'aria-expanded': 'false', 'data-odak': 'etiket-daha-' + e.id,
+                'aria-label': e.ad + ' etiketi işlemleri' }, Ajanda.ikon('uc-nokta', 20));
+            daha.addEventListener('click', function () {
+                Ajanda.acilirMenu(daha, [
+                    { ad: 'Yeniden adlandır…', ikon: 'gorunum-liste', calistir: function () { etiketAdla(e); } },
+                    { ad: 'Sil…', ikon: 'cop', tehlike: true, calistir: function () { etiketSil(e); } }
+                ]);
+            });
+            return el('li', { 'class': 'menu__liste' }, bag, daha);
+        }));
+        if (!etiketler.length) etiketUl.appendChild(el('li', { 'class': 'menu__bos soluk' }, 'Henüz etiket yok. Bir görevin ayrıntısından ekleyin.'));
+        if (odak) { var h = etiketUl.querySelector('[data-odak="' + odak + '"]'); if (h) h.focus(); }
+    }
+    document.addEventListener('DOMContentLoaded', etiketleriCiz); // Ajanda.etiketKaydi (eklentiler.js) sonra yüklenir
+
+    function etiketAdla(etiket) {
+        sutunuKapat();
+        var ad = el('input', { type: 'text', 'class': 'girdi', id: 'etiket-ad-girdi', maxlength: 50, autocomplete: 'off', 'aria-describedby': 'etiket-ad-hata' });
+        ad.value = etiket.ad;
+        var hata = el('p', { 'class': 'alan__hata', id: 'etiket-ad-hata', role: 'alert', hidden: '' });
+        var iptal = el('button', { type: 'button', 'class': 'dugme dugme--ikincil' }, 'Vazgeç');
+        var kaydet = el('button', { type: 'submit', 'class': 'dugme dugme--birincil' }, 'Kaydet');
+        var form = el('form', { novalidate: '' }, el('div', { 'class': 'alan' }, el('label', { 'for': 'etiket-ad-girdi' }, 'Etiket adı'), ad, hata),
+            el('div', { 'class': 'pencere__eylemler' }, iptal, kaydet));
+        var pencere = Ajanda.pencere('Etiketi yeniden adlandır', form);
+        ad.select();
+        iptal.addEventListener('click', function () { pencere.close(); });
+        form.addEventListener('submit', function (o) {
+            o.preventDefault();
+            hata.hidden = true;
+            ad.removeAttribute('aria-invalid');
+            kaydet.disabled = true;
+            Ajanda.api('/api/etiketler/' + etiket.id, { yontem: 'POST', govde: { ad: ad.value } }).then(function (y) {
+                kaydet.disabled = false;
+                if (y.tamam) { Ajanda.sonrakiBildirim('Etiket güncellendi.'); window.location.reload(); return; }
+                hata.textContent = (y.alanlar && y.alanlar.ad) || y.hata;
+                hata.hidden = false;
+                ad.setAttribute('aria-invalid', 'true');
+                ad.focus();
+            });
+        });
+    }
+
+    function etiketSil(etiket) {
+        sutunuKapat();
+        var genel = el('p', { 'class': 'bildirim bildirim--hata', role: 'alert', hidden: '', tabindex: '-1' });
+        var vazgec = el('button', { type: 'button', 'class': 'dugme dugme--ikincil' }, 'Vazgeç');
+        var onay = el('button', { type: 'button', 'class': 'dugme dugme--tehlike-dolu' }, 'Evet, etiketi sil');
+        var pencere = Ajanda.pencere('Etiketi sil', [
+            genel,
+            el('p', null, '“' + etiket.ad + '” etiketi silinecek.'),
+            el('p', { 'class': 'soluk' }, 'Görevler silinmez; yalnızca bu etiket üzerlerinden kalkar.'),
+            el('div', { 'class': 'pencere__eylemler' }, vazgec, onay)
+        ]);
+        vazgec.focus();
+        vazgec.addEventListener('click', function () { pencere.close(); });
+        onay.addEventListener('click', function () {
+            onay.disabled = true;
+            Ajanda.api('/api/etiketler/' + etiket.id + '/sil', { yontem: 'POST', govde: {} }).then(function (y) {
+                if (!y.tamam) { onay.disabled = false; genel.textContent = y.hata || 'Silinemedi.'; genel.hidden = false; genel.focus(); return; }
+                Ajanda.sonrakiBildirim('“' + etiket.ad + '” etiketi silindi.');
+                if (seciliEtiket === etiket.id) window.location.href = '/gorevler'; else window.location.reload();
+            });
+        });
     }
 
     function listeBul(id) { return veri.listeler.filter(function (l) { return l.id === id; })[0]; }

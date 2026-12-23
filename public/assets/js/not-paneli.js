@@ -208,7 +208,13 @@
                 if (!tur) return;
                 s = zamanListe.ekle(tur, z ? z.deger : null, z ? z.id : null);
                 s.notId = not.id;
-                s.kaldirDugmesi.hidden = !z;
+                kaldirDugmesiniAyarla(s);
+            }
+            /** Kayıtlı değer varsa "Tarihi kaldır", taslakta "Vazgeç" (Esc'in düğme karşılığı: dokunmatikte geçersiz taslaktan çıkış). */
+            function kaldirDugmesiniAyarla(s) {
+                s.kaldirDugmesi.textContent = s.id === null ? 'Vazgeç' : 'Tarihi kaldır';
+                s.kaldirDugmesi.classList.toggle('dugme--tehlike', s.id !== null);
+                s.kaldirDugmesi.classList.toggle('dugme--ikincil', s.id === null);
             }
             /** Girdi eksik/yanlış ya da sunucunun reddettiği, henüz kayıtlı olmayan bir değer mi? */
             function zamanGecersiz() {
@@ -220,7 +226,7 @@
                 function gun(g) { return g.split('-').reverse().join('.'); }
                 var metin = gun(d.tarih) + (d.saat ? ' ' + d.saat : '');
                 if (!d.bitis_tarih) return metin;
-                if (d.bitis_tarih === d.tarih) return d.bitis_saat ? metin + '–' + d.bitis_saat : metin;
+                if (d.bitis_tarih === d.tarih) return d.bitis_saat && d.bitis_saat !== d.saat ? metin + '–' + d.bitis_saat : metin;
                 return metin + ' – ' + gun(d.bitis_tarih) + (d.bitis_saat ? ' ' + d.bitis_saat : '');
             }
             function zamanCiz() {
@@ -289,6 +295,8 @@
             // Çakışma penceresi (dialog) açıkken kutu olduğu gibi kalır: girdi kaybolmaz
             function kutuDisi(o) {
                 if (!acikKutu || document.querySelector('dialog[open]')) return;
+                // Kutudaki odaklanamayan yere (etiket, boşluk) basınca odak panele geçer: kutuyu saran ögeye odak "dışarı çıkış" değildir
+                if (o.type === 'focusin' && o.target.contains(acikKutu.kutu)) return;
                 if (!acikKutu.kutu.contains(o.target) && !acikKutu.dugme.contains(o.target)) kutuyuBirak();
             }
             document.addEventListener('mousedown', kutuDisi, true);
@@ -483,7 +491,7 @@
                             }
                             satir.id = y.veri.eklenti.id;
                             satir.sonDeger = y.veri.eklenti.deger;
-                            if (satir.tur.tip === 'tarih') satir.kaldirDugmesi.hidden = false;
+                            if (satir.tur.tip === 'tarih') kaldirDugmesiniAyarla(satir);
                             guncelle(y.veri.not);
                             if (aciktaMi(notId)) {
                                 sunucuyaEsle();
@@ -495,6 +503,8 @@
                 if (d === null) {
                     satir.girdi.yaz(satir.sonDeger);
                     satir.hataGoster('Değer boş olamaz. Eklentiyi silmek için kaldır düğmesini kullanın.');
+                    // Zaman kutusu kapanırken satır görünmez: geri alma panelin durum satırında da duyurulur
+                    if (satir.tur.tip === 'tarih' && aciktaMi(notId)) bildir('Değer boş olamaz. Değişiklik geri alındı.');
                     return Promise.resolve({ tamam: true });
                 }
                 // Sunucudaki değerle aynıysa (ör. beklemedeki düzenleme zaten gitmiş) gereksiz istek atılmaz
@@ -527,6 +537,13 @@
                 satir.beklemede = false;
                 if (satir.ucusta) { // uçuştaki kayıt bitsin: taslaksa eklenti id'sini alır, sonra gerçekten silinir
                     satir.zincir.then(function () { eklentiSil(satir); });
+                    return;
+                }
+                if (satir.id === null && satir.tur.tip === 'tarih') { // kaydedilmemiş Zaman taslağı atılır
+                    if (satir.oku() !== null) bildir('Değişiklik geri alındı.');
+                    zamanListe.temizle();
+                    kutuKapat(false);
+                    zamanDugme.focus();
                     return;
                 }
                 if (satir.id === null) {

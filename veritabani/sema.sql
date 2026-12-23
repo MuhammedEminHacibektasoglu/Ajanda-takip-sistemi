@@ -131,6 +131,7 @@ CREATE TABLE notlar (
     silindi_at     DATETIME     NULL,           -- NULL = çöpte değil
     sira           INT          NOT NULL DEFAULT 0,
     takip          TINYINT(1)   NOT NULL DEFAULT 0, -- 1 = periyodik sorunun cevabı (tamamlanmış doğar, tamamlanan istatistiğine girmez; göç 012)
+    seri_id        INT UNSIGNED NULL,           -- haftalık tekrar: serinin ilk görevinin id'si (bilerek FK değil: ilk görev silinse de bağ sürer; göç 014)
     olusturma      DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
     guncelleme     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
@@ -138,6 +139,7 @@ CREATE TABLE notlar (
     KEY ix_not_onem (kullanici_id, onem, silindi_at),
     KEY ix_not_liste_id (liste_id),
     KEY ix_not_bolum_id (bolum_id),
+    KEY ix_not_seri (kullanici_id, seri_id),
     CONSTRAINT fk_not_kullanici FOREIGN KEY (kullanici_id) REFERENCES kullanicilar (id) ON DELETE CASCADE,
     CONSTRAINT fk_not_liste FOREIGN KEY (liste_id) REFERENCES listeler (id) ON DELETE CASCADE,
     CONSTRAINT fk_not_bolum FOREIGN KEY (bolum_id) REFERENCES bolumler (id) ON DELETE CASCADE,

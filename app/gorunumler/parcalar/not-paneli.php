@@ -20,6 +20,18 @@
                 <button type="button" id="np-zaman" class="np__zaman" aria-haspopup="dialog" aria-expanded="false" aria-controls="np-zaman-kutu"></button>
                 <div id="np-zaman-kutu" class="np__kutu" role="dialog" aria-label="Zaman" hidden>
                     <ul id="np-zaman-satir" class="eklenti-liste"></ul>
+                    <div id="np-tekrar" class="np__tekrar" hidden>
+                        <p id="np-tekrar-durum" class="soluk" hidden></p>
+                        <div id="np-tekrar-form">
+                            <label class="onay-satir"><input type="checkbox" id="np-tekrar-ac"><span>Her hafta tekrarla</span></label>
+                            <div id="np-tekrar-alan" class="np__tekrar-alan" hidden>
+                                <label for="np-tekrar-son">Son tarih</label>
+                                <input type="date" id="np-tekrar-son" class="girdi" aria-describedby="np-tekrar-bilgi">
+                                <p id="np-tekrar-bilgi" class="soluk" role="status"></p>
+                                <button type="button" id="np-tekrar-olustur" class="dugme dugme--birincil">Görevleri oluştur</button>
+                            </div>
+                        </div>
+                    </div>
                 </div>
                 <button type="button" id="np-hat-dugme" class="ikon-dugme np__hat-dugme" aria-haspopup="dialog" aria-expanded="false" aria-controls="np-hat-kutu" title="Hatırlatıcı"><?= ikon('zil', 20) ?><span id="np-hat-sayi" class="np__hat-sayi" aria-hidden="true" hidden></span></button>
                 <div id="np-hat-kutu" class="np__kutu" role="dialog" aria-label="Hatırlatıcı" hidden>

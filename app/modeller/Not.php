@@ -94,7 +94,11 @@ class Not
     public static function nesne(int $id, int $kullaniciId, string $tz): ?array
     {
         $liste = self::sorgula($kullaniciId, $tz, 'n.id = ?', [$id], 'n.id', 1);
-        return $liste[0] ?? null;
+        if (!$liste) {
+            return null;
+        }
+        // Yalnızca tek görev yanıtında: listelerde görev başına ek sorgu olmasın
+        return $liste[0] + ['seri' => $liste[0]['seri_id'] === null ? null : Tekrar::bilgi(self::bul($id, $kullaniciId))];
     }
 
     /**
@@ -169,6 +173,7 @@ class Not
             'tamamlandi_at' => $iso($n['tamamlandi_at']),
             'silindi' => $n['silindi_at'] !== null,
             'sira' => (int) $n['sira'],
+            'seri_id' => $n['seri_id'] === null ? null : (int) $n['seri_id'],
             'olusturma' => $iso($n['olusturma']),
             'olusturma_gosterim' => EklentiBicim::zamanMetni($n['olusturma'], $tz),
             'eklentiler' => $eklentiler,
@@ -408,18 +413,18 @@ class Not
         return [$listeId, $ilk];
     }
 
-    /** Listede (açık + tamamlanmış + çöp) LISTE_SINIRI not varsa 422 verir; sayfa o kadarını yükleyebilir. */
-    private static function listeDoluysaReddet(int $kullaniciId, int $listeId): void
+    /** Listeye (açık + tamamlanmış + çöp) $eklenecek not daha LISTE_SINIRI'nı aşırıyorsa 422 verir; sayfa o kadarını yükleyebilir. */
+    public static function listeDoluysaReddet(int $kullaniciId, int $listeId, int $eklenecek = 1): void
     {
         $s = Veritabani::baglan()->prepare('SELECT COUNT(*) FROM notlar WHERE kullanici_id = ? AND liste_id = ?');
         $s->execute([$kullaniciId, $listeId]);
-        if ((int) $s->fetchColumn() >= self::LISTE_SINIRI) {
+        if ((int) $s->fetchColumn() + $eklenecek > self::LISTE_SINIRI) {
             $m = 'Bu liste dolu (en çok ' . self::LISTE_SINIRI . ' görev).';
             throw new DogrulamaHatasi($m, ['liste_id' => $m], 422);
         }
     }
 
-    private static function sonSira(int $bolumId): int
+    public static function sonSira(int $bolumId): int
     {
         $s = Veritabani::baglan()->prepare('SELECT COALESCE(MAX(sira), 0) + 1 FROM notlar WHERE bolum_id = ?');
         $s->execute([$bolumId]);

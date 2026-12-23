@@ -201,15 +201,27 @@ class NotEklentisi
      */
     public static function cakismaDenetle(int $kullaniciId, int $notId, string $tip, array $sutunlar, string $tz): void
     {
-        $etkinlik = (int) ($sutunlar['guvence'] ?? 0) === 1;
-        $saatli = (int) ($sutunlar['saat_var'] ?? 0) === 1;
-        if (self::$cakismaOnayli || $tip !== 'tarih' || (!$etkinlik && !$saatli)) {
+        if (self::$cakismaOnayli || $tip !== 'tarih') {
             return;
         }
         $t = Veritabani::baglan()->prepare('SELECT tamamlandi_at IS NOT NULL FROM notlar WHERE id = ? AND kullanici_id = ?');
         $t->execute([$notId, $kullaniciId]);
         if ((int) $t->fetchColumn() === 1) {
             return;
+        }
+        $bulunan = self::cakismalar($kullaniciId, $notId, $sutunlar, $tz);
+        if ($bulunan) {
+            throw new CakismaHatasi(array_slice($bulunan, 0, 5), count($bulunan));
+        }
+    }
+
+    /** Verilen Zaman'la çakışan görevler ($notId hariç): [{id, baslik, aralik}]. Kural: cakismaDenetle. */
+    public static function cakismalar(int $kullaniciId, int $notId, array $sutunlar, string $tz): array
+    {
+        $etkinlik = (int) ($sutunlar['guvence'] ?? 0) === 1;
+        $saatli = (int) ($sutunlar['saat_var'] ?? 0) === 1;
+        if (!$etkinlik && !$saatli) {
+            return [];
         }
         [$bas, $bit] = self::aralikSaniye($sutunlar, $tz);
         // Kaba süzgeç (SQL): saatsiz değerler yerel gün olarak saklandığından iki gün pay bırakılır; kesin karşılaştırma PHP'de
@@ -233,9 +245,7 @@ class NotEklentisi
                     'aralik' => EklentiBicim::gosterim('tarih', EklentiBicim::deger('tarih', $satir, $tz))];
             }
         }
-        if ($bulunan) {
-            throw new CakismaHatasi(array_slice($bulunan, 0, 5), count($bulunan));
-        }
+        return $bulunan;
     }
 
     /**

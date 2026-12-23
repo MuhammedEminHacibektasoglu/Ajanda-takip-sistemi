@@ -35,14 +35,18 @@ class NotApiDenetleyici extends ApiDenetleyici
         });
     }
 
+    /** POST /api/notlar/{id}/cope-at {sonrakiler?: true}: haftalık tekrarda daha ileri tarihli açık görevler de gider. */
     public function copeAt(array $p): void
     {
         $this->yap(function () use ($p) {
             $id = $this->id($p);
-            if (!Not::copeAt($id, $this->kullaniciId())) {
+            $atilan = ($this->govde()['sonrakiler'] ?? false) === true
+                ? Tekrar::sonrakileriCopeAt($id, $this->kullaniciId())
+                : (Not::copeAt($id, $this->kullaniciId()) ? 1 : null);
+            if ($atilan === null) {
                 throw $this->bulunamadi('Görev');
             }
-            return Not::nesne($id, $this->kullaniciId(), $this->saatDilimi());
+            return Not::nesne($id, $this->kullaniciId(), $this->saatDilimi()) + ['atilan' => $atilan];
         });
     }
 
@@ -73,14 +77,30 @@ class NotApiDenetleyici extends ApiDenetleyici
     {
         $this->yap(function () use ($p) {
             $id = $this->id($p);
-            $gun = $this->metinAlani($this->govde(), 'tarih', null);
-            if ($gun === null || !preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $gun, $e) || !checkdate((int) $e[2], (int) $e[3], (int) $e[1])
-                || $e[1] < 1970 || $e[1] > 2100) {
-                throw new DogrulamaHatasi('Geçerli bir gün girin (GGGG-AA-GG).', ['tarih' => 'Geçersiz tarih.'], 422);
-            }
+            $gun = $this->gunAlani($this->govde(), 'tarih');
             NotEklentisi::anaTarihiTasi($id, $this->kullaniciId(), $this->saatDilimi(), $gun);
             return Not::nesne($id, $this->kullaniciId(), $this->saatDilimi()) ?? throw $this->bulunamadi('Görev');
         });
+    }
+
+    /** POST /api/notlar/{id}/tekrarla {son_tarih: 'Y-m-d'}: görevi bu güne kadar her hafta kopyalar. Yanıt {adet, not}. */
+    public function tekrarla(array $p): void
+    {
+        $this->yap(function () use ($p) {
+            $id = $this->id($p);
+            $adet = Tekrar::olustur($id, $this->kullaniciId(), $this->saatDilimi(), $this->gunAlani($this->govde(), 'son_tarih'));
+            return ['adet' => $adet, 'not' => Not::nesne($id, $this->kullaniciId(), $this->saatDilimi())];
+        }, 201);
+    }
+
+    private function gunAlani(array $govde, string $ad): string
+    {
+        $gun = $this->metinAlani($govde, $ad, null);
+        if ($gun === null || !preg_match('/^(\d{4})-(\d{2})-(\d{2})$/D', $gun, $e) || !checkdate((int) $e[2], (int) $e[3], (int) $e[1])
+            || $e[1] < 1970 || $e[1] > 2100) {
+            throw new DogrulamaHatasi('Geçerli bir gün girin (GGGG-AA-GG).', [$ad => 'Geçersiz tarih.'], 422);
+        }
+        return $gun;
     }
 
     /** POST /api/notlar/{id}/hatirlaticilar {once_dk: [0, 15, 1440]}: notun hatırlatıcılarını eşitler (en çok 3). Yanıt not nesnesi. */

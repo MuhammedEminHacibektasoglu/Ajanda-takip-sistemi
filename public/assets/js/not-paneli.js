@@ -49,6 +49,15 @@
             var hatDugme = document.getElementById('np-hat-dugme');
             var hatKutu = document.getElementById('np-hat-kutu');
             var hatSayi = document.getElementById('np-hat-sayi');
+            var tekrarKutu = document.getElementById('np-tekrar');
+            var tekrarDurum = document.getElementById('np-tekrar-durum');
+            var tekrarForm = document.getElementById('np-tekrar-form');
+            var tekrarAc = document.getElementById('np-tekrar-ac');
+            var tekrarAlan = document.getElementById('np-tekrar-alan');
+            var tekrarSon = document.getElementById('np-tekrar-son');
+            var tekrarBilgi = document.getElementById('np-tekrar-bilgi');
+            var tekrarDugme = document.getElementById('np-tekrar-olustur');
+            var TEKRAR_EN_COK = 52;   // Tekrar::EN_COK ile aynı (ilk görev dahil)
             // Eklentilerin sabit sırası: Açıklama, Adres, Dosya, Para, sonra kullanıcının (sayı) türleri
             var TIP_SIRASI = { uzun_metin: 0, konum: 1, dosya: 2, para: 3 };
             var turler = secenekler.turler;
@@ -181,6 +190,7 @@
                 if (!acik || !not || !yeniNot || yeniNot.id !== not.id) return;
                 var eski = not;
                 not = yeniNot;
+                if (!('seri' in not)) not.seri = eski.seri;   // liste yanıtlarında tekrar bilgisi yok
                 var baslikYaziliyor = !!zamanlayicilar.baslik || document.activeElement === baslik;
                 if (!baslikYaziliyor) { baslik.value = not.baslik; baslikHataGoster(''); }
                 tamamlandi.checked = not.tamamlandi;
@@ -291,7 +301,74 @@
                 if (!metin) zamanDugme.appendChild(Ajanda.ikon('takvim', 18));
                 zamanDugme.appendChild(el('span', null, metin || 'Tarih ekle'));
                 if (metin) zamanDugme.setAttribute('aria-label', 'Zaman: ' + metin); else zamanDugme.removeAttribute('aria-label');
+                tekrarCiz();
             }
+
+            // ---------- Haftalık tekrar (Zaman kutusunda) ----------
+            function tekrarCiz() {
+                var z = zamanEklentisi();
+                var seride = !!not.seri && not.seri.toplam > 1;
+                tekrarKutu.hidden = !z;
+                tekrarDurum.hidden = !seride;
+                tekrarForm.hidden = seride;
+                if (seride) tekrarDurum.textContent = 'Haftalık tekrar: toplam ' + not.seri.toplam + ' görev. Buradaki değişiklik yalnızca bu göreve uygulanır.';
+                tekrarBilgiCiz();
+            }
+            /** Kayıtlı zamandan son tarihe kadar kaç kopya oluşur; geçersizse 0 ve nedeni yazılır. */
+            function tekrarBilgiCiz() {
+                var z = zamanEklentisi();
+                if (!z || !z.deger) return 0;
+                var bas = new Date(z.deger.tarih + 'T00:00:00Z');
+                var gunSonra = function (hafta) { return new Date(bas.getTime() + hafta * 7 * 86400000).toISOString().slice(0, 10); };
+                tekrarSon.min = gunSonra(1);
+                tekrarSon.max = gunSonra(TEKRAR_EN_COK - 1);
+                var adet = tekrarSon.value ? Math.floor((new Date(tekrarSon.value + 'T00:00:00Z') - bas) / (7 * 86400000)) : 0;
+                var hata = !tekrarSon.value ? '' : adet < 1 ? 'Son tarih, görevin gününden en az bir hafta sonra olmalı.'
+                    : adet >= TEKRAR_EN_COK ? 'En çok ' + TEKRAR_EN_COK + ' görev olabilir. Son tarih en geç ' + tekrarSon.max.split('-').reverse().join('.') + '.' : '';
+                tekrarBilgi.classList.toggle('np__tekrar-hata', !!hata);
+                tekrarBilgi.textContent = hata || (adet ? adet + ' görev daha oluşur, aynı gün ve saatte.'
+                    + (not.eklentiler.some(function (e) { return e.tip === 'dosya'; }) ? ' Dosyalar kopyalanmaz.' : '') : 'Her haftanın aynı günü için ayrı bir görev oluşur.');
+                return hata ? 0 : adet;
+            }
+            tekrarAc.addEventListener('change', function () {
+                tekrarAlan.hidden = !tekrarAc.checked;
+                if (tekrarAc.checked) tekrarSon.focus();
+            });
+            tekrarSon.addEventListener('input', tekrarBilgiCiz);
+            tekrarDugme.addEventListener('click', function () {
+                var notId = not.id;
+                if (yuklemeSuruyor()) { bildir('Dosya yükleniyor, bitmesini bekleyin.', true); return; }
+                tekrarDugme.disabled = true;
+                // Önce bekleyen düzenlemeler gider: kopyalar görevin son hâlinden çıkar
+                hepsiniKaydet().then(function (sonuclar) {
+                    if (sonuclar.some(function (y) { return y && y.tamam === false; })) return { tamam: false, hata: 'Önce kaydedilemeyen değişiklikleri düzeltin.' };
+                    if (!aciktaMi(notId) || ayriliyor) return null;   // sayfa kapanırken çakışma sorulamaz: toplu oluşturma yapılmaz
+                    if (!tekrarBilgiCiz()) {
+                        if (!tekrarSon.value) { tekrarBilgi.classList.add('np__tekrar-hata'); tekrarBilgi.textContent = 'Son tarihi seçin.'; }
+                        tekrarSon.focus();
+                        return null;
+                    }
+                    return istek('/api/notlar/' + notId + '/tekrarla', { son_tarih: tekrarSon.value });
+                }).then(function (y) {
+                    tekrarDugme.disabled = false;
+                    if (!y) return;
+                    if (!y.tamam) {
+                        if (!aciktaMi(notId)) return;
+                        tekrarBilgi.classList.add('np__tekrar-hata');
+                        tekrarBilgi.textContent = y.vazgecildi ? 'Çakışma nedeniyle oluşturulmadı.' : y.hata;
+                        tekrarDugme.focus();   // istek sırasında kapalıydı, odağı yitirdi
+                        return;
+                    }
+                    // Yeni görevler sayfanın her yerinde (liste, sayılar, takvim) görünsün diye sayfa yenilenir
+                    var mesaj = '“' + y.veri.not.baslik + '” her hafta tekrarlanıyor: ' + y.veri.adet + ' görev daha oluşturuldu.';
+                    // İstek sürerken yazılan bir şey varsa önce o kaydedilir; kaydedilemiyorsa kaybolmasın diye sayfa yenilenmez
+                    hepsiniKaydet().then(function (sonuclar) {
+                        if (sonuclar.some(function (s) { return s && s.tamam === false; })) { bildir(mesaj + ' Görmek için sayfayı yenile.'); return; }
+                        Ajanda.sonrakiBildirim(mesaj);
+                        location.reload();
+                    });
+                });
+            });
 
             // ---------- Üst bar: açılır kutular (Zaman, Hatırlatıcı) ----------
             var acikKutu = null;   // {dugme, kutu}
@@ -372,6 +449,9 @@
                 secicileriDoldur();
                 eklentileriDoldur();
                 zamanKur();
+                tekrarAc.checked = false;
+                tekrarAlan.hidden = true;
+                tekrarSon.value = '';
                 hatirlaticiGoster();
                 etiketAlani.girdi.value = '';
                 etiketAlani.hata('');
@@ -660,14 +740,39 @@
                 // Önce bekleyen düzenlemeler gider (çöpteki not düzenlenemez)
                 hepsiniKaydet().then(function (sonuclar) {
                     if (sonuclar.some(function (y) { return y && y.tamam === false; })) return { tamam: false, hata: 'önce kaydedilemeyen değişiklikleri düzeltin.' };
-                    return istek('/api/notlar/' + notId + '/cope-at');
+                    if (!aciktaMi(notId) || !not.seri || !not.seri.sonraki) return istek('/api/notlar/' + notId + '/cope-at');
+                    return seriSor(not.seri.sonraki).then(function (secim) {
+                        return secim && istek('/api/notlar/' + notId + '/cope-at', secim === 'sonrakiler' ? { sonrakiler: true } : {});
+                    });
                 }).then(function (y) {
                     copeDugme.disabled = false;
+                    if (!y) { copeDugme.focus(); return; }   // vazgeçildi
                     if (!y.tamam) { bildir('Çöpe atılamadı: ' + y.hata, true); return; }
                     guncelle(y.veri);
                     kapatTemiz('cope');
+                    if (y.veri.atilan > 1) {   // öteki görevler de sayfadan kalksın
+                        Ajanda.sonrakiBildirim('“' + y.veri.baslik + '”: ' + y.veri.atilan + ' görev çöp kutusuna taşındı.');
+                        location.reload();
+                    }
                 });
             });
+            /** Tekrarlanan görev çöpe atılırken kapsam sorulur; Promise<'bu' | 'sonrakiler' | null>. */
+            function seriSor(sonraki) {
+                return new Promise(function (coz) {
+                    var secim = null;
+                    var dugme = function (yazi, sinif, deger) {
+                        var d = el('button', { type: 'button', 'class': 'dugme ' + sinif }, yazi);
+                        d.addEventListener('click', function () { secim = deger; pencere.close(); });
+                        return d;
+                    };
+                    var vazgec = dugme('Vazgeç', 'dugme--ikincil', null);
+                    var pencere = Ajanda.pencere('Tekrarlanan görevi çöpe at', [
+                        el('p', null, 'Bu görev her hafta tekrarlanıyor. Bundan sonra ' + sonraki + ' açık görev daha var. Tamamlananlara dokunulmaz.'),
+                        el('div', { 'class': 'pencere__eylemler' }, vazgec, dugme('Yalnızca bu', 'dugme--ikincil', 'bu'), dugme('Bu ve sonrakiler', 'dugme--tehlike', 'sonrakiler'))
+                    ], { kapandi: function () { coz(secim); } });
+                    vazgec.focus();
+                });
+            }
 
             // ---------- Açma / kapama ----------
             function arkaPlan() {

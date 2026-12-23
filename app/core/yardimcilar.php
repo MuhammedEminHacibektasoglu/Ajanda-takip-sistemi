@@ -25,3 +25,10 @@ function jsonGom($veri): string
 {
     return json_encode($veri, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
 }
+
+/** Statik dosya adresi, değişiklik zamanıyla (?v=…): dosya değişince tarayıcı eski önbelleği kullanmaz. Dosya bulunamazsa sürümsüz. */
+function varlik(string $yol): string
+{
+    $zaman = @filemtime($_SERVER['DOCUMENT_ROOT'] . $yol);
+    return e($zaman === false ? $yol : $yol . '?v=' . $zaman);
+}

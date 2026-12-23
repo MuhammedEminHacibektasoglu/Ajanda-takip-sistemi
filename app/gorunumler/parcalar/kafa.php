@@ -20,14 +20,15 @@ $uygulamaAd = trim((string) Yapilandirma::al('uygulama.ad', '')) ?: 'Günlük Aj
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="<?= e($uygulamaAd) ?>">
 <?php endif; ?>
+<?php // Yazı tipi sürümsüz: tokens.css'teki @font-face adresiyle aynı olmalı ?>
 <link rel="preload" href="/assets/yazi/hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/css/tokens.css">
-<link rel="stylesheet" href="/assets/css/temel.css">
-<link rel="stylesheet" href="/assets/css/bilesenler.css">
+<link rel="stylesheet" href="<?= varlik('/assets/css/tokens.css') ?>">
+<link rel="stylesheet" href="<?= varlik('/assets/css/temel.css') ?>">
+<link rel="stylesheet" href="<?= varlik('/assets/css/bilesenler.css') ?>">
 <?php foreach ($css as $cssAdi): ?>
-<link rel="stylesheet" href="/assets/css/<?= e($cssAdi) ?>.css">
+<link rel="stylesheet" href="<?= varlik('/assets/css/' . $cssAdi . '.css') ?>">
 <?php endforeach; ?>
-<script src="/assets/js/uygulama.js" defer></script>
+<script src="<?= varlik('/assets/js/uygulama.js') ?>" defer></script>
 <?php foreach ($js as $jsAdi): ?>
-<script src="/assets/js/<?= e($jsAdi) ?>.js" defer></script>
+<script src="<?= varlik('/assets/js/' . $jsAdi . '.js') ?>" defer></script>
 <?php endforeach; ?>

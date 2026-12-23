@@ -29,8 +29,8 @@ $adimlar = [
             </div>
         </div>
         <picture class="t-sahne">
-            <source media="(max-width: 720px)" srcset="/assets/gorsel/gelen-kutusu-dar.webp" width="840" height="1280">
-            <img src="/assets/gorsel/gorevler.webp" width="2400" height="1480" fetchpriority="high"
+            <source media="(max-width: 720px)" srcset="<?= varlik('/assets/gorsel/gelen-kutusu-dar.webp') ?>" width="840" height="1280">
+            <img src="<?= varlik('/assets/gorsel/gorevler.webp') ?>" width="2400" height="1480" fetchpriority="high"
                  alt="Uygulamadan bir ekran: görevler alt alta, yanlarında tarihleri, önemleri ve listeleri.">
         </picture>
     </div>
@@ -42,7 +42,7 @@ $adimlar = [
         <div class="t-goruntuler">
             <?php foreach ($goruntuler as [$gDosya, $gBaslik, $gMetin, $gAlt]): ?>
                 <article>
-                    <img class="t-goruntu" src="/assets/gorsel/<?= e($gDosya) ?>.webp" width="1600" height="897" loading="lazy" alt="<?= e($gAlt) ?>">
+                    <img class="t-goruntu" src="<?= varlik('/assets/gorsel/' . $gDosya . '.webp') ?>" width="1600" height="897" loading="lazy" alt="<?= e($gAlt) ?>">
                     <h3><?= e($gBaslik) ?></h3>
                     <p><?= e($gMetin) ?></p>
                 </article>

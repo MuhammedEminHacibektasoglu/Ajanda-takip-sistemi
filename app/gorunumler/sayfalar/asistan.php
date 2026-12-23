@@ -2,7 +2,7 @@
 // Asistan: şablon listesi. Beklenen: $sablonlar (AsistanSablonu::hepsi), $tz. Etkileşim public/assets/js/asistan.js'tedir.
 $bolumler = [
     'not' => ['Görev şablonları', 'Soruları cevaplayarak görev oluşturursun. Hazır şablonları kullanabilir ya da kendi şablonunu yapabilirsin.'],
-    'periyodik' => ['Takip soruları (periyodik)', 'Belirlediğin saatte Gelen Kutusu’na bir soru düşer; cevabın bir görev olur. Uyku, harcama gibi şeyleri düzenli takip etmek için.'],
+    'periyodik' => ['Takip soruları (periyodik)', 'Belirlediğin saatte Gelen Kutusu’na bir soru düşer; cevabın tamamlanmış bir kayıt olarak saklanır. Uyku, harcama gibi şeyleri düzenli takip etmek için.'],
 ];
 ?>
 <div class="as">

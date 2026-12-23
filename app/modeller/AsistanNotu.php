@@ -23,6 +23,7 @@ class AsistanNotu
 
     /**
      * Notu oluşturur. $baslik verilirse (kullanıcı önizlemede düzenlemiş olabilir) kalıp yerine o kullanılır.
+     * Periyodik şablonun cevabı takip kaydıdır (notlar.takip): yapılacak iş olmadığı için tamamlanmış kaydedilir.
      * $bekleyenId (periyodik soru) verilirse kayıt "cevaplandı" olur ve bildirimi okundu yapılır; hepsi tek transaction'da.
      * @return array not nesnesi (Not::nesne)
      */
@@ -51,7 +52,7 @@ class AsistanNotu
                     'baslik' => $baslik,
                     'liste_id' => $sablon['hedef_liste_id'], 'bolum_id' => $sablon['hedef_bolum_id'],
                     'eklentiler' => $h['kalemler'],
-                ]);
+                ], $sablon['tur'] === 'periyodik');
             } catch (CakismaHatasi $e) {
                 throw $e;   // çakışma onayı istemciye aynen gider
             } catch (DogrulamaHatasi $e) {

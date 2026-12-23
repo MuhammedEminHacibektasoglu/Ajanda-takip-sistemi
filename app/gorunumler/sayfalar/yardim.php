@@ -24,7 +24,7 @@ $bolumler = [
     ],
     'Asistan' => [
         'Görev şablonu soruları sırayla sorar, cevaplarından bir görev oluşturur. Hazır şablonu kopyalayıp değiştirebilir ya da kendin yapabilirsin.',
-        'Takip sorusu, seçtiğin gün ve saatte Gelen Kutusu\'na düşer. Uyku ya da harcama gibi düzenli kayıtlar için uygundur.',
+        'Takip sorusu, seçtiğin gün ve saatte Gelen Kutusu\'na düşer. Uyku ya da harcama gibi düzenli kayıtlar için uygundur. Cevabın tamamlanmış olarak kaydedilir.',
     ],
     'Arama' => [
         'Ara, görev başlıklarında ve metin eklentilerinde arar. Liste, etiket ve tarihle daraltabilirsin. Çöpteki görevler aranmaz.',

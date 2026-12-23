@@ -10,10 +10,11 @@ class Not
     /**
      * Notu ve eklentilerini tek transaction'da oluşturur.
      * @param array $girdi baslik, liste_id?, bolum_id?, onem? (0-5), eklentiler? [{tur_id, deger}], etiketler? [ad]
+     * @param bool $takip takip kaydı (periyodik cevap): tamamlanmış doğar, çakışma denetimine girmez. İstemci girdisinden okunmaz.
      * @return array not nesnesi (nesne())
      * @throws DogrulamaHatasi alanlar: baslik, liste_id, etiketler, 'eklentiler.<sıra>'
      */
-    public static function olustur(int $kullaniciId, string $tz, array $girdi): array
+    public static function olustur(int $kullaniciId, string $tz, array $girdi, bool $takip = false): array
     {
         $baslik = self::baslikTemizle($girdi['baslik'] ?? '');
         [$listeId, $bolumId] = self::yeriBelirle($kullaniciId, $girdi['liste_id'] ?? null, $girdi['bolum_id'] ?? null, null);
@@ -51,18 +52,19 @@ class Not
             throw new DogrulamaHatasi('Bazı eklentiler geçersiz.', $hatalar);
         }
 
-        $notId = Veritabani::islem(function () use ($kullaniciId, $tz, $baslik, $listeId, $bolumId, $girdi, $hazirlar, $etiketler): int {
+        $notId = Veritabani::islem(function () use ($kullaniciId, $tz, $baslik, $listeId, $bolumId, $girdi, $hazirlar, $etiketler, $takip): int {
             $pdo = Veritabani::baglan();
             // Kota denetimleri kullanıcı satırı kilitliyken: eş zamanlı istekler sınırı aşamaz
             Kota::kilitle($kullaniciId);
             Kota::notDenetle($kullaniciId);
             Kota::metinDenetle($kullaniciId, array_sum(array_map(fn(array $h) => strlen((string) $h['sutunlar']['deger_metin']), $hazirlar)));
             self::listeDoluysaReddet($kullaniciId, $listeId);
-            foreach ($hazirlar as $hazir) {
+            foreach ($takip ? [] : $hazirlar as $hazir) {
                 NotEklentisi::cakismaDenetle($kullaniciId, 0, $hazir['tur']['tip'], $hazir['sutunlar'], $tz);
             }
-            $pdo->prepare('INSERT INTO notlar (kullanici_id, baslik, liste_id, bolum_id, onem, sira) VALUES (?, ?, ?, ?, ?, ?)')
-                ->execute([$kullaniciId, $baslik, $listeId, $bolumId, self::onemDerecesi($girdi['onem'] ?? null), self::sonSira($bolumId)]);
+            $pdo->prepare('INSERT INTO notlar (kullanici_id, baslik, liste_id, bolum_id, onem, sira, takip, tamamlandi_at)
+                           VALUES (?, ?, ?, ?, ?, ?, ?, ' . ($takip ? 'UTC_TIMESTAMP()' : 'NULL') . ')')
+                ->execute([$kullaniciId, $baslik, $listeId, $bolumId, self::onemDerecesi($girdi['onem'] ?? null), self::sonSira($bolumId), (int) $takip]);
             $id = (int) $pdo->lastInsertId();
             foreach ($etiketler as $ad) {
                 Etiket::baglaIci($id, $kullaniciId, $ad);

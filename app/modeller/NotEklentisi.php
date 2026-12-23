@@ -194,6 +194,7 @@ class NotEklentisi
      * Zamansal güvence: güvenceli (bitişli) bir Zaman yazılacaksa, aynı kullanıcının başka, açık (tamamlanmamış, çöpte olmayan)
      * ve güvenceli görevlerinin aralıklarıyla KESİN çakışıp çakışmadığına bakar (uç uca değmek çakışma değildir); çakışırsa
      * CakismaHatasi (409) atar. $notId 0 = henüz oluşmamış görev. Yazmadan önce, kullanıcı satırı kilitliyken çağrılır.
+     * Takip kaydı (notlar.takip) düzenlenirken de denetlenmez.
      * Bilinçli: çöpten geri alma ve tamamlanmayı kaldırma denetlenmez.
      * Saatli aralık UTC'dir; saatsiz aralık kullanıcının saat diliminde başlangıç günü 00:00'dan bitiş gününü izleyen 00:00'a sürer.
      * @throws CakismaHatasi
@@ -201,6 +202,11 @@ class NotEklentisi
     public static function cakismaDenetle(int $kullaniciId, int $notId, string $tip, array $sutunlar, string $tz): void
     {
         if (self::$cakismaOnayli || $tip !== 'tarih' || (int) $sutunlar['guvence'] !== 1) {
+            return;
+        }
+        $t = Veritabani::baglan()->prepare('SELECT takip FROM notlar WHERE id = ? AND kullanici_id = ?');
+        $t->execute([$notId, $kullaniciId]);
+        if ((int) $t->fetchColumn() === 1) {
             return;
         }
         [$bas, $bit] = self::aralikSaniye($sutunlar, $tz);

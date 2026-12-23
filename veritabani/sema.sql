@@ -130,6 +130,7 @@ CREATE TABLE notlar (
     tamamlandi_at  DATETIME     NULL,           -- NULL = tamamlanmadı
     silindi_at     DATETIME     NULL,           -- NULL = çöpte değil
     sira           INT          NOT NULL DEFAULT 0,
+    takip          TINYINT(1)   NOT NULL DEFAULT 0, -- 1 = periyodik sorunun cevabı (tamamlanmış doğar, tamamlanan istatistiğine girmez; göç 012)
     olusturma      DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
     guncelleme     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (id),

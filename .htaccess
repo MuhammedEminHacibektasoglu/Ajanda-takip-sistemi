@@ -11,7 +11,7 @@ RewriteRule ^\.well-known/ - [L]
 
 # Uygulama kodu, yapılandırma, yüklenen dosyalar, kütüphane, cron ve SQL dosyaları web'den hiçbir koşulda sunulmaz (403).
 # [NC]: büyük/küçük harfe duyarsız dosya sistemlerinde (Windows/macOS) /APP/... ile atlatılamasın.
-RewriteRule ^(app|config|depo|lib|veritabani|cron)(/|$) - [F,NC,L]
+RewriteRule ^(app|config|depo|lib|veritabani|cron|testler)(/|$) - [F,NC,L]
 # .git, .gitignore, .htaccess, .htpasswd gibi nokta ile başlayan yapılandırma dosyaları
 RewriteRule ^(.*/)?\.(git|ht) - [F,NC,L]
 

@@ -18,8 +18,9 @@ if (Oturum::yoneticiMi()) {
     $profilOgeleri[] = ['yonetim', '/yonetim/kullanicilar', 'Yönetim', 'yonetim'];
 }
 $kimlik ??= '';
-// Liste, Tamamlananlar ve Çöp sayfaları menüde "Görevler" altındadır
-$anaKimlik = str_starts_with($kimlik, 'liste-') || in_array($kimlik, ['tamamlananlar', 'cop'], true) ? 'gorevler' : $kimlik;
+// Liste, Tamamlananlar ve Çöp sayfaları (sol alt sütunlu) ile Yeni Görev menüde "Görevler" altındadır
+$altSutunlu = str_starts_with($kimlik, 'liste-') || in_array($kimlik, ['tamamlananlar', 'cop'], true);
+$anaKimlik = $altSutunlu || $kimlik === 'yeni-not' ? 'gorevler' : $kimlik;
 $profilSecili = in_array($kimlik, array_column($profilOgeleri, 0), true);
 // Bildirimler (menü rozeti, Gelen Kutusu bölümü): açılışta okunmamış sayısı ve son bildirim id'si; sonrası public/assets/js/bildirim.js yoklamasıyla
 $bildirimKullanici = (int) Oturum::kullanici()['id'];
@@ -50,7 +51,8 @@ $menuBaglantisi = function (array $oge, string $secilen) use ($bildirimVerisi): 
 <?= Gorunum::parca('kafa', ['baslik' => $baslik, 'css' => $css ?? [], 'js' => array_merge(['menu', 'bildirim'], $js ?? [])]) ?>
 </head>
 <body class="uygulama">
-<a class="atla" id="atla-baglanti" href="#icerik">İçeriğe geç</a>
+<?php // Alt sütunlu sayfalarda atlama, liste gezinmesini de geçip sayfa başlığına gider ?>
+<a class="atla" id="atla-baglanti" href="#<?= $altSutunlu ? 'sayfa-baslik' : 'icerik' ?>">İçeriğe geç</a>
 
 <!-- Mobil üst çubuk (720px altında görünür) -->
 <header class="ust-cubuk" id="ust-cubuk">

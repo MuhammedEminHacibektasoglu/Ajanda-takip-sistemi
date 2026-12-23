@@ -623,8 +623,8 @@
             document.getElementById('np-kapat').addEventListener('click', kapat);
             ortu.addEventListener('click', kapat);
             document.addEventListener('keydown', function (o) {
-                // Tür menüsü ve pencere (dialog) kendi Esc'lerini işler
-                if (o.key === 'Escape' && acik && !o.defaultPrevented && !(sabitMi() && !panel.contains(document.activeElement)) && !document.querySelector('dialog[open]')) kapat();
+                // Tür menüsü, pencere (dialog) ve Profil menüsü (popover) kendi Esc'lerini işler
+                if (o.key === 'Escape' && acik && !o.defaultPrevented && !(sabitMi() && !panel.contains(document.activeElement)) && !document.querySelector('dialog[open]') && !document.querySelector(':popover-open')) kapat();
             });
 
             return { ac: ac, kapat: kapat, guncelle: disaridanGuncelle, acikMi: function () { return acik; }, acikNot: function () { return acik && not ? not.id : null; }, sabitMi: sabitMi };

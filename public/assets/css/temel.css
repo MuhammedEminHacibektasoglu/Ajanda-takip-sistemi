@@ -118,7 +118,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
         padding: var(--b-1) var(--b-2); border-radius: var(--kose-dugme); background: var(--metin); color: var(--zemin); font-size: var(--boyut-sm);
     }
     .menu__oge:hover > .menu__yazi, .menu__oge:focus-visible > .menu__yazi { opacity: 1; pointer-events: auto; }
-    .menu__alt > [aria-expanded="true"] > .menu__yazi { opacity: 0; pointer-events: none; }
+    .menu__alt > [aria-expanded="true"] > .menu__yazi, .menu .menu__oge.ipucu-gizli > .menu__yazi { opacity: 0; pointer-events: none; }
     .menu__orta .menu__rozet { position: absolute; top: 2px; right: 0; min-width: 18px; height: 18px; }
 }
 /* Çok alçak pencere: sütun sayfayla birlikte kayar, alttaki düğmeler erişilmez kalmaz */

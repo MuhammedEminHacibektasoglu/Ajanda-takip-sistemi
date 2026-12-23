@@ -25,6 +25,17 @@
             if (l) Ajanda.menu.sayiAyarla(listeId, l.acik_sayi + fark);
         }
     };
+    // ---------- İpucu: Esc, odağı ve fareyi oynatmadan kapatır (WCAG 1.4.13); öğeden ayrılınca yine çalışır ----------
+    document.addEventListener('keydown', function (o) {
+        if (o.key !== 'Escape') return;
+        document.querySelectorAll('#menu .menu__oge:hover, #menu .menu__oge:focus').forEach(function (oge) {
+            oge.classList.add('ipucu-gizli');
+            ['mouseleave', 'blur'].forEach(function (ad) {
+                oge.addEventListener(ad, function () { oge.classList.remove('ipucu-gizli'); }, { once: true });
+            });
+        });
+    });
+
     // ---------- Profil menüsü: aç/kapa, Esc ve dışarı tıklama tarayıcının popover'ından; burada durum ve klavye ----------
     var profilDugme = document.getElementById('profil-dugme');
     var profil = document.getElementById('profil-menu');

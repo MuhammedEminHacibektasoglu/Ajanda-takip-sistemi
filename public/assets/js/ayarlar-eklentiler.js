@@ -44,7 +44,7 @@
         var eylemler = el('div', { 'class': 'tur-satir__eylemler' }, duzenle, sil);
         if (t.sablonda) {
             // Asistan şablonunda kullanılan tür silinemez; neden görünür biçimde yazılır
-            var neden = el('p', { 'class': 'soluk tur-satir__alt', id: 'tur-neden-' + t.id }, 'Bir asistan şablonunda kullanıldığı için silinemez.');
+            var neden = el('p', { 'class': 'soluk tur-satir__alt', id: 'tur-neden-' + t.id }, 'Bir şablonda kullanıldığı için silinemez.');
             sil.disabled = true;
             sil.setAttribute('aria-describedby', 'tur-neden-' + t.id);
             bilgi.appendChild(neden);

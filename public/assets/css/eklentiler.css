@@ -16,7 +16,7 @@
 }
 .eklenti-ekle-dugme:hover { background: var(--hover); color: var(--metin); }
 
-/* Önem düğmesi: her basışta 0→1→…→5→0; seviye rengi bilesenler.css'teki .onem-N sınıflarından gelir */
+/* Önem düğmesi (Yeni Görev'de her basışta sıradaki derece, panelde menü); derece rengi bilesenler.css'teki .onem-N sınıflarından gelir */
 .onemli-dugme {
     display: inline-flex; align-items: center; gap: var(--b-2); min-height: var(--dokunma); padding: 0 var(--b-3);
     border: 0; border-radius: var(--kose-dugme); background: transparent; box-shadow: var(--ic-cizgi-guclu); cursor: pointer;

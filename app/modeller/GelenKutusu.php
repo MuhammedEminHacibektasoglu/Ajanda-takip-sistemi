@@ -130,13 +130,13 @@ class GelenKutusu
     }
 
     /**
-     * Önemi 3 ve üstü, tamamlanmamış, çöpte olmayan notlar (tarihsiz ya da gösterilen aralığın dışındakiler).
+     * Önemi orta ya da yüksek (≥2), tamamlanmamış, çöpte olmayan notlar (tarihsiz ya da gösterilen aralığın dışındakiler).
      * @param array $gosterilen id => (herhangi); bunlar atlanır
      */
     private static function onemliler(int $kullaniciId, string $tz, array $gosterilen): array
     {
         // Sınır süzgeçten SONRA uygulanır: sorgu, zaten gösterilenleri karşılayacak kadar fazla satır çeker
-        $satirlar = self::acikNotlar($kullaniciId, 'AND n.onem >= 3', [], 'n.onem DESC, e.deger_tarih IS NULL, e.deger_tarih, n.id', self::GRUP_SINIRI + count($gosterilen));
+        $satirlar = self::acikNotlar($kullaniciId, 'AND n.onem >= 2', [], 'n.onem DESC, e.deger_tarih IS NULL, e.deger_tarih, n.id', self::GRUP_SINIRI + count($gosterilen));
         $satirlar = array_values(array_filter($satirlar, fn(array $r) => !isset($gosterilen[(int) $r['id']])));
         return self::ogeler(array_slice($satirlar, 0, self::GRUP_SINIRI), $kullaniciId, $tz);
     }

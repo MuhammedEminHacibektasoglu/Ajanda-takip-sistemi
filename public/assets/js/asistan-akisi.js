@@ -252,7 +252,7 @@
             bekleyenId
                 ? el('a', { 'class': 'dugme dugme--ikincil', href: '/gelen-kutusu' }, 'Gelen Kutusu’na dön')
                 : el('a', { 'class': 'dugme dugme--ikincil', href: '/asistan/kullan/' + sablon.id }, takip ? 'Aynı şablonla yeni kayıt' : 'Aynı şablonla yeni görev'),
-            bekleyenId ? null : el('a', { 'class': 'dugme dugme--ikincil', href: '/asistan' }, 'Asistan’a dön'));
+            bekleyenId ? null : el('a', { 'class': 'dugme dugme--ikincil', href: '/asistan' }, 'Şablonlara dön'));
         var baslik = el('h2', { 'class': 'ak__soru-metin', tabindex: '-1', id: 'ak-basari' }, takip ? 'Kaydedildi' : 'Görev oluşturuldu');
         kart.replaceChildren(
             baslik,

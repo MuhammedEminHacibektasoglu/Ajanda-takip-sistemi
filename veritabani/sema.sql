@@ -126,7 +126,7 @@ CREATE TABLE notlar (
     baslik         VARCHAR(120) NOT NULL,
     liste_id       INT UNSIGNED NOT NULL,
     bolum_id       INT UNSIGNED NOT NULL,
-    onem           TINYINT UNSIGNED NOT NULL DEFAULT 0, -- 0 = yok, 1-5
+    onem           TINYINT UNSIGNED NOT NULL DEFAULT 0, -- 0 = yok, 1 düşük, 2 orta, 3 yüksek
     tamamlandi_at  DATETIME     NULL,           -- NULL = tamamlanmadı
     silindi_at     DATETIME     NULL,           -- NULL = çöpte değil
     sira           INT          NOT NULL DEFAULT 0,
@@ -140,7 +140,8 @@ CREATE TABLE notlar (
     KEY ix_not_bolum_id (bolum_id),
     CONSTRAINT fk_not_kullanici FOREIGN KEY (kullanici_id) REFERENCES kullanicilar (id) ON DELETE CASCADE,
     CONSTRAINT fk_not_liste FOREIGN KEY (liste_id) REFERENCES listeler (id) ON DELETE CASCADE,
-    CONSTRAINT fk_not_bolum FOREIGN KEY (bolum_id) REFERENCES bolumler (id) ON DELETE CASCADE
+    CONSTRAINT fk_not_bolum FOREIGN KEY (bolum_id) REFERENCES bolumler (id) ON DELETE CASCADE,
+    CONSTRAINT ck_not_onem CHECK (onem <= 3)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Etiketler (göç 011): kullanıcıya özel renksiz ad; görevde çok etiket. Ad Türkçe harmanlamayla benzersizdir.

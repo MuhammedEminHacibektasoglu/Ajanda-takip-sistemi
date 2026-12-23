@@ -2,7 +2,7 @@
 // Not şablonu akışı: sohbet benzeri, soru soru. Beklenen: $sablon, $bekleyenId. Çizim ve gezinme public/assets/js/asistan-akisi.js'tedir.
 ?>
 <div class="ak" id="ak">
-    <nav aria-label="Konum" class="ekmek"><a href="/asistan">Asistan</a> <span aria-hidden="true">/</span> <span aria-current="page"><?= e($sablon['ad']) ?></span></nav>
+    <nav aria-label="Konum" class="ekmek"><a href="/asistan">Şablonlar</a> <span aria-hidden="true">/</span> <span aria-current="page"><?= e($sablon['ad']) ?></span></nav>
     <h1 class="gorsel-gizli"><?= e($sablon['ad']) ?> şablonunu doldur</h1>
     <p class="gorsel-gizli" id="ak-duyuru" role="status" aria-live="polite"></p>
     <div class="ak__kart" id="ak-kart">

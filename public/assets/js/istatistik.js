@@ -262,7 +262,7 @@
         var ozet = toplam > 0 ? 'Tamamlanmamış ' + toplam + ' görevin var.' : 'Tamamlanmamış görevin yok.';
         if (!toplam) return bolum('ist-dagilim', 'Dağılım', ozet, [bosDurum('Açık görev eklediğinde listelere ve önem derecesine göre dağılımı burada görünür.')]);
         var listeSatir = d.listeler.map(function (l) { return { ad: l.ad, deger: l.sayi, sinif: 'ist-cubuk-1' }; });
-        var onemSatir = d.onem.map(function (n, i) { return { ad: i === 0 ? 'Önem yok' : 'Önem ' + i, deger: n, sinif: 'ist-onem-' + i, kenar: true }; });
+        var onemSatir = d.onem.map(function (n, i) { return { ad: i === 0 ? 'Önem yok' : Ajanda.ONEM_ADLARI[i], deger: n, sinif: 'ist-onem-' + i, kenar: true }; });
         return bolum('ist-dagilim', 'Dağılım', ozet + ' Tamamlananlar sayılmaz.', [
             el('h3', { 'class': 'ist-alt-baslik' }, 'Listelere göre'),
             grafikBlogu(null, function (kap) {

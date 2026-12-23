@@ -6,7 +6,7 @@
 <head>
 <?= Gorunum::parca('kafa', [
     'baslik' => $baslik, 'css' => ['tanitim'],
-    'aciklama' => 'Görevin yalnızca başlığı olur; tarih, açıklama, para, dosya gibi ayrıntılar eklenti olarak eklenir. Asistan soru sorarak görev oluşturur, Gelen Kutusu bugünü ve yaklaşanları hatırlatır.',
+    'aciklama' => 'Görevin yalnızca başlığı olur; tarih, açıklama, para, dosya gibi ayrıntılar eklenti olarak eklenir. Şablonlar soru sorarak görev oluşturur, Gelen Kutusu bugünü ve yaklaşanları hatırlatır.',
 ]) ?>
 </head>
 <body class="tanitim">

@@ -3,7 +3,7 @@
 // Alanların doldurulması, soru satırları ve kaydetme public/assets/js/asistan-duzenleyici.js'tedir.
 $yeni = $sablon === null;
 ?>
-<nav aria-label="Konum" class="ekmek"><a href="/asistan">Asistan</a> <span aria-hidden="true">/</span> <span aria-current="page"><?= $yeni ? 'Yeni şablon' : 'Şablonu düzenle' ?></span></nav>
+<nav aria-label="Konum" class="ekmek"><a href="/asistan">Şablonlar</a> <span aria-hidden="true">/</span> <span aria-current="page"><?= $yeni ? 'Yeni şablon' : 'Şablonu düzenle' ?></span></nav>
 <h1 class="sayfa-baslik" id="sb-baslik" tabindex="-1"><?= $yeni ? 'Yeni şablon' : 'Şablonu düzenle' ?></h1>
 
 <form class="sb" id="sb-form" novalidate>

@@ -1,7 +1,7 @@
 <?php
 // Hazır şablonun salt okunur görünümü. Beklenen: $sablon. Hazır şablonlar değiştirilemez; "Kopyala" kullanıcıya kendi kopyasını verir.
 ?>
-<nav aria-label="Konum" class="ekmek"><a href="/asistan">Asistan</a> <span aria-hidden="true">/</span> <span aria-current="page"><?= e($sablon['ad']) ?></span></nav>
+<nav aria-label="Konum" class="ekmek"><a href="/asistan">Şablonlar</a> <span aria-hidden="true">/</span> <span aria-current="page"><?= e($sablon['ad']) ?></span></nav>
 <div class="as as--dar" data-sablon="<?= (int) $sablon['id'] ?>" data-ad="<?= e($sablon['ad']) ?>">
     <header class="as__ust">
         <h1 class="sayfa-baslik"><?= e($sablon['ad']) ?> <span class="rozet">Hazır</span></h1>

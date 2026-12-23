@@ -12,9 +12,7 @@ return [
         'zorla_https' => false,
         'anahtar' => 'BURAYA-UZUN-RASTGELE-BIR-DIZE-YAZIN',
         // Herkese açık GitHub deposu, ör. 'https://github.com/sahip/depo'. Boşsa tanıtım sayfasında GitHub kartı ve bağlantıları görünmez.
-        // Yıldız sayısı sunucuda API'den çekilir, depo/onbellek/github.json'da 1 saat tutulur.
         'github'  => '',
-        // 'github_api' => 'https://api.github.com',  // yalnızca sınama için taban adres (varsayılan bu)
     ],
     // Depo: yüklenen dosyalar, oturumlar, günlükler, önbellek, cron kilidi (alt klasörleri yuklemeler/, gunluk/, oturumlar/, onbellek/ ilk kullanımda 0750 ile açılır).
     // Varsayılan (satır yoksa): uygulama kökündeki depo/. Git ile dağıtımda (KURULUM.md) depoyu ve bu dosyayı web kökünün DIŞINA koyun:

@@ -31,7 +31,7 @@
                     </fieldset>
                     <p id="np-hatirlatici-yardim" class="alan__yardim"></p>
                 </div>
-                <button type="button" id="np-onemli" class="onemli-dugme np__onem" data-onem="0" aria-haspopup="menu" aria-expanded="false" aria-label="Önem: yok"><?= ikon('bayrak', 18) ?></button>
+                <button type="button" id="np-onemli" class="onemli-dugme np__onem" data-onem="0" aria-haspopup="menu" aria-expanded="false" aria-label="Önem: Yok"><?= ikon('bayrak', 18) ?></button>
             </div>
 
             <label class="gorsel-gizli" for="np-baslik">Başlık</label>

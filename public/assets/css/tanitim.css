@@ -58,7 +58,6 @@ html { scroll-padding-top: var(--b-4); }
 .t-github h2 { font-size: var(--boyut-lg); margin-bottom: var(--b-1); }
 .t-github p { margin: 0; }
 .t-github a:not(.dugme) { font-weight: 600; }
-.t-github__yildiz { display: inline-flex; align-items: center; gap: var(--b-2); font-weight: 600; font-variant-numeric: tabular-nums; }
 
 .t-son { padding-top: var(--b-8); }
 .t-son__ic { text-align: center; display: flex; flex-direction: column; align-items: center; }

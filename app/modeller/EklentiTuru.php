@@ -141,7 +141,7 @@ class EklentiTuru
         } catch (PDOException $h) {
             // 1451: başka bir tablodaki yabancı anahtar (asistan sorusu) engelledi
             if (($h->errorInfo[1] ?? 0) === 1451) {
-                throw new DogrulamaHatasi('Bu tür bir asistan şablonunda kullanıldığı için silinemez.', [], 409);
+                throw new DogrulamaHatasi('Bu tür bir şablonda kullanıldığı için silinemez.', [], 409);
             }
             throw $h;
         }

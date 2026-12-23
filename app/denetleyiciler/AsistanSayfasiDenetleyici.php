@@ -15,7 +15,7 @@ class AsistanSayfasiDenetleyici
 
     public function liste(): void
     {
-        $this->goster('asistan', 'Asistan', ['asistan'], ['asistan'], ['sablonlar' => AsistanSablonu::hepsi($this->kid, $this->tz), 'tz' => $this->tz]);
+        $this->goster('asistan', 'Şablonlar', ['asistan'], ['asistan'], ['sablonlar' => AsistanSablonu::hepsi($this->kid, $this->tz), 'tz' => $this->tz]);
     }
 
     /** /asistan/sablon/yeni?tur=periyodik&not={id} — not verilirse düzenleyici o notun taslağıyla (API'den) dolar. */

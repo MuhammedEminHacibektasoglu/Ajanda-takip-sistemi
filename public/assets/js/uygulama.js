@@ -111,27 +111,30 @@
         return svg;
     };
 
-    /** Önem rozeti (1-5): bayrak simgesi + sayı; önem 0 ise null (hiçbir şey gösterilmez). */
+    /** Önem derecelerinin adları; dizin = derece (0-3). */
+    Ajanda.ONEM_ADLARI = ['Yok', 'Düşük', 'Orta', 'Yüksek'];
+
+    /** Önem rozeti (1-3): bayrak simgesi + ad; önem 0 ise null (hiçbir şey gösterilmez). */
     Ajanda.onemRozeti = function (onem) {
         if (!onem) return null;
         var r = document.createElement('span');
         r.className = 'onem-rozet onem-' + onem;
         r.setAttribute('role', 'img');
-        r.setAttribute('aria-label', 'Önem ' + onem + ' / 5');
-        r.title = 'Önem ' + onem + ' / 5';
+        r.setAttribute('aria-label', 'Önem: ' + Ajanda.ONEM_ADLARI[onem]);
+        r.title = 'Önem: ' + Ajanda.ONEM_ADLARI[onem];
         r.appendChild(Ajanda.ikon('bayrak', 12));
-        r.appendChild(document.createTextNode(String(onem)));
+        r.appendChild(document.createTextNode(Ajanda.ONEM_ADLARI[onem]));
         return r;
     };
 
-    /** Önem düğmesinin görünümü: bayrak simgesi + (önem varsa) sayı; erişilebilir ad "Önem: yok" / "Önem: 3". */
+    /** Önem düğmesinin görünümü: bayrak simgesi + (önem varsa) ad; erişilebilir ad "Önem: Yok" / "Önem: Orta". */
     Ajanda.onemDugmesiniCiz = function (dugme, onem) {
         dugme.dataset.onem = String(onem);
         dugme.className = dugme.className.replace(/\bonem-\d\b/g, '').trim() + (onem ? ' onem-' + onem : '');
-        dugme.setAttribute('aria-label', 'Önem: ' + (onem || 'yok'));
-        dugme.title = onem ? 'Önem: ' + onem + ' / 5' : 'Önem yok';
+        dugme.setAttribute('aria-label', 'Önem: ' + Ajanda.ONEM_ADLARI[onem]);
+        dugme.title = 'Önem: ' + Ajanda.ONEM_ADLARI[onem];
         dugme.replaceChildren(Ajanda.ikon('bayrak', 18));
-        if (onem) dugme.appendChild(document.createTextNode(String(onem)));
+        if (onem) dugme.appendChild(document.createTextNode(Ajanda.ONEM_ADLARI[onem]));
     };
 
     /** Sayfa yeniden yüklendikten sonra gösterilecek tek seferlik bildirim (silme gibi sayfa değiştiren işlemler için). */

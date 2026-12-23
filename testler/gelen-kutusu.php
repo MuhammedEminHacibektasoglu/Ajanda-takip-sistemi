@@ -18,9 +18,10 @@ geciciKullanici(function (int $kid): void {
         $ekle('31 gün sabah', ['tarih' => '2026-11-23', 'saat' => '00:01']);
         $ekle('gece yarısı biten', ['tarih' => '2026-11-23', 'saat' => '20:00', 'bitis_tarih' => '2026-11-24', 'bitis_saat' => '00:00']);
         $ekle('eskide başlayıp yeni biten', ['tarih' => '2026-10-01', 'bitis_tarih' => '2026-12-20']);
-        $ekle('eski önemli', ['tarih' => '2025-01-01'], 5);
+        $ekle('eski önemli', ['tarih' => '2025-01-01'], 3);
         $ekle('tarihsiz', null);
-        $ekle('tarihsiz önemli', null, 5);
+        $ekle('tarihsiz önemli', null, 2);
+        $ekle('düşük önemli', ['tarih' => '2099-01-01'], 1); // Önemli grubuna girmez
         $bitti = $ekle('bitmiş tarihsiz', null);
         Not::guncelle($bitti, $kid, $tz, ['tamamlandi' => true]);
         Not::copeAt($ekle('çöpteki eski', ['tarih' => '2026-01-01']), $kid);

@@ -6,7 +6,7 @@ $menuOgeleri = [
     ['gorevler',        '/gorevler',        'Görevler',        'gorevler'],
     ['takvim',          '/takvim',          'Takvim',          'takvim'],
     ['zaman-cizelgesi', '/zaman-cizelgesi', 'Zaman Çizelgesi', 'gorunum-zaman'],
-    ['asistan',         '/asistan',         'Asistan',         'asistan'],
+    ['asistan',         '/asistan',         'Şablonlar',       'asistan'],
     ['ara',             '/ara',             'Ara',             'ara'],
 ];
 // Profil açılır menüsü

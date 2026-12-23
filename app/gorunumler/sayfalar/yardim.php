@@ -5,7 +5,7 @@ $bolumler = [
         'Görev kısa bir başlıktır. Görevler sayfasındaki "Görev ekle" satırına yazıp Enter\'a bas ya da "Yeni görev" düğmesini kullan.',
         'Listeler konuları ayırır (Okul, Ev). Her liste bölümlere ayrılabilir; Kanban görünümünde her bölüm bir sütundur.',
         'Bir göreve tıklayınca ayrıntıları açılır. Değişiklikler kendiliğinden kaydedilir.',
-        'Önem 1 ile 5 arasındadır. Bayrak düğmesine her basışta bir artar, 5\'ten sonra kalkar.',
+        'Bayrak düğmesiyle göreve düşük, orta ya da yüksek önem ver. Orta ve yüksek önemliler, tarihleri uzak olsa da Gelen Kutusu\'nda görünür.',
         'Çöpe atılan görev Çöp kutusundan geri alınabilir. Oradan kalıcı silinen görev geri gelmez.',
     ],
     'Eklentiler' => [
@@ -23,7 +23,7 @@ $bolumler = [
         'Takvimde boş bir güne ya da saate tıklayınca görev o tarihe eklenir.',
         'Zaman çizelgesi, tarihi olan görevleri günlere yayılan çubuklar olarak gösterir. İki sayfada da listeleri işaretleyerek süzebilirsin.',
     ],
-    'Asistan' => [
+    'Şablonlar' => [
         'Görev şablonu soruları sırayla sorar, cevaplarından bir görev oluşturur. Hazır şablonu kopyalayıp değiştirebilir ya da kendin yapabilirsin.',
         'Takip sorusu, seçtiğin gün ve saatte Gelen Kutusu\'na düşer. Uyku ya da harcama gibi düzenli kayıtlar için uygundur. Cevabın tamamlanmış olarak kaydedilir.',
     ],

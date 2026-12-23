@@ -1,5 +1,5 @@
 <?php
-// Not çekirdeği: başlık + düzen bilgisi (liste, bölüm, önem (0-5), tamamlandı, çöp, sıra). Başka içerik eklentidedir.
+// Not çekirdeği: başlık + düzen bilgisi (liste, bölüm, önem (0-3), tamamlandı, çöp, sıra). Başka içerik eklentidedir.
 // Her sorgu kullanici_id ile süzülür: başkasının notuna id tahminiyle erişilemez.
 
 class Not
@@ -9,7 +9,7 @@ class Not
 
     /**
      * Notu ve eklentilerini tek transaction'da oluşturur.
-     * @param array $girdi baslik, liste_id?, bolum_id?, onem? (0-5), eklentiler? [{tur_id, deger}], etiketler? [ad]
+     * @param array $girdi baslik, liste_id?, bolum_id?, onem? (0-3), eklentiler? [{tur_id, deger}], etiketler? [ad]
      * @param bool $takip takip kaydı (periyodik cevap): tamamlanmış doğar, çakışma denetimine girmez. İstemci girdisinden okunmaz.
      * @return array not nesnesi (nesne())
      * @throws DogrulamaHatasi alanlar: baslik, liste_id, etiketler, 'eklentiler.<sıra>'
@@ -177,7 +177,7 @@ class Not
     }
 
     /**
-     * Notun çekirdek alanlarını kısmen günceller: baslik, liste_id, bolum_id, onem (0-5), tamamlandi.
+     * Notun çekirdek alanlarını kısmen günceller: baslik, liste_id, bolum_id, onem (0-3), tamamlandi.
      * Gelmeyen alana dokunulmaz. Çöpteki not güncellenmez (409). Not kullanıcının değilse null.
      */
     public static function guncelle(int $id, int $kullaniciId, string $tz, array $girdi): ?array
@@ -426,15 +426,15 @@ class Not
         return (int) $s->fetchColumn();
     }
 
-    /** Önem derecesi: 0 (yok) – 5 arası tam sayı; başka her şey 422. */
+    /** Önem derecesi: 0 yok, 1 düşük, 2 orta, 3 yüksek; başka her şey 422. */
     private static function onemDerecesi(mixed $d): int
     {
         $d ??= 0; // null = önem yok
-        if (is_string($d) && preg_match('/^[0-5]$/', $d) === 1) {
+        if (is_string($d) && preg_match('/^[0-3]$/', $d) === 1) {
             $d = (int) $d;
         }
-        if (!is_int($d) || $d < 0 || $d > 5) {
-            throw new DogrulamaHatasi('Önem 0 ile 5 arasında bir sayı olmalı.', ['onem' => 'Önem 0 ile 5 arasında olmalı.']);
+        if (!is_int($d) || $d < 0 || $d > 3) {
+            throw new DogrulamaHatasi('Önem 0 ile 3 arasında bir sayı olmalı.', ['onem' => 'Önem 0 ile 3 arasında olmalı.']);
         }
         return $d;
     }

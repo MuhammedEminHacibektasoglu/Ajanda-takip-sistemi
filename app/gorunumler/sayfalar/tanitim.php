@@ -1,18 +1,18 @@
 <?php
-// Herkese açık tanıtım sayfası. Beklenen: $markaAd, $depo (['sahip','ad','adres'] ya da null), $yildiz (int ya da null)
+// Herkese açık tanıtım sayfası. Beklenen: $markaAd, $depo (['sahip','ad','adres'] ya da null)
 $goruntuler = [
     ['takvim', 'Takvim',          'Gün, hafta, ay ve yıl görünümleri. Güne ya da saate tıklayıp görevi doğrudan o tarihe ekle.', 'Hafta görünümünde takvim: saatli görevler ve birkaç güne yayılan bir proje.'],
     ['kanban', 'Liste ve Kanban', 'Görevleri bölümlere ayır, ilerledikçe sütundan sütuna taşı. Aynı liste iki görünümde de açılır.', 'Okul listesinin Kanban görünümü: Genel, Sürüyor ve Teslim edildi sütunları.'],
 ];
 $ozellikler = [
-    ['asistan',       'Asistan',         'Ödev gibi tekrar eden görevler için şablon seç; asistan soruları sorsun, görev kendiliğinden oluşsun.'],
+    ['asistan',       'Şablonlar',       'Ödev gibi sık açtığın görevler için şablon seç; soruları cevapla, görev kendiliğinden oluşsun.'],
     ['gelen-kutusu',  'Gelen Kutusu',    'Geciken, bugünkü ve yaklaşan görevler tek ekranda, gün gün.'],
     ['gorunum-zaman', 'Zaman çizelgesi', 'Tarihli görevleri günlere yayılan çubuklar olarak gör.'],
     ['zil',           'Hatırlatma',      'Görevin zamanından önce bildirim al; istersen günlük ya da haftalık özet e-postası gelsin.'],
 ];
 $adimlar = [
     ['Görevi yaz',                       'Aklına geleni başlık olarak kaydet. "Mat101 ödevi" yeter.'],
-    ['Eklenti ekle ya da asistana sor',   'Tarih, açıklama, dosya gibi ayrıntıları ekle; ya da asistan soruları sorsun.'],
+    ['Eklenti ekle ya da şablon kullan',  'Tarih, açıklama, dosya gibi ayrıntıları ekle; ya da şablonun sorularını cevapla.'],
     ['Gelen Kutusu hatırlatsın',          'Tarihi gelen görevler Gelen Kutusu\'nda, bildirimlerinde ve e-postanda olur.'],
 ];
 ?>
@@ -83,9 +83,6 @@ $adimlar = [
                 <h2 id="t-github-baslik">Kaynak kodu herkese açık</h2>
                 <p class="soluk"><a href="<?= e($depo['adres']) ?>" rel="noopener"><?= e($depo['sahip'] . '/' . $depo['ad']) ?></a> deposunda inceleyebilir, hata bildirebilirsin.</p>
             </div>
-            <?php if ($yildiz !== null): ?>
-                <p class="t-github__yildiz" aria-label="<?= e(number_format($yildiz, 0, ',', '.')) ?> yıldız"><?= ikon('yildiz', 18) ?><span aria-hidden="true"><?= e(GitHub::kisalt($yildiz)) ?></span></p>
-            <?php endif; ?>
             <a class="dugme dugme--ikincil" href="<?= e($depo['adres']) ?>" rel="noopener">GitHub'da aç</a>
         </div>
     </div>

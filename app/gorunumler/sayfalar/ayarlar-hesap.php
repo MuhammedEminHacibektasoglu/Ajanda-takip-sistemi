@@ -5,7 +5,7 @@
         <h1 class="sayfa-baslik">Hesap</h1>
         <section class="ayar-bolum" aria-labelledby="hesap-sil">
             <h2 id="hesap-sil">Hesabı sil</h2>
-            <p>Hesabını silersen <strong>görevlerin, listelerin, yüklediğin dosyalar, eklenti türlerin ve asistan şablonların kalıcı olarak silinir</strong>. Bu işlem geri alınamaz.</p>
+            <p>Hesabını silersen <strong>görevlerin, listelerin, yüklediğin dosyalar, eklenti türlerin ve şablonların kalıcı olarak silinir</strong>. Bu işlem geri alınamaz.</p>
             <?php if ($sonYonetici): ?>
                 <p class="bildirim bildirim--bilgi" role="status">Sistemdeki son yönetici sensin; hesabını silmeden önce başka bir kullanıcıya yönetici yetkisi vermelisin.</p>
             <?php endif; ?>

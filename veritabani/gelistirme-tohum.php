@@ -120,7 +120,7 @@ $kid = kullaniciKur('ornek@ornek.com', 'Örnek Kullanıcı');
 
 // --- Notlar (sistem listesi): Genel + Fikirler
 $notlar = listeKur($kid, null, 'adacayi', 'notlar', ['Fikirler']);
-$market = notEkle($kid, $notlar, 'Genel', 'Market alışverişi', [0, null], ['onem' => 3, 'etiketler' => ['alışveriş']]);
+$market = notEkle($kid, $notlar, 'Genel', 'Market alışverişi', [0, null], ['onem' => 2, 'etiketler' => ['alışveriş']]);
 Hatirlatici::kaydet($market['id'], $kid, [0, 1440]);   // saatsiz: tam zamanında = 09:00 yerel
 notEkle($kid, $notlar, 'Genel', 'Kütüphane kitaplarını teslim et', [2, '10:00']);
 notEkle($kid, $notlar, 'Genel', 'Yılbaşı Discord buluşması', [20, '21:00', 20, '23:30']);
@@ -128,14 +128,14 @@ notEkle($kid, $notlar, 'Genel', 'Diş hekimi randevusu', [-3, '14:30'], ['bitti'
 notEkle($kid, $notlar, 'Fikirler', 'Podcast için konu listesi');
 notEkle($kid, $notlar, 'Fikirler', 'Balkon bahçesi planı', null, ['eklentiler' => [['Adres', 'Balkon']]]);
 notEkle($kid, $notlar, 'Fikirler', 'Eski fotoğrafları düzenle', null, ['cop' => true]);
-notEkle($kid, $notlar, 'Fikirler', 'Okunacak kitaplar listesi', null, ['onem' => 2]);
+notEkle($kid, $notlar, 'Fikirler', 'Okunacak kitaplar listesi', null, ['onem' => 1]);
 
 // --- Okul: Yapılacak / Sürüyor / Bitti
 $okul = listeKur($kid, 'Okul', 'mavi', 'okul', ['Yapılacak', 'Sürüyor', 'Bitti']);
 notEkle($kid, $okul, 'Genel', 'Mat101 ödev 4', [1, '23:59'], ['etiketler' => ['acil', 'ders'], 'eklentiler' => [['Açıklama', 'Mat101 dersi: 4. ödevin tüm sorularını çöz']]]);
 notEkle($kid, $okul, 'Genel', 'Fizik laboratuvar raporu', [4], ['etiketler' => ['ders']]);
 notEkle($kid, $okul, 'Yapılacak', 'Staj başvuru mektubu', [9, '17:00']);
-$kulup = notEkle($kid, $okul, 'Yapılacak', 'Kulüp toplantısı', [0, '18:30', 0, '20:00'], ['onem' => 4]);
+$kulup = notEkle($kid, $okul, 'Yapılacak', 'Kulüp toplantısı', [0, '18:30', 0, '20:00'], ['onem' => 3]);
 Hatirlatici::kaydet($kulup['id'], $kid, [15, 60]);
 notEkle($kid, $okul, 'Sürüyor', 'Bitirme projesi önerisi', [-2, null, 12]);   // çok günlük, başlangıcı geçmiş
 notEkle($kid, $okul, 'Sürüyor', 'Final haftası çalışma planı', [14, null, 18]);
@@ -147,7 +147,7 @@ notEkle($kid, $okul, 'Yapılacak', 'Konferans kaydı', [30, null, 32]);
 // --- Ev & Para
 $ev = listeKur($kid, 'Ev & Para', 'hardal', 'ev', ['Ödenecek', 'Alınacak']);
 notEkle($kid, $ev, 'Genel', 'Kira', [-1], ['eklentiler' => [['Para', 7500]]]);   // gecikmiş
-notEkle($kid, $ev, 'Ödenecek', 'İnternet faturası', [6], ['eklentiler' => [['Para', 420.5]], 'onem' => 5, 'etiketler' => ['acil']]);
+notEkle($kid, $ev, 'Ödenecek', 'İnternet faturası', [6], ['eklentiler' => [['Para', 420.5]], 'onem' => 3, 'etiketler' => ['acil']]);
 notEkle($kid, $ev, 'Ödenecek', 'Elektrik faturası', [12, '12:00'], ['eklentiler' => [['Para', 310]]]);
 notEkle($kid, $ev, 'Alınacak', 'Çamaşır deterjanı');
 notEkle($kid, $ev, 'Ödenecek', 'Spor salonu üyeliğini yenile', [5, '09:00']);

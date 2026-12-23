@@ -1,4 +1,4 @@
-/* Yeni Görev sayfası: başlık, liste/bölüm, önem (0-5), eklentiler; tek API çağrısıyla kaydeder, sayfa yenilenmez. */
+/* Yeni Görev sayfası: başlık, liste/bölüm, önem (0-3), eklentiler; tek API çağrısıyla kaydeder, sayfa yenilenmez. */
 (function () {
     'use strict';
 
@@ -106,17 +106,17 @@
     }
     listeDugme.addEventListener('click', listeMenusuAc);
 
-    // Önem düğmesi: simge + "Önem" + sayı
+    // Önem düğmesi: simge + "Önem" + ad
     function onemCiz(n) {
         Ajanda.onemDugmesiniCiz(onemli, n);
         onemli.firstChild.after(el('span', null, 'Önem'));
-        onemli.setAttribute('aria-label', (n ? 'Önem: ' + n + ' / 5' : 'Önem yok') + '. Değiştirmek için basın');
+        onemli.setAttribute('aria-label', 'Önem: ' + Ajanda.ONEM_ADLARI[n] + '. Değiştirmek için basın');
     }
     onemCiz(0);
     onemli.addEventListener('click', function () {
-        var yeni = (Number(onemli.dataset.onem) + 1) % 6; // 0→1→…→5→0
+        var yeni = (Number(onemli.dataset.onem) + 1) % Ajanda.ONEM_ADLARI.length; // Yok→Düşük→Orta→Yüksek→Yok
         onemCiz(yeni);
-        bildirim.replaceChildren(el('p', { 'class': 'gorsel-gizli' }, yeni ? 'Önem: ' + yeni + ' / 5.' : 'Önem yok.')); // role=status: sesli duyurulur
+        bildirim.replaceChildren(el('p', { 'class': 'gorsel-gizli' }, 'Önem: ' + Ajanda.ONEM_ADLARI[yeni] + '.')); // role=status: sesli duyurulur
     });
 
     // ---------- Başlık ----------

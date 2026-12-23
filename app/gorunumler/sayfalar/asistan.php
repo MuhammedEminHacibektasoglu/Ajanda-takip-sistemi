@@ -1,5 +1,5 @@
 <?php
-// Asistan: şablon listesi. Beklenen: $sablonlar (AsistanSablonu::hepsi), $tz. Etkileşim public/assets/js/asistan.js'tedir.
+// Şablonlar sayfası (kod adı asistan). Beklenen: $sablonlar (AsistanSablonu::hepsi), $tz. Etkileşim public/assets/js/asistan.js'tedir.
 $bolumler = [
     'not' => ['Görev şablonları', 'Soruları cevaplayarak görev oluşturursun. Hazır şablonları kullanabilir ya da kendi şablonunu yapabilirsin.'],
     'periyodik' => ['Takip soruları (periyodik)', 'Belirlediğin saatte Gelen Kutusu’na bir soru düşer; cevabın tamamlanmış bir kayıt olarak saklanır. Uyku, harcama gibi şeyleri düzenli takip etmek için.'],
@@ -7,7 +7,7 @@ $bolumler = [
 ?>
 <div class="as">
     <header class="as__ust">
-        <h1 class="sayfa-baslik">Asistan</h1>
+        <h1 class="sayfa-baslik">Şablonlar</h1>
         <a class="dugme dugme--birincil" href="/asistan/sablon/yeni"><?= ikon('arti', 18) ?><span>Yeni şablon</span></a>
     </header>
     <p class="soluk as__giris">Görevini soru soru oluşturur. Biz yalnızca kalıp veririz; soruları sen belirlersin.</p>

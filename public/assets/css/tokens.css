@@ -52,15 +52,13 @@
     --hover:          rgba(31, 36, 27, 0.06);
     --hafta-sonu:     rgba(31, 36, 27, 0.04);   /* zaman çizelgesinde hafta sonu sütunları */
     --ortu:           rgba(31, 36, 27, 0.40);   /* çekmece arkasındaki örtü */
-    /* Önem derecesi 1-5: soğuk mavi -> kehribar -> turuncu -> kırmızı; sayı her zaman yazılır (renk tek başına anlam taşımaz).
-       Metin/zemin oranları: 1 = 10,1:1 · 2 = 7,6:1 · 3 = 8,2:1 · 4 = 5,9:1 (mürekkep); 5 = 5,8:1 (beyaz metin) */
-    --onem-1: #d3e4ee;  --onem-1-metin: var(--renk-murekkep);
-    --onem-2: #a9c9de;  --onem-2-metin: var(--renk-murekkep);
-    --onem-3: #f0c75e;  --onem-3-metin: var(--renk-murekkep);
-    --onem-4: #f09a52;  --onem-4-metin: var(--renk-murekkep);
-    --onem-5: var(--renk-kirmizi);  --onem-5-metin: var(--yuzey);
-    /* Zeminsiz önem işareti (satır, kart, panel): bayrak + sayı, beyazda ≥4,5:1 */
-    --onem-1-yazi: #4a7385;  --onem-2-yazi: #2f6a8f;  --onem-3-yazi: #8a6200;  --onem-4-yazi: #a8500a;  --onem-5-yazi: var(--renk-kirmizi);
+    /* Önem derecesi: 1 düşük (mavi), 2 orta (kehribar), 3 yüksek (kırmızı); adı her zaman yazılır (renk tek başına anlam taşımaz).
+       Metin/zemin oranları: 1 = 7,6:1 · 2 = 8,2:1 (mürekkep); 3 = 5,8:1 (beyaz metin) */
+    --onem-1: #a9c9de;  --onem-1-metin: var(--renk-murekkep);
+    --onem-2: #f0c75e;  --onem-2-metin: var(--renk-murekkep);
+    --onem-3: var(--renk-kirmizi);  --onem-3-metin: var(--yuzey);
+    /* Zeminsiz önem işareti (satır, kart, panel): bayrak + ad, beyazda ≥4,5:1 */
+    --onem-1-yazi: #2f6a8f;  --onem-2-yazi: #8a6200;  --onem-3-yazi: var(--renk-kirmizi);
     /* Grafikler (İstatistik): tek seri = tek renk; yüzey (beyaz) üstünde ≥3:1 (zeytin 4,4 · kraft koyu 5,8 · mavi 5,1). Sayı her zaman yazılır. */
     --grafik-1: #6f7c45;
     --grafik-2: #8a5a2b;

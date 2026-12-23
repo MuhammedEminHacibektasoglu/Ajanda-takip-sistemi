@@ -433,14 +433,14 @@
             tamamlandi.addEventListener('change', function () { cekirdekKaydet(not.id, { tamamlandi: tamamlandi.checked }); });
             onemli.addEventListener('click', function () {
                 var simdiki = Number(onemli.dataset.onem);
-                Ajanda.acilirMenu(onemli, [0, 1, 2, 3, 4, 5].map(function (n) {
+                Ajanda.acilirMenu(onemli, Ajanda.ONEM_ADLARI.map(function (ad, n) {
                     return {
-                        ad: n === 0 ? 'Önem yok' : 'Önem ' + n + (n === 1 ? ' (en düşük)' : n === 5 ? ' (en yüksek)' : ''),
+                        ad: n === 0 ? 'Önem yok' : ad + ' önem',
                         ikon: 'bayrak', secili: n === simdiki,
                         calistir: function () {
                             if (n === simdiki) return;
                             Ajanda.onemDugmesiniCiz(onemli, n);
-                            bildir(n ? 'Önem: ' + n + ' / 5.' : 'Önem yok.');
+                            bildir('Önem: ' + ad + '.');
                             cekirdekKaydet(not.id, { onem: n });
                         }
                     };

@@ -122,7 +122,7 @@ class Istatistik
         }
 
         // 4. Dağılım: açık görevler, listeye ve öneme göre
-        $onem = array_fill(0, 6, 0);
+        $onem = array_fill(0, 4, 0);
         $liste = [];
         $s = $pdo->prepare(
             'SELECT n.liste_id, l.ad, n.onem, COUNT(*) AS adet FROM notlar n JOIN listeler l ON l.id = n.liste_id
@@ -131,7 +131,7 @@ class Istatistik
         $s->execute([$kid]);
         foreach ($s->fetchAll() as $r) {
             $adet = (int) $r['adet'];
-            $onem[min(5, (int) $r['onem'])] += $adet;
+            $onem[(int) $r['onem']] += $adet;
             $lid = (int) $r['liste_id'];
             $liste[$lid] ??= ['liste_id' => $lid, 'ad' => $r['ad'], 'sayi' => 0];
             $liste[$lid]['sayi'] += $adet;

@@ -87,7 +87,7 @@ class Recaptcha
         return true;
     }
 
-    /** Form alanlarını POST eder; yanıt gövdesi ya da hata durumunda null. curl yoksa akış bağlamı (GitHub.php ile aynı yaklaşım). */
+    /** Form alanlarını POST eder; yanıt gövdesi ya da hata durumunda null. curl yoksa akış bağlamı. */
     private static function gonder(string $adres, array $alanlar): ?string
     {
         if (self::$istemci !== null) {

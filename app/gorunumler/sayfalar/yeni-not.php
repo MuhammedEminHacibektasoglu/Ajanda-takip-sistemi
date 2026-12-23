@@ -2,7 +2,7 @@
 <div class="yeni-not" id="yeni-not">
     <header class="yeni-not__ust">
         <h1 class="sayfa-baslik">Yeni Görev</h1>
-        <a class="dugme dugme--ikincil yeni-not__asistan" href="/asistan"><?= ikon('asistan', 18) ?><span>Asistanla oluştur</span></a>
+        <a class="dugme dugme--ikincil yeni-not__asistan" href="/asistan"><?= ikon('asistan', 18) ?><span>Şablonla oluştur</span></a>
     </header>
 
     <div class="yeni-not__kart">
@@ -26,7 +26,7 @@
         <div class="yeni-not__arac">
             <div class="yeni-not__dugmeler">
                 <button type="button" id="yn-liste" class="yn-yuvarlak" aria-haspopup="menu" aria-expanded="false"></button>
-                <button type="button" id="yn-onemli" class="onemli-dugme yn-yuvarlak" data-onem="0" aria-label="Önem yok. Değiştirmek için basın"></button>
+                <button type="button" id="yn-onemli" class="onemli-dugme yn-yuvarlak" data-onem="0" aria-label="Önem: Yok. Değiştirmek için basın"></button>
                 <button type="button" id="yn-eklenti-ekle" class="yn-yuvarlak" aria-haspopup="listbox" aria-expanded="false"><?= ikon('arti', 18) ?><span>Eklenti ekle</span></button>
             </div>
             <button type="button" class="dugme dugme--birincil" id="yn-kaydet">Kaydet</button>

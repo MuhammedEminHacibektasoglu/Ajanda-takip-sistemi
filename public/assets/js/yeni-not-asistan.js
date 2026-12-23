@@ -20,9 +20,9 @@
         var kapat = el('button', { type: 'button', 'class': 'asistan-pencere__kapat', 'aria-label': 'Pencereyi kapat' }, Ajanda.eklentiler.ikon('kapat', 20));
         var govde = el('div', { 'class': 'asistan-pencere__govde' });
         var pencere = el('dialog', { 'class': 'asistan-pencere', 'aria-labelledby': baslikId },
-            el('div', { 'class': 'asistan-pencere__ust' }, el('h2', { id: baslikId }, 'Asistanla oluştur'), kapat),
+            el('div', { 'class': 'asistan-pencere__ust' }, el('h2', { id: baslikId }, 'Şablonla oluştur'), kapat),
             govde,
-            el('p', { 'class': 'asistan-pencere__alt' }, el('a', { href: '/asistan' }, 'Asistan ayarları')));
+            el('p', { 'class': 'asistan-pencere__alt' }, el('a', { href: '/asistan' }, 'Şablonları düzenle')));
         var sablonlar = null;   // GET /api/asistan'dan gelen not şablonları (sorularıyla)
 
         pencere.addEventListener('close', function () { pencere.remove(); tetik.focus(); });
@@ -50,7 +50,7 @@
                 d.addEventListener('click', function () { akis(s); });
                 ul.appendChild(el('li', null, d));
             });
-            govde.replaceChildren(el('p', { 'class': 'soluk' }, 'Bir şablon seç; asistan soruları tek tek sorar.'), ul);
+            govde.replaceChildren(el('p', { 'class': 'soluk' }, 'Bir şablon seç; sorular tek tek gelir.'), ul);
             ul.querySelector('button').focus();
         }
 

@@ -11,7 +11,7 @@ depo/gunluk/*
 depo/oturumlar/*
 !depo/oturumlar/.gitkeep
 
-# GitHub yıldız sayısı önbelleği
+# Önbellek (günlük uyarı ve sayaç işaret dosyaları)
 depo/onbellek/*
 !depo/onbellek/.gitkeep
 !depo/onbellek/.htaccess

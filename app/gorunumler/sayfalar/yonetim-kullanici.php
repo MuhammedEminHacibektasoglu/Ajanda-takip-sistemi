@@ -31,7 +31,7 @@ $boyut = $ist['yukleme_bayt'] >= 1048576 ? number_format($ist['yukleme_bayt'] / 
     <dl class="bilgi-liste">
         <dt>Görev</dt><dd><?= (int) $ist['notlar'] ?><?= $ist['copte'] ? ' (+ ' . (int) $ist['copte'] . ' çöpte)' : '' ?></dd>
         <dt>Liste</dt><dd><?= (int) $ist['listeler'] ?></dd>
-        <dt>Asistan şablonu</dt><dd><?= (int) $ist['sablonlar'] ?></dd>
+        <dt>Şablon</dt><dd><?= (int) $ist['sablonlar'] ?></dd>
         <dt>Yüklenen dosya</dt><dd><?= (int) $ist['yuklemeler'] ?> (<?= e($boyut) ?>)</dd>
     </dl>
 </section>

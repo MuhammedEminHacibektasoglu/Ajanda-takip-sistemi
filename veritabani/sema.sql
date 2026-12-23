@@ -142,6 +142,26 @@ CREATE TABLE notlar (
     CONSTRAINT fk_not_bolum FOREIGN KEY (bolum_id) REFERENCES bolumler (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Etiketler (göç 011): kullanıcıya özel renksiz ad; görevde çok etiket. Ad Türkçe harmanlamayla benzersizdir.
+CREATE TABLE etiketler (
+    id            INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    kullanici_id  INT UNSIGNED NOT NULL,
+    ad            VARCHAR(50)  CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci NOT NULL,
+    olusturma     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_etiket_ad (kullanici_id, ad),
+    CONSTRAINT fk_etiket_kullanici FOREIGN KEY (kullanici_id) REFERENCES kullanicilar (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE not_etiketleri (
+    not_id     INT UNSIGNED NOT NULL,
+    etiket_id  INT UNSIGNED NOT NULL,
+    PRIMARY KEY (not_id, etiket_id),
+    KEY ix_not_etiket_etiket (etiket_id),
+    CONSTRAINT fk_not_etiket_not FOREIGN KEY (not_id) REFERENCES notlar (id) ON DELETE CASCADE,
+    CONSTRAINT fk_not_etiket_etiket FOREIGN KEY (etiket_id) REFERENCES etiketler (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- ---------------------------------------------------------------------------
 -- Eklentiler
 -- ---------------------------------------------------------------------------

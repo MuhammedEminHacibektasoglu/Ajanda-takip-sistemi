@@ -1,7 +1,7 @@
 <?php
 // Kullanıcı başına veri kotaları (bir hesabın veritabanını şişirmesini önler).
 // Sınırlar config → 'kota' ile değiştirilebilir; yazılmayan anahtarın varsayılanı aşağıdadır:
-//   not (çöp dahil) 20.000 · liste 50 · liste başına bölüm 30 · eklenti türü 50 · not başına eklenti 30 · toplam eklenti metni 5 MB
+//   not (çöp dahil) 20.000 · liste 50 · liste başına bölüm 30 · eklenti türü 50 · etiket 200 · görev başına etiket 20 · not başına eklenti 30 · toplam eklenti metni 5 MB
 // Denetimler transaction içinde, kullanıcı satırı FOR UPDATE ile kilitliyken yapılır (Kota::kilitle): eş zamanlı istekler sınırı aşamaz.
 // Aşılınca DogrulamaHatasi (422) atılır.
 
@@ -9,6 +9,7 @@ class Kota
 {
     private const VARSAYILAN = [
         'not' => 20000, 'liste' => 50, 'bolum' => 30, 'tur' => 50, 'not_eklenti' => 30, 'metin_mb' => 5,
+        'etiket' => 200, 'not_etiket' => 20,
     ];
 
     /** Kullanıcı satırını kilitler (Veritabani::islem içinde çağrılır). */
@@ -50,6 +51,21 @@ class Kota
     {
         if (self::say('SELECT COUNT(*) FROM eklenti_turleri WHERE kullanici_id = ?', [$kullaniciId]) + 1 > self::sinir('tur')) {
             self::reddet('Hesabındaki eklenti türü sınırına ulaştın (' . self::sayiMetni(self::sinir('tur')) . ').');
+        }
+    }
+
+    public static function etiketDenetle(int $kullaniciId): void
+    {
+        if (self::say('SELECT COUNT(*) FROM etiketler WHERE kullanici_id = ?', [$kullaniciId]) + 1 > self::sinir('etiket')) {
+            self::reddet('Hesabındaki etiket sınırına ulaştın (' . self::sayiMetni(self::sinir('etiket')) . ').');
+        }
+    }
+
+    /** Bir görevdeki toplam etiket sayısı sınırı aşıyor mu? */
+    public static function gorevEtiketDenetle(int $toplam): void
+    {
+        if ($toplam > self::sinir('not_etiket')) {
+            self::reddet('Bir görevde en çok ' . self::sayiMetni(self::sinir('not_etiket')) . ' etiket olabilir.');
         }
     }
 

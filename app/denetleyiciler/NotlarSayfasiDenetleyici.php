@@ -1,5 +1,5 @@
 <?php
-// Notlar sayfaları: bir listenin Liste / Kanban görünümleri, Tamamlananlar ve Çöp kutusu.
+// Notlar sayfaları: bir listenin Liste / Kanban görünümleri, Tamamlananlar, Çöp kutusu ve tek etiket süzgeci.
 // Veri sayfaya JSON olarak gömülür; çizim ve değişiklikler public/assets/js/ altındaki betiklerdedir.
 
 class NotlarSayfasiDenetleyici
@@ -35,6 +35,18 @@ class NotlarSayfasiDenetleyici
     {
         $notlar = Not::listele($this->kid, $this->tz, null, null, true, $kirpildi);
         $this->koleksiyon('cop', 'Çöp kutusu', $notlar, $kirpildi);
+    }
+
+    /** /gorevler/etiket/{id}?not={id}: bu etiketi taşıyan görevler. */
+    public function etiket(array $p): void
+    {
+        $etiket = ctype_digit($p['id']) ? Etiket::bul((int) $p['id'], $this->kid) : null;
+        if ($etiket === null) {
+            Yanit::hata(404, 'Etiket bulunamadı.');
+            return;
+        }
+        $notlar = Not::etiketli($this->kid, $this->tz, $etiket['id'], $kirpildi);
+        $this->koleksiyon('etiket', $etiket['ad'], $notlar, $kirpildi, $etiket['id']);
     }
 
     private function listeSayfasi(int $listeId): void
@@ -76,18 +88,19 @@ class NotlarSayfasiDenetleyici
         ]));
     }
 
-    private function koleksiyon(string $mod, string $baslik, array $notlar, bool $kirpildi): void
+    private function koleksiyon(string $mod, string $baslik, array $notlar, bool $kirpildi, ?int $etiketId = null): void
     {
         $listeler = Liste::hepsi($this->kid);
         Yanit::html(Gorunum::cizdir('notlar-koleksiyon', [
             'baslik' => $baslik,
-            'kimlik' => $mod,
+            'kimlik' => $etiketId === null ? $mod : 'etiket-' . $etiketId,
             'mod' => $mod,
             'css' => ['eklentiler', 'not-paneli', 'notlar'],
             'js' => ['eklentiler', 'not-paneli', 'notlar-ortak', 'koleksiyon'],
             'menuListeleri' => $listeler,
             'sayfaVerisi' => [
                 'mod' => $mod,
+                'etiket_id' => $etiketId,
                 'bugun' => (new DateTimeImmutable('now', new DateTimeZone($this->tz)))->format('Y-m-d'),
                 'turler' => EklentiTuru::hepsi($this->kid),
                 'notlar' => $notlar,

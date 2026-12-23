@@ -9,14 +9,25 @@ class Not
 
     /**
      * Notu ve eklentilerini tek transaction'da oluşturur.
-     * @param array $girdi baslik, liste_id?, bolum_id?, onem? (0-5), eklentiler? [{tur_id, deger}]
+     * @param array $girdi baslik, liste_id?, bolum_id?, onem? (0-5), eklentiler? [{tur_id, deger}], etiketler? [ad]
      * @return array not nesnesi (nesne())
-     * @throws DogrulamaHatasi alanlar: baslik, liste_id, 'eklentiler.<sıra>'
+     * @throws DogrulamaHatasi alanlar: baslik, liste_id, etiketler, 'eklentiler.<sıra>'
      */
     public static function olustur(int $kullaniciId, string $tz, array $girdi): array
     {
         $baslik = self::baslikTemizle($girdi['baslik'] ?? '');
         [$listeId, $bolumId] = self::yeriBelirle($kullaniciId, $girdi['liste_id'] ?? null, $girdi['bolum_id'] ?? null, null);
+
+        $etiketler = $girdi['etiketler'] ?? [];
+        if (!is_array($etiketler)) {
+            throw new DogrulamaHatasi('Geçersiz etiket listesi.', ['etiketler' => 'Geçersiz etiket listesi.']);
+        }
+        Kota::gorevEtiketDenetle(count($etiketler));
+        try {
+            $etiketler = array_map([Etiket::class, 'adiTemizle'], array_values($etiketler));
+        } catch (DogrulamaHatasi $h) {
+            throw new DogrulamaHatasi($h->getMessage(), ['etiketler' => $h->getMessage()], $h->http);
+        }
 
         // Eklentilerin hepsi önce doğrulanır: hatalar tek yanıtta, satır satır bildirilir
         $hazirlar = [];
@@ -40,7 +51,7 @@ class Not
             throw new DogrulamaHatasi('Bazı eklentiler geçersiz.', $hatalar);
         }
 
-        $notId = Veritabani::islem(function () use ($kullaniciId, $tz, $baslik, $listeId, $bolumId, $girdi, $hazirlar): int {
+        $notId = Veritabani::islem(function () use ($kullaniciId, $tz, $baslik, $listeId, $bolumId, $girdi, $hazirlar, $etiketler): int {
             $pdo = Veritabani::baglan();
             // Kota denetimleri kullanıcı satırı kilitliyken: eş zamanlı istekler sınırı aşamaz
             Kota::kilitle($kullaniciId);
@@ -53,6 +64,9 @@ class Not
             $pdo->prepare('INSERT INTO notlar (kullanici_id, baslik, liste_id, bolum_id, onem, sira) VALUES (?, ?, ?, ?, ?, ?)')
                 ->execute([$kullaniciId, $baslik, $listeId, $bolumId, self::onemDerecesi($girdi['onem'] ?? null), self::sonSira($bolumId)]);
             $id = (int) $pdo->lastInsertId();
+            foreach ($etiketler as $ad) {
+                Etiket::baglaIci($id, $kullaniciId, $ad);
+            }
             foreach ($hazirlar as $i => $hazir) {
                 try {
                     NotEklentisi::ekleIci($id, $kullaniciId, $hazir);
@@ -111,6 +125,13 @@ class Not
         return self::sorgula($kullaniciId, $tz, 'n.silindi_at IS NULL AND n.tamamlandi_at IS NOT NULL', [], 'n.tamamlandi_at DESC, n.id DESC', self::LISTE_SINIRI, $kirpildi);
     }
 
+    /** Bir etiketi taşıyan, çöpte olmayan görevler (açıklar önce). Etiketin kullanıcıya ait olduğu çağırandan denetlenir. */
+    public static function etiketli(int $kullaniciId, string $tz, int $etiketId, ?bool &$kirpildi = null): array
+    {
+        return self::sorgula($kullaniciId, $tz, 'n.silindi_at IS NULL AND EXISTS (SELECT 1 FROM not_etiketleri ne WHERE ne.not_id = n.id AND ne.etiket_id = ?)',
+            [$etiketId], 'n.tamamlandi_at IS NOT NULL, n.liste_id, n.bolum_id, n.sira, n.id', self::LISTE_SINIRI, $kirpildi);
+    }
+
     private static function sorgula(int $kullaniciId, string $tz, string $kosul, array $degerler, string $sira, int $sinir, ?bool &$kirpildi = null): array
     {
         // $kosul ve $sira bu sınıfın içinden gelen sabit parçalardır; kullanıcı girdisi yalnızca ? ile bağlanır
@@ -126,7 +147,9 @@ class Not
         $idler = array_map('intval', array_column($satirlar, 'id'));
         $eklentiler = NotEklentisi::notlarIcin($idler, $kullaniciId, $tz);
         $hatirlaticilar = Hatirlatici::notlarIcin($idler, $kullaniciId);
-        return array_map(fn(array $n) => self::apiNesnesi($n, $eklentiler[(int) $n['id']] ?? [], $tz, $hatirlaticilar[(int) $n['id']] ?? []), $satirlar);
+        $etiketler = Etiket::notlarIcin($idler, $kullaniciId);
+        return array_map(fn(array $n) => self::apiNesnesi($n, $eklentiler[(int) $n['id']] ?? [], $tz, $hatirlaticilar[(int) $n['id']] ?? [])
+            + ['etiketler' => $etiketler[(int) $n['id']] ?? []], $satirlar);
     }
 
     private static function apiNesnesi(array $n, array $eklentiler, string $tz, array $hatirlaticilar): array

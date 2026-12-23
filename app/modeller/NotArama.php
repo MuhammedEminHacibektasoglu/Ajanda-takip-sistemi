@@ -10,7 +10,7 @@ class NotArama
     private const METIN_TIPLERI = "'uzun_metin','konum'";
 
     /**
-     * İstek girdisini (q, liste, tamamlanan, baslangic, bitis, sayfa) doğrular.
+     * İstek girdisini (q, liste, etiket, tamamlanan, baslangic, bitis, sayfa) doğrular.
      * @return array{filtre: array, hatalar: array<string,string>}
      */
     public static function filtreCoz(array $girdi, int $kullaniciId): array
@@ -45,6 +45,16 @@ class NotArama
             }
         }
 
+        $etiketId = null;
+        $etiket = $girdi['etiket'] ?? '';
+        if (is_string($etiket) && $etiket !== '') {
+            if (ctype_digit($etiket) && strlen($etiket) <= 10 && Etiket::bul((int) $etiket, $kullaniciId) !== null) {
+                $etiketId = (int) $etiket;
+            } else {
+                $hatalar['etiket'] = 'Böyle bir etiket yok.';
+            }
+        }
+
         $gun = static function (string $ad) use ($girdi, &$hatalar): ?string {
             $d = $girdi[$ad] ?? '';
             if (!is_string($d) || $d === '') {
@@ -66,7 +76,7 @@ class NotArama
         $sayfa = is_string($sayfa) && ctype_digit($sayfa) && strlen($sayfa) <= 6 ? max(1, (int) $sayfa) : 1;
 
         return ['filtre' => [
-            'q' => $q, 'terimler' => $terimler, 'liste_id' => $listeId,
+            'q' => $q, 'terimler' => $terimler, 'liste_id' => $listeId, 'etiket_id' => $etiketId,
             'tamamlanan' => in_array($girdi['tamamlanan'] ?? '', ['1', 'on'], true),
             'baslangic' => $bas, 'bitis' => $bit, 'sayfa' => $sayfa,
         ], 'hatalar' => $hatalar];
@@ -137,6 +147,10 @@ class NotArama
         if ($f['liste_id'] !== null) {
             $kosul .= ' AND n.liste_id = ?';
             $degerler[] = $f['liste_id'];
+        }
+        if ($f['etiket_id'] !== null) {   // sahiplik filtreCoz()'da denetlendi; görevler ayrıca kullanici_id ile süzülür
+            $kosul .= ' AND EXISTS (SELECT 1 FROM not_etiketleri ne WHERE ne.not_id = n.id AND ne.etiket_id = ?)';
+            $degerler[] = $f['etiket_id'];
         }
         if ($f['baslangic'] !== null || $f['bitis'] !== null) {
             // Ana tarihin başlangıç günü aralıkta mı? Saatli tarih UTC'de, saatsiz tarih dönüşümsüz saklanır (belgeler/mimari-api.md §5b).

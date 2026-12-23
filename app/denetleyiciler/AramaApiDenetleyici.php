@@ -1,5 +1,5 @@
 <?php
-// GET /api/ara?q=&liste=&tamamlanan=1&baslangic=&bitis=&sayfa= → {sonuclar[], toplam, sayfa, sayfa_boyu}. İş modelde (NotArama).
+// GET /api/ara?q=&liste=&etiket=&tamamlanan=1&baslangic=&bitis=&sayfa= → {sonuclar[], toplam, sayfa, sayfa_boyu}. İş modelde (NotArama).
 
 class AramaApiDenetleyici extends ApiDenetleyici
 {

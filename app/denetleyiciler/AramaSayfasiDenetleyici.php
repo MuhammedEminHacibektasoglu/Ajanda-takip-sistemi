@@ -1,5 +1,5 @@
 <?php
-// /ara?q=&liste=&tamamlanan=1&baslangic=&bitis=&sayfa= — arama sayfası. Sonuçlar sunucuda da çizilir (JS yokken form GET ile çalışır);
+// /ara?q=&liste=&etiket=&tamamlanan=1&baslangic=&bitis=&sayfa= — arama sayfası. Sonuçlar sunucuda da çizilir (JS yokken form GET ile çalışır);
 // JS varsa yazdıkça /api/ara ile sayfa yenilenmeden güncellenir (public/assets/js/ara.js).
 
 class AramaSayfasiDenetleyici
@@ -22,6 +22,7 @@ class AramaSayfasiDenetleyici
             'js' => ['eklentiler', 'not-paneli', 'notlar-ortak', 'ara'],
             'menuListeleri' => $listeler,
             'filtre' => $filtre,
+            'etiketler' => Etiket::hepsi($kid),
             'hatalar' => $c['hatalar'],
             'sonuc' => $sonuc,
             'sayfaVerisi' => ['turler' => EklentiTuru::hepsi($kid), 'sayfa_boyu' => NotArama::SAYFA_BOYU],

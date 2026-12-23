@@ -32,6 +32,7 @@ return function (Router $r): void {
     $r->get('/gorevler', [NotlarSayfasiDenetleyici::class, 'sistemListesi'], $giris);
     $r->get('/gorevler/tamamlananlar', [NotlarSayfasiDenetleyici::class, 'tamamlananlar'], $giris);
     $r->get('/gorevler/cop', [NotlarSayfasiDenetleyici::class, 'cop'], $giris);
+    $r->get('/gorevler/etiket/{id}', [NotlarSayfasiDenetleyici::class, 'etiket'], $giris);
     $r->get('/gorevler/{id}', [NotlarSayfasiDenetleyici::class, 'liste'], $giris);
     // Eski adresler (sayfa adları değişti): sorgu dizgisi korunarak kalıcı yönlendirme
     $eskiYol = function (string $yeni) {
@@ -111,6 +112,12 @@ return function (Router $r): void {
     $r->post('/api/eklenti-turleri/{id}/sil', [EklentiTuruApiDenetleyici::class, 'sil'], $giris);
     $r->post('/api/notlar/{id}/tasi', [NotApiDenetleyici::class, 'tasi'], $giris);
     $r->post('/api/notlar/{id}/kalici-sil', [NotApiDenetleyici::class, 'kaliciSil'], $giris);
+    $r->get('/api/etiketler', [EtiketApiDenetleyici::class, 'listele'], $giris);
+    $r->post('/api/etiketler', [EtiketApiDenetleyici::class, 'olustur'], $giris);
+    $r->post('/api/etiketler/{id}', [EtiketApiDenetleyici::class, 'guncelle'], $giris);
+    $r->post('/api/etiketler/{id}/sil', [EtiketApiDenetleyici::class, 'sil'], $giris);
+    $r->post('/api/notlar/{id}/etiketler', [EtiketApiDenetleyici::class, 'goreveEkle'], $giris);
+    $r->post('/api/notlar/{id}/etiketler/{etiket}/sil', [EtiketApiDenetleyici::class, 'gorevdenCikar'], $giris);
     $r->get('/api/listeler', [ListeApiDenetleyici::class, 'listele'], $giris);
     $r->post('/api/listeler', [ListeApiDenetleyici::class, 'olustur'], $giris);
     $r->post('/api/listeler/{id}', [ListeApiDenetleyici::class, 'guncelle'], $giris);

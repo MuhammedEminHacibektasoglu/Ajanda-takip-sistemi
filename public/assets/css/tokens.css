@@ -59,6 +59,8 @@
     --onem-3: #f0c75e;  --onem-3-metin: var(--renk-murekkep);
     --onem-4: #f09a52;  --onem-4-metin: var(--renk-murekkep);
     --onem-5: var(--renk-kirmizi);  --onem-5-metin: var(--yuzey);
+    /* Zeminsiz önem işareti (satır, kart, panel): bayrak + sayı, beyazda ≥4,5:1 */
+    --onem-1-yazi: #4a7385;  --onem-2-yazi: #2f6a8f;  --onem-3-yazi: #8a6200;  --onem-4-yazi: #a8500a;  --onem-5-yazi: var(--renk-kirmizi);
     /* Grafikler (İstatistik): tek seri = tek renk; yüzey (beyaz) üstünde ≥3:1 (zeytin 4,4 · kraft koyu 5,8 · mavi 5,1). Sayı her zaman yazılır. */
     --grafik-1: #6f7c45;
     --grafik-2: #8a5a2b;
@@ -108,7 +110,7 @@
     --gorev-sutun: 232px;     /* Görevler sayfasının sol alt sütunu */
     --alt-cubuk-yukseklik: 72px;
     --ayrinti-genislik: 360px;   /* sağdaki not ayrıntı paneli */
-    --ayrinti-genislik-sabit: clamp(400px, calc(100vw - var(--ray-genislik) - 520px - var(--b-10) - var(--b-6)), 840px); /* sabit kip (≥1280px): içerik alanı = 100vw − ray − panel − sol dolgu 40 − aralık 24; ~520px kalır */
+    --ayrinti-genislik-sabit: clamp(440px, 32vw, 600px); /* içeriğin yanında duran panel (≥1280px; görev sayfalarında ≥1100px) */
     --cekmece-genislik: 280px;   /* mobil çekmece menü */
     --ust-cubuk-yukseklik: 56px; /* mobil üst çubuk */
     --dokunma: 44px;       /* en küçük dokunma hedefi */
@@ -130,14 +132,7 @@
     :root { --kontrol: 44px; --boyut-md: 16px; --onay-boyut: 22px; }
 }
 
-/* Görev sayfalarında alt sütun da yer kaplar: sabit panel daralır, orta listeye ~456px kalır */
-body:has(.gorev-duzen) {
-    --ayrinti-genislik-sabit: clamp(400px, calc(100vw - var(--ray-genislik) - var(--gorev-sutun) - 480px - var(--b-10) - var(--b-6)), 840px);
-}
+/* Dar masaüstünde görev sayfaları: alt sütun ve panel daralır, orta listeye ~400px kalır */
 @media (min-width: 1100px) and (max-width: 1279px) {
-    /* Görev sayfaları 1100px'den itibaren sabit panellidir: alt sütun ve panel daralır, orta listeye ~420px kalır */
-    body:has(.gorev-duzen) {
-        --gorev-sutun: 216px;
-        --ayrinti-genislik-sabit: clamp(340px, calc(100vw - var(--ray-genislik) - var(--gorev-sutun) - 432px - 3 * var(--b-4)), 440px);
-    }
+    body:has(.gorev-duzen) { --gorev-sutun: 216px; --ayrinti-genislik-sabit: 360px; }
 }

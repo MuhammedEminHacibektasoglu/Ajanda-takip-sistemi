@@ -185,13 +185,12 @@ strong, b { font-weight: var(--agirlik-baslik); }
 
 /* ---------- Önem rozeti (1-5) ve önem düğmesi ---------- */
 .onem-rozet {
-    flex: none; display: inline-flex; align-items: center; gap: 2px; min-height: 20px; padding: 0 var(--b-2);
-    border-radius: 9999px; box-shadow: var(--ic-cizgi-guclu); font-size: var(--boyut-xs); font-weight: var(--agirlik-baslik);
-    font-variant-numeric: tabular-nums; line-height: 1; background: var(--rozet-zemin, transparent); color: var(--rozet-metin, inherit);
+    flex: none; display: inline-flex; align-items: center; gap: 3px; font-size: var(--boyut-sm); font-weight: var(--agirlik-orta);
+    font-variant-numeric: tabular-nums; line-height: 1; color: var(--onem-yazi, inherit);
 }
-.onem-rozet .ikon { width: 12px; height: 12px; }
-.onem-1 { --rozet-zemin: var(--onem-1); --rozet-metin: var(--onem-1-metin); }
-.onem-2 { --rozet-zemin: var(--onem-2); --rozet-metin: var(--onem-2-metin); }
-.onem-3 { --rozet-zemin: var(--onem-3); --rozet-metin: var(--onem-3-metin); }
-.onem-4 { --rozet-zemin: var(--onem-4); --rozet-metin: var(--onem-4-metin); }
-.onem-5 { --rozet-zemin: var(--onem-5); --rozet-metin: var(--onem-5-metin); }
+.onem-rozet .ikon { width: 14px; height: 14px; }
+.onem-1 { --rozet-zemin: var(--onem-1); --rozet-metin: var(--onem-1-metin); --onem-yazi: var(--onem-1-yazi); }
+.onem-2 { --rozet-zemin: var(--onem-2); --rozet-metin: var(--onem-2-metin); --onem-yazi: var(--onem-2-yazi); }
+.onem-3 { --rozet-zemin: var(--onem-3); --rozet-metin: var(--onem-3-metin); --onem-yazi: var(--onem-3-yazi); }
+.onem-4 { --rozet-zemin: var(--onem-4); --rozet-metin: var(--onem-4-metin); --onem-yazi: var(--onem-4-yazi); }
+.onem-5 { --rozet-zemin: var(--onem-5); --rozet-metin: var(--onem-5-metin); --onem-yazi: var(--onem-5-yazi); }

@@ -13,7 +13,7 @@
     </header>
     <p class="soluk" id="koleksiyon-aciklama">
         <?= match ($mod) {
-            'cop' => 'Çöpe atılan görevler burada durur. Geri alabilir ya da kalıcı olarak silebilirsiniz.',
+            'cop' => 'Çöpe atılan görevler burada durur. Geri alabilir ya da kalıcı olarak silebilirsiniz; ayrıntısını açmak için önce geri alın.',
             'etiket' => 'Tüm listelerde bu etiketi taşıyan görevler.',
             default => 'Tüm listelerde tamamladığınız görevler. Kutuyu kaldırırsanız görev kendi listesine döner.',
         } ?>
@@ -25,5 +25,5 @@
     <div id="notlar-govde"></div>
 </div>
 </div>
-<?= Gorunum::parca('not-paneli', $mod === 'cop' ? ['bosMetin' => 'Çöp kutusundaki görevlerin ayrıntısı açılmaz. Düzenlemek için önce geri alın.'] : []) ?>
+<?= Gorunum::parca('not-paneli') ?>
 <script type="application/json" id="sayfa-verisi"><?= jsonGom($sayfaVerisi) ?></script>

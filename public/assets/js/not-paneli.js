@@ -11,8 +11,8 @@
  * Her eklenti satırı için aynı anda en çok BİR istek uçar; uçuştayken gelen düzenleme "beklemede" işaretlenir ve
  * yanıt gelince satırın SON değeriyle yeniden kaydedilir (yanıtlar sıralı kalır, geri alma değeri bayatlamaz).
  * Başka nota geçmeden önce ve sayfadan ayrılırken (pagehide, keepalive) bekleyen kayıtlar gönderilir.
- * Sabit kip: kur({sabit:true}) ve ≥1280px (görev sayfalarında ≥1100px) ise panel sağda hep görünür (rol "complementary", odağı hapsetmez);
- * görev seçili değilken boş durum gösterir; ✕/Esc seçimi kaldırır (kapatınca ?not= her kipte adresten silinir). Ekran daralırsa açılır panele döner.
+ * Sabit kip: kur({sabit:true}) ve ≥1280px (görev sayfalarında ≥1100px) ise açık panel sağda yer kaplar, içerik daralır (rol "complementary", odağı hapsetmez);
+ * görev seçili değilken panel gizlidir; ✕/Esc kapatır (kapatınca ?not= her kipte adresten silinir). Ekran daralırsa açılır panele döner.
  * 1000px altında panel üstte açılan sayfadır: arka plan inert olur; Esc ya da ✕ kapatır, odak tetikleyiciye döner.
  */
 (function () {
@@ -70,8 +70,6 @@
             var satirSayaci = 0;
             var kucuk = window.matchMedia('(max-width: 999px)');
             var genis = secenekler.sabit ? window.matchMedia(document.querySelector('.gorev-duzen') ? '(min-width: 1100px)' : '(min-width: 1280px)') : null;
-            var bos = document.getElementById('np-bos');
-            var kapatDugme = document.getElementById('np-kapat');
             function sabitMi() { return !!genis && genis.matches; }
 
             function satirDegisti(satir) {
@@ -667,24 +665,20 @@
             /** Sabit kip ile açılır kip arasında geçiş (kurulumda ve genişlik sınırı aşılınca). */
             function sabitiUygula() {
                 var sabit = sabitMi();
-                document.body.classList.toggle('panel-sabit', sabit);
+                document.body.classList.toggle('panel-sabit', sabit && acik);
                 panel.classList.toggle('np--sabit', sabit);
+                panel.hidden = !acik;
                 if (sabit) {
                     panel.setAttribute('role', 'complementary');
                     panel.removeAttribute('aria-modal');
-                    panel.hidden = false;
                     panel.classList.remove('np--acik');
                     document.body.classList.remove('panel-acik');
                 } else {
                     panel.setAttribute('role', 'dialog');
                     panel.setAttribute('aria-modal', 'false');
-                    panel.hidden = !acik;
                     panel.classList.toggle('np--acik', acik);
                     document.body.classList.toggle('panel-acik', acik);
                 }
-                bos.hidden = !(sabit && !acik);
-                kapatDugme.hidden = sabit && !acik;
-                if (sabit && !acik) { yukleniyor.hidden = true; icerik.hidden = true; hataP.hidden = true; }
                 gorunumuUygula();
             }
             if (genis) { genis.addEventListener('change', sabitiUygula); sabitiUygula(); }
@@ -718,8 +712,6 @@
                 not = null;
                 kutuKapat(false);
                 panel.hidden = false;
-                bos.hidden = true;
-                kapatDugme.hidden = false;
                 icerik.hidden = true;
                 hataP.hidden = true;
                 yukleniyor.hidden = false;
@@ -728,6 +720,9 @@
                     document.body.classList.add('panel-acik');
                     requestAnimationFrame(function () { panel.classList.add('np--acik'); });
                 } else {
+                    sabitiUygula();
+                    // İçerik daralınca tıklanan öğe (sağdaki sütun, çizelge çubuğu) panelin altında kalmasın
+                    if (tetik) tetik.scrollIntoView({ block: 'nearest', inline: 'nearest' });
                     // Sabit kipte açık görev adrese yazılır (derin bağlantı); açılır kipte adres değişmez
                     var a = new URL(location.href);
                     a.searchParams.set('not', notId);
@@ -754,15 +749,8 @@
                 kutuKapat(false);
                 acik = false;
                 panel.classList.remove('np--acik');
-                document.body.classList.remove('panel-acik');
-                if (sabitMi()) {
-                    // Sabit kipte panel kalır: boş duruma döner
-                    icerik.hidden = true; yukleniyor.hidden = true; hataP.hidden = true;
-                    bildir('');
-                    sabitiUygula();
-                } else {
-                    panel.hidden = true;
-                }
+                document.body.classList.remove('panel-acik', 'panel-sabit');
+                panel.hidden = true;
                 // Kapatılan görev yenilemede yeniden açılmasın: ?not= iki kipte de adresten silinir
                 var adres = new URL(location.href);
                 if (adres.searchParams.has('not')) {

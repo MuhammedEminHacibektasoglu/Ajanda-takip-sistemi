@@ -80,10 +80,11 @@
         // Arka plana tıklayınca odak sütunu saran öğeye (#icerik) ya da gövdeye düşer: "Listeler" düğmesine döner
         else if (dar.matches && (document.activeElement.contains(sutun) || sutun.contains(document.activeElement))) sutunAc.focus();
     });
-    // Sekmeyle dışarı çıkınca kapanır
+    // Sekmeyle dışarı çıkınca kapanır. Sütunu saran öğeye (#icerik) geçiş sayılmaz: çekmecede boş yere tıklamak
+    // (Safari'de bağlantıya dokunmak da) odağı oraya verir
     sutun.addEventListener('focusout', function (o) {
         var h = o.relatedTarget;
-        if (h && h !== sutunAc && !sutun.contains(h) && sutun.matches(':popover-open')) sutun.hidePopover();
+        if (h && h !== sutunAc && !h.contains(sutun) && !sutun.contains(h) && sutun.matches(':popover-open')) sutun.hidePopover();
     });
     /** Pencere açılmadan çekmece kapanır; pencere kapanınca odak "Listeler" düğmesine döner. */
     function sutunuKapat() {

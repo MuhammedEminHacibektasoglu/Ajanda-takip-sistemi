@@ -10,7 +10,7 @@
  * yanıt gelince satırın SON değeriyle yeniden kaydedilir (yanıtlar sıralı kalır, geri alma değeri bayatlamaz).
  * Başka nota geçmeden önce ve sayfadan ayrılırken (pagehide, keepalive) bekleyen kayıtlar gönderilir.
  * Sabit kip: kur({sabit:true}) ve ≥1280px (görev sayfalarında ≥1100px) ise panel sağda hep görünür (rol "complementary", odağı hapsetmez);
- * görev seçili değilken boş durum gösterir; ✕/Esc seçimi kaldırır, ?not= adresten silinir. Ekran daralırsa açılır panele döner.
+ * görev seçili değilken boş durum gösterir; ✕/Esc seçimi kaldırır (kapatınca ?not= her kipte adresten silinir). Ekran daralırsa açılır panele döner.
  * 1000px altında panel üstte açılan sayfadır: arka plan inert olur; Esc ya da ✕ kapatır, odak tetikleyiciye döner.
  */
 (function () {
@@ -544,17 +544,18 @@
                 panel.classList.remove('np--acik');
                 document.body.classList.remove('panel-acik');
                 if (sabitMi()) {
-                    // Sabit kipte panel kalır: boş duruma döner, ?not= adresten silinir
+                    // Sabit kipte panel kalır: boş duruma döner
                     icerik.hidden = true; yukleniyor.hidden = true; hataP.hidden = true;
                     bildir('');
                     sabitiUygula();
-                    var adres = new URL(location.href);
-                    if (adres.searchParams.has('not')) {
-                        adres.searchParams.delete('not');
-                        try { history.replaceState(null, '', adres.pathname + adres.search + adres.hash); } catch (h) { /* adres güncellenemedi: panel yine çalışır */ }
-                    }
                 } else {
                     panel.hidden = true;
+                }
+                // Kapatılan görev yenilemede yeniden açılmasın: ?not= iki kipte de adresten silinir
+                var adres = new URL(location.href);
+                if (adres.searchParams.has('not')) {
+                    adres.searchParams.delete('not');
+                    try { history.replaceState(null, '', adres.pathname + adres.search + adres.hash); } catch (h) { /* adres güncellenemedi: panel yine çalışır */ }
                 }
                 gorunumuUygula();
                 var donus = tetikleyici;

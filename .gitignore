@@ -21,3 +21,9 @@ public/kok.php
 
 # graphify bilgi grafiği (yerelde üretilir: graphify update .)
 graphify-out/
+
+# Kişisel ve geliştirme belgeleri yalnızca bu bilgisayarda durur, GitHub'a gitmez
+/*.md
+/belgeler/
+/.claude/
+BENIOKU.md

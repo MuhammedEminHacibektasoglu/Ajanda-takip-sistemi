@@ -40,6 +40,14 @@ select.girdi { padding-right: var(--b-2); }
 .tarih-girdi__bitis { display: flex; flex-direction: column; gap: var(--b-2); }
 .tarih-girdi__bitis[hidden], .tarih-girdi__dugme[hidden] { display: none; }
 .tarih-girdi__dugme { align-self: flex-start; }
+/* Tekrar seçimi (Yeni Görev, takvimin hızlı ekleme kutusu); .tekrar-hata panelde de kullanılır */
+.tekrar-girdi { display: flex; flex-wrap: wrap; gap: var(--b-2); font-size: var(--boyut-sm); }
+.tekrar-girdi__alan { display: flex; flex-direction: column; gap: var(--b-1); min-width: 0; }
+.tekrar-girdi__alan[hidden], .tekrar-girdi__bilgi[hidden] { display: none; }
+.tekrar-girdi__alan .girdi { width: auto; }
+.tekrar-girdi__bilgi { flex-basis: 100%; margin: 0; }
+p.tekrar-hata { color: var(--hata); }
+.eklenti-satir > .tekrar-girdi { margin: var(--b-1) 0 var(--b-2) calc(var(--eklenti-ad-genislik) + var(--b-2)); }
 .onay-satir { display: inline-flex; align-items: center; gap: var(--b-3); min-height: var(--dokunma); font-weight: 400; }
 .onay-satir input { width: var(--onay-boyut); height: var(--onay-boyut); }
 .dosya-girdi { display: flex; flex-wrap: wrap; align-items: center; gap: var(--b-2) var(--b-3); }
@@ -85,7 +93,7 @@ select.girdi { padding-right: var(--b-2); }
     .eklenti-liste { --eklenti-ad-genislik: 0px; }
     .eklenti-satir__ust { grid-template-columns: 1fr var(--dokunma); }
     .eklenti-satir__ad { grid-column: 1 / -1; min-height: 0; }
-    .eklenti-satir__hata { margin-left: 0; }
+    .eklenti-satir__hata, .eklenti-satir > .tekrar-girdi { margin-left: 0; }
     .tarih-girdi__etiket { flex-basis: 100%; }
 }
 

@@ -58,8 +58,7 @@
             var tekrarSon = document.getElementById('np-tekrar-son');
             var tekrarBilgi = document.getElementById('np-tekrar-bilgi');
             var tekrarDugme = document.getElementById('np-tekrar-olustur');
-            var TEKRAR_EN_COK = 52;   // Tekrar::EN_COK ile aynı (serideki açık görev)
-            var TEKRAR_ADI = { gun: 'her gün', hafta: 'her hafta', iki_hafta: 'iki haftada bir', ay: 'her ay' };
+            var TEKRAR_ADI = Ajanda.eklentiler.TEKRAR_ADI;
             // Eklentilerin sabit sırası: Açıklama, Adres, Dosya, Para, sonra kullanıcının (sayı) türleri
             var TIP_SIRASI = { uzun_metin: 0, konum: 1, dosya: 2, para: 3 };
             var turler = secenekler.turler;
@@ -307,7 +306,6 @@
             }
 
             // ---------- Tekrar (Zaman kutusunda) ----------
-            function trGun(g) { return g.split('-').reverse().join('.'); }
             function tekrarSeride() { return !!not.seri && not.seri.toplam > 1; }
             function tekrarAlaniAc(acik) {
                 tekrarAlan.hidden = !acik;
@@ -318,44 +316,16 @@
                 tekrarKutu.hidden = !zamanEklentisi();
                 tekrarDurum.hidden = tekrarUzat.hidden = !seride;
                 tekrarSecim.hidden = seride;
-                if (seride) tekrarDurum.textContent = 'Tekrar: ' + TEKRAR_ADI[not.seri.siklik] + ', ' + trGun(not.seri.son) + ' gününe kadar, toplam ' + not.seri.toplam
+                if (seride) tekrarDurum.textContent = 'Tekrar: ' + TEKRAR_ADI[not.seri.siklik] + ', ' + Ajanda.eklentiler.trGun(not.seri.son) + ' gününe kadar, toplam ' + not.seri.toplam
                     + ' görev. Buradaki değişiklik yalnızca bu göreve uygulanır.';
                 tekrarBilgiCiz();
             }
-            /** Serinin k. günü; ayda o gün yoksa ayın son günü (Tekrar::gun ile aynı). */
-            function tekrarGunu(baslangic, siklik, k) {
-                var p = baslangic.split('-').map(Number);
-                var adim = { gun: 1, hafta: 7, iki_hafta: 14 }[siklik];
-                var t = adim ? new Date(Date.UTC(p[0], p[1] - 1, p[2] + k * adim))
-                    : new Date(Date.UTC(p[0], p[1] - 1 + k, Math.min(p[2], new Date(Date.UTC(p[0], p[1] + k, 0)).getUTCDate())));
-                return t.toISOString().slice(0, 10);
-            }
-            /** Son tarihe kadar kaç görev oluşur; geçersizse 0 ve nedeni yazılır. Kesin denetim sunucudadır. */
+            /** Son tarihe kadar kaç görev oluşur; geçersizse 0 ve nedeni yazılır. */
             function tekrarBilgiCiz() {
                 var z = zamanEklentisi();
                 if (!z || !z.deger || (!tekrarSeride() && !tekrarSiklik.value)) return 0;
-                var kural = tekrarSeride() ? not.seri : { siklik: tekrarSiklik.value, baslangic: z.deger.tarih, son: z.deger.tarih, acik: 1 };
-                var bos = TEKRAR_EN_COK - kural.acik;   // eklenebilecek görev
-                var hata = '', adet = 0;
-                if (bos < 1) hata = 'Bu tekrarda ' + kural.acik + ' açık görev var; en çok ' + TEKRAR_EN_COK + ' olabilir.';
-                else {
-                    var gunler = [];
-                    for (var k = 0; gunler.length <= bos; k++) {
-                        var g = tekrarGunu(kural.baslangic, kural.siklik, k);
-                        if (g > kural.son) gunler.push(g);
-                    }
-                    tekrarSon.min = gunler[0];
-                    tekrarSon.max = new Date(Date.parse(gunler[bos]) - 86400000).toISOString().slice(0, 10);   // sığmayan ilk tekrardan bir gün önce
-                    adet = tekrarSon.value ? gunler.filter(function (g) { return g <= tekrarSon.value; }).length : 0;
-                    if (tekrarSon.value && !adet) hata = 'Son tarih en erken ' + trGun(gunler[0]) + ' olabilir (sıradaki tekrar).';
-                    else if (tekrarSon.value > tekrarSon.max) hata = 'En çok ' + TEKRAR_EN_COK + ' açık görev olabilir. Son tarih en geç ' + trGun(tekrarSon.max) + ' olabilir.';
-                }
-                tekrarBilgi.classList.toggle('np__tekrar-hata', !!hata);
-                tekrarBilgi.textContent = hata || (adet ? adet + ' görev daha oluşur, bu görevin kopyası olarak.'
-                    + (not.eklentiler.some(function (e) { return e.tip === 'dosya'; }) ? ' Dosyalar kopyalanmaz.' : '')
-                    : 'Bu tarihe kadar her tekrar için ayrı bir görev oluşur.')
-                    + (!hata && kural.siklik === 'ay' && +kural.baslangic.slice(8) > 28 ? ' Kısa aylarda ayın son gününe gelir.' : '');
-                return hata ? 0 : adet;
+                return Ajanda.eklentiler.tekrarDenetle(tekrarSeride() ? not.seri : { siklik: tekrarSiklik.value, baslangic: z.deger.tarih, son: z.deger.tarih, acik: 1 },
+                    tekrarSon, tekrarBilgi, not.eklentiler.some(function (e) { return e.tip === 'dosya'; }));
             }
             tekrarSiklik.addEventListener('change', function () {
                 tekrarAlaniAc(!!tekrarSiklik.value);
@@ -375,7 +345,7 @@
                     if (sonuclar.some(function (y) { return y && y.tamam === false; })) return { tamam: false, hata: 'Önce kaydedilemeyen değişiklikleri düzeltin.' };
                     if (!aciktaMi(notId) || ayriliyor) return null;   // sayfa kapanırken çakışma sorulamaz: toplu oluşturma yapılmaz
                     if (!tekrarBilgiCiz()) {
-                        if (!tekrarSon.value) { tekrarBilgi.classList.add('np__tekrar-hata'); tekrarBilgi.textContent = 'Son tarihi seçin.'; }
+                        if (!tekrarSon.value) { tekrarBilgi.classList.add('tekrar-hata'); tekrarBilgi.textContent = 'Son tarihi seçin.'; }
                         tekrarSon.focus();
                         return null;
                     }
@@ -385,7 +355,7 @@
                     if (!y) return;
                     if (!y.tamam) {
                         if (!aciktaMi(notId)) return;
-                        tekrarBilgi.classList.add('np__tekrar-hata');
+                        tekrarBilgi.classList.add('tekrar-hata');
                         tekrarBilgi.textContent = y.vazgecildi ? 'Çakışma nedeniyle oluşturulmadı.' : y.hata;
                         tekrarDugme.focus();   // istek sırasında kapalıydı, odağı yitirdi
                         return;

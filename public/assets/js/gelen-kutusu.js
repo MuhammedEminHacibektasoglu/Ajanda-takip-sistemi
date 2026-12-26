@@ -84,6 +84,8 @@
         var alt = el('p', { 'class': 'gk-kart__alt' },
             el('span', { 'class': 'gk-kart__liste' }, el('span', { 'class': 'gk-kart__nokta', 'aria-hidden': 'true' }), o.liste_ad));
         if (o.onem) alt.appendChild(Ajanda.onemRozeti(o.onem));
+        var tekrar = O.tekrarIsareti(o);
+        if (tekrar) alt.appendChild(tekrar);
         if (o.gun_etiketi) alt.appendChild(el('span', null, o.gun_etiketi));
 
         var ic = el('div', { 'class': 'gk-kart__ic' });

@@ -177,7 +177,7 @@ class GelenKutusu
     private static function acikNotlar(int $kullaniciId, string $kosul, array $degerler, string $sira, ?int $sinir = null): array
     {
         $s = Veritabani::baglan()->prepare(
-            "SELECT n.id, n.baslik, n.liste_id, n.onem, l.ad AS liste_ad, l.renk AS liste_renk,
+            "SELECT n.id, n.baslik, n.liste_id, n.onem, n.seri_id, l.ad AS liste_ad, l.renk AS liste_renk,
                     e.id AS eklenti_id, e.deger_tarih, e.deger_bitis, e.saat_var
              FROM notlar n JOIN listeler l ON l.id = n.liste_id
              LEFT JOIN not_eklentileri e ON e.not_id = n.id AND e.ana_tarih = 1
@@ -198,6 +198,7 @@ class GelenKutusu
             return [
                 'id' => (int) $r['id'], 'baslik' => $r['baslik'], 'liste_id' => (int) $r['liste_id'], 'liste_ad' => $r['liste_ad'],
                 'liste_renk' => $r['liste_renk'], 'onem' => (int) $r['onem'], 'tamamlandi' => false,
+                'seri_id' => $r['seri_id'] === null ? null : (int) $r['seri_id'],
                 'eklenti_id' => $r['eklenti_id'] === null ? null : (int) $r['eklenti_id'],
                 'tarih' => $t['tarih'], 'saat' => $t['saat'], 'bitis_tarih' => $t['bitis_tarih'], 'bitis_saat' => $t['bitis_saat'],
                 'eklenti_ozeti' => $ozetler[(int) $r['id']] ?? '',

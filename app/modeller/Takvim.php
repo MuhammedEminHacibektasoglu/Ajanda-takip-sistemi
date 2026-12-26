@@ -32,7 +32,7 @@ class Takvim
             return ['ogeler' => [], 'kesildi' => false];
         }
         $s = self::hazirla(
-            "n.id, n.baslik, n.liste_id, n.onem, n.tamamlandi_at, l.ad AS liste_ad, l.renk AS liste_renk,
+            "n.id, n.baslik, n.liste_id, n.onem, n.seri_id, n.tamamlandi_at, l.ad AS liste_ad, l.renk AS liste_renk,
                     e.id AS eklenti_id, e.deger_tarih, e.deger_bitis, e.saat_var",
             $kullaniciId, $tz, $bas, $bit, $listeIdleri, self::SINIR + 1
         );
@@ -52,6 +52,7 @@ class Takvim
                 'liste_ad' => $satir['liste_ad'],
                 'liste_renk' => $satir['liste_renk'],
                 'onem' => (int) $satir['onem'],
+                'seri_id' => $satir['seri_id'] === null ? null : (int) $satir['seri_id'],
                 'tamamlandi' => $satir['tamamlandi_at'] !== null,
                 'eklenti_id' => (int) $satir['eklenti_id'],
                 'tarih' => $t['tarih'],

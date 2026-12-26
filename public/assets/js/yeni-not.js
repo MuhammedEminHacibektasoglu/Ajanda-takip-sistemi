@@ -151,6 +151,7 @@
 
     // ---------- Eklentiler ----------
     var liste = E.liste(document.getElementById('yn-eklentiler'), {
+        degisti: tekrariGuncelle,
         kaldirIstegi: function (satir) {
             // Yüklenmiş ama notla birlikte hiç kaydedilmeyecek dosya sunucuda yetim kalmasın
             if (satir.tur.tip === 'dosya') {
@@ -158,10 +159,14 @@
                 if (yuklemeId) Ajanda.api('/api/yuklemeler/' + yuklemeId + '/sil', { yontem: 'POST', govde: {} });
             }
             liste.sil(satir);
+            tekrariGuncelle();
             bolumuGuncelle();
             ekleDugme.focus();
         }
     });
+
+    /** Gün ya da dosya değişince Zaman satırındaki tekrar bilgisi yenilenir. */
+    function tekrariGuncelle() { liste.satirlar().forEach(function (s) { if (s.tekrar) s.tekrar.guncelle(); }); }
 
     // Eklenti yoksa bölüm hiç görünmez (boş durum yazısı yok)
     function bolumuGuncelle() { eklentiBolumu.hidden = !eklentiUl.children.length; }
@@ -169,6 +174,11 @@
     function eklentiEkle(tur) {
         if (liste.engel(tur)) return; // görevde zaten Zaman eklentisi varsa ikincisi eklenmez (menüde de devre dışı)
         var satir = liste.ekle(tur, null);
+        if (tur.tip === 'tarih') {
+            satir.tekrar = E.tekrarSecici(function () { var d = satir.oku(); return d && d.tarih; },
+                function () { return liste.satirlar().some(function (s) { return s.tur.tip === 'dosya' && s.oku(); }); });
+            satir.eleman.appendChild(satir.tekrar.eleman);
+        }
         bolumuGuncelle(); // odakla() görünür öğede çalışsın
         satir.odakla();
     }
@@ -252,9 +262,14 @@
         var satirlar = [];
         var mesgul = null;
         var ilkIstemciHatasi = null;
+        var tekrar = null;
         liste.satirlar().forEach(function (s) {
             s.hataTemizle();
             if (s.mesgul()) { mesgul = s; return; }
+            if (s.tekrar) {
+                if (s.tekrar.hata()) { ilkIstemciHatasi = ilkIstemciHatasi || (s.oku() ? s.tekrar : s); return; }
+                tekrar = s.tekrar;
+            }
             var d = s.oku();
             if (d === null) return; // boş eklentiler kaydedilmez
             var m = s.istemciHatasi();
@@ -275,7 +290,8 @@
             govde: {
                 baslik: metin, liste_id: secili.liste.id, bolum_id: secili.bolum.id,
                 onem: Number(onemli.dataset.onem), eklentiler: kalemler,
-                etiketler: etiketler.map(function (e) { return e.ad; })
+                etiketler: etiketler.map(function (e) { return e.ad; }),
+                tekrar: tekrar && tekrar.oku()
             }
         }).then(function (y) {
             kaydediyor = false;
@@ -283,7 +299,7 @@
             if (y.tamam) {
                 y.veri.etiketler.forEach(Ajanda.etiketKaydi);
                 bildir('basari', [
-                    'Görev kaydedildi · ',
+                    y.veri.seri ? 'Görev ve ' + (y.veri.seri.toplam - 1) + ' tekrarı kaydedildi · ' : 'Görev kaydedildi · ',
                     el('a', { href: '/gorevler/' + y.veri.liste_id + '?not=' + y.veri.id }, 'Görüntüle'),
                     ' · ',
                     el('a', { href: '/asistan/sablon/yeni?not=' + y.veri.id }, 'Bu görevi şablon yap')
@@ -302,6 +318,7 @@
                     ilkHata = ilkHata || s;
                 }
             });
+            if (tekrar && (a.son_tarih || a.siklik)) { tekrar.hataGoster(a.son_tarih || a.siklik); ilkHata = ilkHata || tekrar; }
             if (a.eklentiler) bildir('hata', a.eklentiler);
             else if (!ilkHata) bildir('hata', y.hata || 'Görev kaydedilemedi.');
             if (ilkHata === baslik || ilkHata === etiketAlani.girdi) ilkHata.focus(); else if (ilkHata) ilkHata.odakla();

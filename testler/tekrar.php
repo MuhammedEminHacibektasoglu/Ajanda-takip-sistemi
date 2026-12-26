@@ -97,6 +97,24 @@ geciciKullanici(function (int $kid): void {
         return [$s['tarih'], $s['bitis_tarih']];
     })());
 
+    // Görevle birlikte (Yeni Görev, takvim): tek işlem, görevin kendi çakışması da aynı listede
+    $birlikte = fn(string $ad, string $gun, string $son, string $siklik = 'hafta') => Not::olustur($kid, $tz, ['baslik' => $ad, 'etiketler' => ['okul'], 'eklentiler' => [
+        ['tur_id' => $zaman, 'deger' => ['tarih' => $gun, 'saat' => '08:00', 'bitis_tarih' => $gun, 'bitis_saat' => '09:00', 'guvence' => true]]]], false, ['siklik' => $siklik, 'son_tarih' => $son]);
+    $yeni('Engel 1', '2029-05-07', '08:30');
+    $yeni('Engel 2', '2029-05-21', '08:30');
+    $once = $sayi();
+    try {
+        $birlikte('Seminer', '2029-05-07', '2029-05-28');
+        esit('çakışma', 'hata', 'yok');
+    } catch (CakismaHatasi $c) {
+        esit('birlikte: ilk görevin çakışması da listede', ['Engel 1', 'Engel 2'], array_column($c->cakismalar, 'baslik'));
+    }
+    esit('birlikte: geçersiz son tarih', '422 Son tarih, sıradaki tekrardan (08.01.2029) önce olamaz.', $hata(fn() => $birlikte('Seminer', '2029-01-01', '2029-01-05')));
+    esit('birlikte: hatada görev de oluşmaz', $once, $sayi());
+    $s = $birlikte('Seminer', '2029-01-01', '2029-01-22');
+    esit('birlikte: oluşur', [4, 'hafta', ['2029-01-01', '2029-01-08', '2029-01-15', '2029-01-22']], [$s['seri']['toplam'], $s['seri']['siklik'], $gunleri($s['id'])]);
+    esit('birlikte: zamansız', '422 Tekrar için önce göreve zaman ekleyin.', $hata(fn() => Not::olustur($kid, $tz, ['baslik' => 'x'], false, ['siklik' => 'gun', 'son_tarih' => '2029-01-05'])));
+
     // Uzatma: eskiler değişmez; öne alınan son görev aynı haftayı ikinci kez üretmez; bu görevin son hâli kopyalanır
     $u = $yeni('Uzat', '2027-04-05', '10:00');
     Tekrar::olustur($u['id'], $kid, $tz, 'hafta', '2027-04-19');

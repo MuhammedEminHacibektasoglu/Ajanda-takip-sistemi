@@ -29,6 +29,7 @@
     var segmentler = Array.prototype.slice.call(document.querySelectorAll('#gorunum-secici [data-gorunum]'));
 
     var kapali = {};          // kapalı bölümler (Liste görünümü): bolumId -> true
+    var acikSeriler = {};     // kalan tekrarları gösterilen seriler (O.seriSatirlari)
     var ekleDurumu = null;    // açık bölüm ekleme formu: {bolumId, deger}
     var suruklenen = null;    // sürüklenen notun id'si
 
@@ -67,6 +68,7 @@
             bildir('“' + yeni.baslik + '” “' + yeni.liste_ad + '” listesine taşındı; bu listeden çıktı.');
         } else {
             notlar[i] = yeni;
+            O.seriyiAc(notlar, yeni, acikSeriler);
         }
         ciz();
     }
@@ -116,6 +118,7 @@
             var i = notlar.findIndex(function (n) { return n.id === not.id; });
             O.menuSayilari(notlar[i], y.veri);
             notlar[i] = y.veri;
+            O.seriyiAc(notlar, y.veri, acikSeriler);
             panel.guncelle(y.veri);
             bildir('“' + y.veri.baslik + '” ' + (isaret ? 'tamamlandı.' : 'yeniden açıldı.'));
             ciz();
@@ -139,6 +142,7 @@
                     if (n) n.sira = k.sira;
                 });
             });
+            O.seriyiAc(notlar, yeni, acikSeriler);
             panel.guncelle(yeni);
             bildir('“' + not.baslik + '” “' + yeni.bolum_ad + '” bölümüne taşındı.');
             ciz();
@@ -178,6 +182,8 @@
 
         var meta = el('span', { 'class': 'ls__meta' });
         if (not.onem) meta.appendChild(Ajanda.onemRozeti(not.onem)); // başlığın önüne değil üst bilgi satırına: başlıklar hizalı kalır
+        var tekrar = O.tekrarIsareti(not);
+        if (tekrar) meta.appendChild(tekrar);
         var kisa = O.kisaTarih(not, bugun);
         if (kisa) {
             var gecikmis = O.gecikmisMi(not, bugun);
@@ -310,7 +316,9 @@
         var ul = el('ul', { 'class': 'ls-notlar', id: kimlik });
         ul.hidden = !kanban && !!kapali[bolum.id];
         if (!bolumNot.length) ul.appendChild(el('li', { 'class': 'ls-bolum__bos' }, kanban ? 'Görev yok. “+” ile ekleyin ya da bir kartı buraya sürükleyin.' : 'Bu bölümde görev yok. “+” ile ekleyebilirsiniz.'));
-        bolumNot.forEach(function (n) { ul.appendChild(notOgesi(n, kanban, i)); });
+        O.seriyeTopla(bolumNot).forEach(function (s) {
+            O.seriSatirlari(ul, s, acikSeriler, function (n) { return notOgesi(n, kanban, i); }, ciz);
+        });
         kutu.appendChild(ul);
         if (kanban) sutunuHazirla(kutu, ul, bolum);
         return kutu;
@@ -341,7 +349,7 @@
         return tahta;
     }
 
-    /** Kanban sütunu: sürükle-bırak hedefi. Bırakma konumu, sütundaki AÇIK kartlar arasındaki yerden sıra çıkarır. */
+    /** Kanban sütunu: sürükle-bırak hedefi. Bırakılan yerin altındaki ilk açık karttan sıra çıkarır. */
     function sutunuHazirla(kutu, ul, bolum) {
         kutu.addEventListener('dragover', function (o) {
             if (suruklenen === null) return;
@@ -357,13 +365,16 @@
             o.preventDefault();
             kutu.classList.remove('ls-bolum--hedef');
             var not = notlar.filter(function (n) { return n.id === suruklenen; })[0];
-            var oncekiler = Array.prototype.filter.call(ul.querySelectorAll('li.ls'), function (li) {
+            var alttaki = Array.prototype.filter.call(ul.querySelectorAll('li.ls'), function (li) {
                 if (li.classList.contains('ls--bitti') || Number(li.getAttribute('data-not-id')) === suruklenen) return false;
                 var r = li.getBoundingClientRect();
-                return r.top + r.height / 2 < o.clientY;
-            }).length;
+                return r.top + r.height / 2 >= o.clientY;
+            })[0];
+            // Sıra ekrandaki satırdan değil bölümdeki açık görevlerden: toplanan tekrarlar ekranda yoktur ama sırada yer tutar
+            var aciklar = bolumNotlari(bolum.id).filter(function (n) { return !n.tamamlandi && n.id !== suruklenen; });
+            var sira = alttaki ? aciklar.findIndex(function (n) { return n.id === Number(alttaki.getAttribute('data-not-id')); }) : aciklar.length;
             suruklenen = null;
-            if (not) tasiNot(not, bolum.id, oncekiler);
+            if (not) tasiNot(not, bolum.id, sira);
         });
     }
 
@@ -500,6 +511,8 @@
     // ---------- Açılış ----------
     var bekleyen = Ajanda.bekleyenBildirim();
     if (bekleyen) bildir(bekleyen);
+    var acilacak = veri.ac_not ? notlar.filter(function (n) { return n.id === veri.ac_not; })[0] : null;
+    if (acilacak) O.seriyiAc(notlar, acilacak, acikSeriler);
     ciz();
-    if (veri.ac_not && notlar.some(function (n) { return n.id === veri.ac_not; })) panel.ac(veri.ac_not, null);
+    if (acilacak) panel.ac(veri.ac_not, null);
 })();

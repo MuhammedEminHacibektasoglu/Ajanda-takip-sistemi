@@ -12,13 +12,14 @@ class Tekrar
     /**
      * Görevi $sonGun'e ('Y-m-d', dahil) kadar kopyalar; oluşan kopya sayısını verir.
      * $siklik verilirse yeni seri başlar; null ise görevin serisi uzatılır: yalnızca son görevden sonraki günler, bu görevin bugünkü hâlinden. Hepsi tek işlemdedir: biri olmazsa hiçbiri olmaz.
+     * $ilkiDenetle: görevin kendi çakışması da listeye girer (görev bu istekte oluşturuluyorsa; tek pencerede sorulsun).
      * Kopyalanmayan: dosya eklentileri, tamamlanma. Yerel saat korunur (yaz saati geçişinde ders saati kaymaz).
      * @throws DogrulamaHatasi görev yok 404, çöpte 409, zaman yok / sıklık, tarih ya da kota uygun değil / zaten tekrarlanıyor / uzatılacak seri yok 422
      * @throws CakismaHatasi bütün kopyaların çakışmaları birlikte
      */
-    public static function olustur(int $notId, int $kullaniciId, string $tz, ?string $siklik, string $sonGun): int
+    public static function olustur(int $notId, int $kullaniciId, string $tz, ?string $siklik, string $sonGun, bool $ilkiDenetle = false): int
     {
-        return Veritabani::islem(function () use ($notId, $kullaniciId, $tz, $siklik, $sonGun): int {
+        return Veritabani::islem(function () use ($notId, $kullaniciId, $tz, $siklik, $sonGun, $ilkiDenetle): int {
             $pdo = Veritabani::baglan();
             Kota::kilitle($kullaniciId);
             $s = $pdo->prepare('SELECT * FROM notlar WHERE id = ? AND kullanici_id = ? FOR UPDATE');
@@ -82,7 +83,7 @@ class Tekrar
 
             if (!NotEklentisi::$cakismaOnayli) {
                 $cakismalar = [];
-                foreach ($zamanlar as $z) {
+                foreach ([...($ilkiDenetle ? [$zaman] : []), ...$zamanlar] as $z) {
                     $cakismalar += array_column(NotEklentisi::cakismalar($kullaniciId, $notId, $z, $tz), null, 'id');   // aynı görev bir kez yazılır
                 }
                 if ($cakismalar) {

@@ -21,6 +21,7 @@
     var bildirimP = document.getElementById('notlar-bildirim');
     var baslikH = document.getElementById('sayfa-baslik');
     var onaydaki = null;                                     // kalıcı silme onayı bekleyen not (Çöp)
+    var acikSeriler = {};                                    // kalan tekrarları gösterilen seriler (yalnızca etiket sayfasında toplanır)
     var cikanlar = {};                                       // listeden çıkan görevler (id → son hâl): panelden geri dönebilir
 
     function bildir(mesaj, hata) {
@@ -62,7 +63,8 @@
                 el('span', { 'class': 'liste-kutu', 'data-renk': l.renk }, Ajanda.ikon(l.ikon, 16)), el('span', null, l.ad),
                 el('span', { 'class': 'kgrup__sayi' }, String(grup.length), el('span', { 'class': 'gorsel-gizli' }, ' görev'))));
             var ul = el('ul', { 'class': 'ls-notlar' });
-            grup.forEach(function (n) { ul.appendChild(mod === 'cop' ? copSatiri(n) : gorevSatiri(n)); });
+            if (mod === 'etiket') O.seriyeTopla(grup).forEach(function (s) { O.seriSatirlari(ul, s, acikSeriler, gorevSatiri, ciz); });
+            else grup.forEach(function (n) { ul.appendChild(mod === 'cop' ? copSatiri(n) : gorevSatiri(n)); });
             bolum.appendChild(ul);
             kap.appendChild(bolum);
         });
@@ -73,6 +75,8 @@
     function meta(n) {
         var m = el('span', { 'class': 'ls__meta' });
         if (n.onem) m.appendChild(Ajanda.onemRozeti(n.onem));
+        var tekrar = O.tekrarIsareti(n);
+        if (tekrar) m.appendChild(tekrar);
         var kisa = O.kisaTarih(n, bugun);
         if (kisa) m.appendChild(el('span', { 'class': 'ls__tarih', title: O.tamTarih(n) }, kisa));
         var ek = O.ekler(n);
@@ -110,6 +114,7 @@
             var i = notlar.findIndex(function (x) { return x.id === n.id; });
             O.menuSayilari(notlar[i], y.veri);
             notlar[i] = y.veri;
+            O.seriyiAc(notlar, y.veri, acikSeriler);
             panel.guncelle(y.veri);
             bildir('“' + y.veri.baslik + '” ' + (isaret ? 'tamamlandı.' : 'yeniden açıldı.'));
             ciz();
@@ -202,6 +207,7 @@
             } else {
                 delete cikanlar[yeni.id];
                 if (i < 0) notlar.push(yeni); else notlar[i] = yeni;
+                O.seriyiAc(notlar, yeni, acikSeriler);
             }
             ciz();
         },

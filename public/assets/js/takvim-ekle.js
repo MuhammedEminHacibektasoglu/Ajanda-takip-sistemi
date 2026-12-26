@@ -1,6 +1,6 @@
 /*
  * Takvimin küçük açılır kutuları: hızlı ekleme kutusu ve "+N daha" gün listesi.
- *   Ajanda.takvimEkle.ekleKutusu({ gun, saat, bitisGun, bitisSaat, ankraj, tetikleyici, kapandi, bugunNo, listeler, ekle({baslik, listeId, saat, bitisTarih, bitisSaat, guvence}) → Promise })
+ *   Ajanda.takvimEkle.ekleKutusu({ gun, saat, bitisGun, bitisSaat, ankraj, tetikleyici, kapandi, bugunNo, listeler, ekle({baslik, listeId, saat, bitisTarih, bitisSaat, guvence, tekrar}) → Promise })
  *   Ajanda.takvimEkle.gunListesi({ baslik, ogeler, ankraj, tetikleyici, ac(oge, tetik) })
  *   Ajanda.takvimEkle.acikMi()
  * Kutu, ankrajın (DOMRect benzeri {left,right,top,bottom}) yanına açılır; kenara sığmazsa ters yöne açılır.
@@ -70,7 +70,7 @@
         document.addEventListener('mousedown', disari, true);
         document.addEventListener('keydown', tus, true);
         window.addEventListener('resize', yeniden);
-        acik = { kapat: kapat };
+        acik = { kapat: kapat, konumla: yeniden };
         if (ilkOdak) ilkOdak.focus();
         return kapat;
     }
@@ -81,7 +81,7 @@
 
     /**
      * Hızlı ekleme kutusu. sec.gun: başlangıç gün numarası; sec.saat: "HH:MM" | null; sec.bitisGun (gün numarası) / sec.bitisSaat:
-     * sürükleme seçiminden gelen bitiş (yoksa null). sec.ekle({baslik, listeId, saat, bitisTarih ("Y-m-d"|null), bitisSaat, guvence}) → Promise.
+     * sürükleme seçiminden gelen bitiş (yoksa null). sec.ekle({baslik, listeId, saat, bitisTarih ("Y-m-d"|null), bitisSaat, guvence, tekrar: {siklik, son_tarih}|null}) → Promise.
      * Bitiş boşsa bitişsiz, doluysa bitişli Zaman eklenir; "Bu bir etkinlik" işaretlenince boş bitiş önerilir, bitiş boşaltılınca işaret kalkar.
      */
     E.ekleKutusu = function (sec) {
@@ -112,6 +112,8 @@
         var oner = Ajanda.eklentiler.bitisOnerici(guvence, bitisGun, bitisSaat, function () { return { tarih: gunMetni, saat: saat.value }; });
         [guvence, saat].forEach(function (g) { g.addEventListener('input', oner); });
         [bitisGun, bitisSaat].forEach(function (g) { g.addEventListener('input', function () { if (!bitisGun.value && !bitisSaat.value) guvence.checked = false; }); });
+        var tekrar = Ajanda.eklentiler.tekrarSecici(function () { return gunMetni; });
+        tekrar.eleman.addEventListener('change', function () { if (acik) acik.konumla(); });   // kutu uzayınca ekranın dışına taşmasın
         var hata = el('p', { 'class': 'alan__hata', id: 'tk-e-hata-' + n, role: 'alert', hidden: '' });
         var bitisHata = el('p', { 'class': 'alan__hata', id: 'tk-e-bhata-' + n, role: 'alert', hidden: '' });
         var iptal = el('button', { type: 'button', 'class': 'dugme dugme--ikincil' }, 'Vazgeç');
@@ -125,6 +127,7 @@
             bitisHata,
             guvenceSatiri,
             el('p', { 'class': 'tk-pop__yardim soluk', id: 'tk-e-gyardim-' + n }, Ajanda.eklentiler.ETKINLIK_YARDIM),
+            tekrar.eleman,
             hata,
             el('div', { 'class': 'tk-pop__eylem' }, iptal, ekle));
         var kutu = el('div', { 'class': 'tk-pop', role: 'dialog', 'aria-modal': 'true', tabindex: '-1',
@@ -155,17 +158,18 @@
                 var bit = bitisTarih + ' ' + (bitisSaat.value || saat.value || '00:00');
                 if (bit < bas) { bitisHatasi('Bitiş, başlangıçtan önce olamaz.'); return; }
             }
+            if (tekrar.hata()) { tekrar.odakla(); return; }
             gonderiliyor = true;
             ekle.disabled = true;
             form.setAttribute('aria-busy', 'true');
             sonListe = Number(liste.value);
             sec.ekle({ baslik: baslik.value.trim(), listeId: Number(liste.value), saat: saat.value || null,
-                bitisTarih: bitisTarih, bitisSaat: aralik ? (bitisSaat.value || saat.value || null) : null, guvence: aralik && guvence.checked }).then(function (y) {
+                bitisTarih: bitisTarih, bitisSaat: aralik ? (bitisSaat.value || saat.value || null) : null, guvence: aralik && guvence.checked, tekrar: tekrar.oku() }).then(function (y) {
                 gonderiliyor = false;
                 ekle.disabled = false;
                 form.removeAttribute('aria-busy');
                 if (y.tamam) { kapat(false); return; }
-                hata.textContent = y.vazgecildi ? 'Çakışma nedeniyle kaydedilmedi.' : (y.alanlar && (y.alanlar.baslik || y.alanlar['eklentiler.0'])) || y.hata;
+                hata.textContent = y.vazgecildi ? 'Çakışma nedeniyle kaydedilmedi.' : (y.alanlar && (y.alanlar.baslik || y.alanlar['eklentiler.0'] || y.alanlar.son_tarih)) || y.hata;
                 hata.hidden = false;
                 baslik.focus();
             });

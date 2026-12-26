@@ -12,12 +12,18 @@ class NotApiDenetleyici extends ApiDenetleyici
         ));
     }
 
+    /** POST /api/notlar: baslik, liste_id?, bolum_id?, onem?, eklentiler?, etiketler?, tekrar?: {siklik, son_tarih: 'Y-m-d'}. */
     public function olustur(): void
     {
         $this->yap(function () {
             $g = $this->govde();
             $this->metinAlani($g, 'baslik');
-            return Not::olustur($this->kullaniciId(), $this->saatDilimi(), $g);
+            $t = $g['tekrar'] ?? null;
+            if ($t !== null && !is_array($t)) {
+                throw new DogrulamaHatasi('Geçersiz tekrar.', ['siklik' => 'Geçersiz tekrar.']);
+            }
+            return Not::olustur($this->kullaniciId(), $this->saatDilimi(), $g, false,
+                $t === null ? null : ['siklik' => $this->metinAlani($t, 'siklik'), 'son_tarih' => $this->gunAlani($t, 'son_tarih')]);
         }, 201);
     }
 

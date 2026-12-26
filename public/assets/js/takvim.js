@@ -444,9 +444,12 @@
             deger.bitis_saat = g.saat ? g.bitisSaat : null;
             deger.guvence = !!g.guvence;
         }
-        return Ajanda.api('/api/notlar', { yontem: 'POST', govde: { baslik: g.baslik, liste_id: g.listeId, eklentiler: [{ tur_id: tur.id, deger: deger }] } })
+        return Ajanda.api('/api/notlar', { yontem: 'POST', govde: { baslik: g.baslik, liste_id: g.listeId, eklentiler: [{ tur_id: tur.id, deger: deger }], tekrar: g.tekrar } })
             .then(function (y) {
-                if (y.tamam) eklendi(y.veri);
+                if (y.tamam) {
+                    eklendi(y.veri);
+                    if (g.tekrar) { yukluAna = yukluMini = null; yukle(); }   // öteki tekrarlar da görünsün
+                }
                 return y;
             });
     }
@@ -461,7 +464,7 @@
         ogeYaz(not.id, oge);
         ciz();
         notaOdak(not.id, null);
-        bildir('“' + not.baslik + '” eklendi: ' + T.tamMetin(oge) + '.');
+        bildir('“' + not.baslik + '” eklendi: ' + T.tamMetin(oge) + '.' + (not.seri ? ' Tekrarlarıyla toplam ' + not.seri.toplam + ' görev.' : ''));
     }
 
     /** Sürüklemeden: notun ana tarihini gunFarki gün + dakikaFarki dakika kaydırır (süre korunur). */

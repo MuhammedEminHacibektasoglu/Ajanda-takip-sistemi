@@ -3,6 +3,7 @@
  *
  *   Ajanda.eklentiler.girdi(tur, deger, olaylar)  → { eleman, oku(), yaz(deger), odakla(), mesgul(), hata() }
  *   Ajanda.eklentiler.liste(ul, secenekler)       → eklenti satırlarını yöneten nesne
+ *   Ajanda.eklentiler.tekrarSecici(baslangic, dosyaVar) → yeni görev için tekrar seçimi (sıklık + son tarih)
  *   Ajanda.eklentiler.turMenusu(secenekler)       → "/" ile açılan tür seçme menüsü
  *   Ajanda.eklentiler.turDialogu(secenekler)      → yeni sayı türü oluştur / düzenle penceresi
  *
@@ -261,6 +262,95 @@
                 mesgul: function () { return yukleniyor; }
             };
         }
+    };
+
+    // ------------------------------------------------------------------
+    // Tekrar
+    // ------------------------------------------------------------------
+
+    var TEKRAR_EN_COK = 52;   // Tekrar::EN_COK ile aynı (serideki açık görev)
+    E.TEKRAR_ADI = { gun: 'her gün', hafta: 'her hafta', iki_hafta: 'iki haftada bir', ay: 'her ay' };
+    E.trGun = function (g) { return g.split('-').reverse().join('.'); };
+
+    /** Serinin k. günü; ayda o gün yoksa ayın son günü (Tekrar::gun ile aynı). */
+    function tekrarGunu(baslangic, siklik, k) {
+        var p = baslangic.split('-').map(Number);
+        var adim = { gun: 1, hafta: 7, iki_hafta: 14 }[siklik];
+        var t = adim ? new Date(Date.UTC(p[0], p[1] - 1, p[2] + k * adim))
+            : new Date(Date.UTC(p[0], p[1] - 1 + k, Math.min(p[2], new Date(Date.UTC(p[0], p[1] + k, 0)).getUTCDate())));
+        return t.toISOString().slice(0, 10);
+    }
+
+    /**
+     * Son tarihe kadar kaç görev oluşacağını bilgi satırına yazar ve verir; geçersizse 0 (neden yazılır), son tarih boşsa 0. Kesin denetim sunucudadır.
+     * @param {{siklik:string, baslangic:string, son:string, acik:number}} kural son: serinin ulaştığı gün; acik: serideki açık görev
+     */
+    E.tekrarDenetle = function (kural, sonGirdi, bilgi, dosyaVar) {
+        var bos = TEKRAR_EN_COK - kural.acik;   // eklenebilecek görev
+        var hata = '', adet = 0;
+        if (bos < 1) hata = 'Bu tekrarda ' + kural.acik + ' açık görev var; en çok ' + TEKRAR_EN_COK + ' olabilir.';
+        else {
+            var gunler = [];
+            for (var k = 0; gunler.length <= bos; k++) {
+                var g = tekrarGunu(kural.baslangic, kural.siklik, k);
+                if (g > kural.son) gunler.push(g);
+            }
+            sonGirdi.min = gunler[0];
+            sonGirdi.max = new Date(Date.parse(gunler[bos]) - 86400000).toISOString().slice(0, 10);   // sığmayan ilk tekrardan bir gün önce
+            adet = sonGirdi.value ? gunler.filter(function (g) { return g <= sonGirdi.value; }).length : 0;
+            if (sonGirdi.value && !adet) hata = 'Son tarih en erken ' + E.trGun(gunler[0]) + ' olabilir (sıradaki tekrar).';
+            else if (sonGirdi.value > sonGirdi.max) hata = 'En çok ' + TEKRAR_EN_COK + ' açık görev olabilir. Son tarih en geç ' + E.trGun(sonGirdi.max) + ' olabilir.';
+        }
+        bilgi.classList.toggle('tekrar-hata', !!hata);
+        bilgi.textContent = hata || (adet ? adet + ' görev daha oluşur, bu görevin kopyası olarak.' + (dosyaVar ? ' Dosyalar kopyalanmaz.' : '')
+            : 'Bu tarihe kadar her tekrar için ayrı bir görev oluşur.')
+            + (kural.siklik === 'ay' && +kural.baslangic.slice(8) > 28 ? ' Kısa aylarda ayın son gününe gelir.' : '');
+        return hata ? 0 : adet;
+    };
+
+    /**
+     * Yeni görevin tekrar seçimi. baslangic(): görevin günü ('Y-m-d') ya da boş; dosyaVar(): görevde dosya var mı. Gün değişince guncelle() çağrılır.
+     * oku(): {siklik, son_tarih} ya da null; hata(): eksik/yanlışsa mesajı yazar ve verir, yoksa null.
+     */
+    E.tekrarSecici = function (baslangic, dosyaVar) {
+        var n = ++sayac;
+        var siklik = el('select', { 'class': 'girdi', id: 'tekrar-siklik-' + n }, el('option', { value: '' }, 'Tekrarlanmaz'));
+        Object.keys(E.TEKRAR_ADI).forEach(function (k) {
+            var ad = E.TEKRAR_ADI[k];
+            siklik.appendChild(el('option', { value: k }, ad.charAt(0).toLocaleUpperCase('tr') + ad.slice(1)));
+        });
+        var son = el('input', { type: 'date', 'class': 'girdi', id: 'tekrar-son-' + n, 'aria-describedby': 'tekrar-bilgi-' + n });
+        var bilgi = el('p', { 'class': 'tekrar-girdi__bilgi soluk', id: 'tekrar-bilgi-' + n, role: 'status', hidden: '' });
+        var sonAlani = el('div', { 'class': 'tekrar-girdi__alan', hidden: '' }, el('label', { 'for': son.id }, 'Son tarih'), son);
+        var secici = {
+            eleman: el('div', { 'class': 'tekrar-girdi' }, el('div', { 'class': 'tekrar-girdi__alan' }, el('label', { 'for': siklik.id }, 'Tekrar'), siklik), sonAlani, bilgi),
+            oku: function () { return siklik.value ? { siklik: siklik.value, son_tarih: son.value } : null; },
+            guncelle: function () {
+                sonAlani.hidden = bilgi.hidden = !siklik.value;
+                son.removeAttribute('aria-invalid');
+                if (!siklik.value) return 0;
+                var b = baslangic();
+                if (b) return E.tekrarDenetle({ siklik: siklik.value, baslangic: b, son: b, acik: 1 }, son, bilgi, !!dosyaVar && dosyaVar());
+                bilgi.classList.remove('tekrar-hata');
+                bilgi.textContent = 'Önce görevin gününü seçin.';
+                return 0;
+            },
+            hataGoster: function (m) {
+                bilgi.hidden = false;
+                bilgi.classList.add('tekrar-hata');
+                bilgi.textContent = m;
+                son.setAttribute('aria-invalid', 'true');
+            },
+            hata: function () {
+                if (!siklik.value || secici.guncelle()) return null;
+                secici.hataGoster(baslangic() && !son.value ? 'Son tarihi seçin.' : bilgi.textContent);
+                return bilgi.textContent;
+            },
+            odakla: function () { (sonAlani.hidden ? siklik : son).focus(); }
+        };
+        siklik.addEventListener('change', secici.guncelle);
+        son.addEventListener('input', secici.guncelle);
+        return secici;
     };
 
     function boyutMetni(bayt) {

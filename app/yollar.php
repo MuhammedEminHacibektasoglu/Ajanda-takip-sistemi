@@ -131,6 +131,7 @@ return function (Router $r): void {
 
     // Yönetim paneli (yalnızca yönetici; kurallar ayrıca modelde denetlenir)
     $yonetici = ['yonetici'];
+    $r->get('/yonetim', fn() => Yanit::yonlendir('/yonetim/kullanicilar'), $yonetici);
     $r->get('/yonetim/kullanicilar', [YonetimKullanicilarDenetleyici::class, 'liste'], $yonetici);
     $r->get('/yonetim/kullanicilar/{id}', [YonetimKullanicilarDenetleyici::class, 'ayrinti'], $yonetici);
     $r->post('/yonetim/kullanicilar/{id}/askiya-al', [YonetimKullanicilarDenetleyici::class, 'askiyaAl'], $yonetici);

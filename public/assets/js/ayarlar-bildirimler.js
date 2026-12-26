@@ -14,7 +14,7 @@
     function guncelle() {
         dugme.hidden = true;
         if (!('Notification' in window)) {
-            durum.textContent = 'Bu tarayıcı site bildirimlerini desteklemiyor. Bildirimler yine de Gelen Kutusu'nda görünür.';
+            durum.textContent = 'Bu tarayıcı site bildirimlerini desteklemiyor. Bildirimler yine de Gelen Kutusu’nda görünür.';
             return;
         }
         var izin = Notification.permission;

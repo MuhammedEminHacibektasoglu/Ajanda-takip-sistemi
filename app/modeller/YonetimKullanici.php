@@ -3,6 +3,7 @@
 // Eylemler tek transaction'da, ilgili kullanıcı satırları kilitliyken çalışır; kurallar sunucudadır:
 //  - yönetici kendi yetkisini alamaz, kendini askıya alamaz/silemez
 //  - son aktif yönetici askıya alınamaz, yetkisi alınamaz, silinemez
+//  - site sahibini (kullanicilar.site_sahibi) başka bir yönetici askıya alamaz, yetkisini alamaz, silemez
 //  - eylemi yapan hesap, kilit alındıktan sonra hâlâ aktif yönetici mi diye yeniden denetlenir (eşzamanlı yetki alma yarışı)
 
 class YonetimKullanici
@@ -65,7 +66,7 @@ class YonetimKullanici
         $sutun = self::SIRALAMALAR[$sirala];
         $yonSql = $yon === 'asc' ? 'ASC' : 'DESC';
         $s = $pdo->prepare(
-            "SELECT k.id, k.eposta, k.ad, k.rol, k.durum, k.eposta_dogrulandi, k.saat_dilimi, k.olusturma, k.son_giris,
+            "SELECT k.id, k.eposta, k.ad, k.rol, k.site_sahibi, k.durum, k.eposta_dogrulandi, k.saat_dilimi, k.olusturma, k.son_giris,
                     (SELECT COUNT(*) FROM notlar n WHERE n.kullanici_id = k.id AND n.silindi_at IS NULL) AS not_sayisi
              FROM kullanicilar k WHERE $nerede
              ORDER BY $sutun $yonSql, k.id $yonSql
@@ -129,7 +130,7 @@ class YonetimKullanici
     private static function kilitle(int $yoneticiId, int $hedefId): array
     {
         // Tüm yönetici satırları + hedef, id sırasıyla kilitlenir (tutarlı sıra: kilitlenme riski az)
-        $s = Veritabani::baglan()->prepare("SELECT id, eposta, ad, rol, durum, eposta_dogrulandi FROM kullanicilar WHERE rol = 'yonetici' OR id IN (?, ?) ORDER BY id FOR UPDATE");
+        $s = Veritabani::baglan()->prepare("SELECT id, eposta, ad, rol, site_sahibi, durum, eposta_dogrulandi FROM kullanicilar WHERE rol = 'yonetici' OR id IN (?, ?) ORDER BY id FOR UPDATE");
         $s->execute([$yoneticiId, $hedefId]);
         $satirlar = [];
         foreach ($s->fetchAll() as $r) {
@@ -154,6 +155,9 @@ class YonetimKullanici
             [$y, $h] = self::kilitle($yoneticiId, $hedefId);
             if ($yoneticiId === $hedefId) {
                 throw new DogrulamaHatasi('Kendi hesabınızı askıya alamazsınız.', [], 409);
+            }
+            if ($h['site_sahibi']) {
+                throw new DogrulamaHatasi('Site sahibi askıya alınamaz.', [], 409);
             }
             if ($h['son_aktif_yonetici']) {
                 throw new DogrulamaHatasi('Son aktif yönetici askıya alınamaz.', [], 409);
@@ -201,6 +205,9 @@ class YonetimKullanici
             [$y, $h] = self::kilitle($yoneticiId, $hedefId);
             if ($yoneticiId === $hedefId) {
                 throw new DogrulamaHatasi('Kendi yönetici yetkinizi alamazsınız.', [], 409);
+            }
+            if ($h['site_sahibi']) {
+                throw new DogrulamaHatasi('Site sahibinin yetkisi alınamaz.', [], 409);
             }
             if ($h['son_aktif_yonetici']) {
                 throw new DogrulamaHatasi('Son aktif yöneticinin yetkisi alınamaz.', [], 409);

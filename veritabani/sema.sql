@@ -16,6 +16,7 @@ CREATE TABLE kullanicilar (
     sifre_hash         VARCHAR(255) NOT NULL,
     ad                 VARCHAR(80)  NOT NULL DEFAULT '',
     rol                ENUM('kullanici','yonetici') NOT NULL DEFAULT 'kullanici',
+    site_sahibi        TINYINT(1)   NOT NULL DEFAULT 0,   -- 1: öbür yöneticiler bu hesaba dokunamaz; yalnızca yonetici-yap.php --sahip verir
     durum              ENUM('aktif','askida')       NOT NULL DEFAULT 'aktif',
     eposta_dogrulandi  TINYINT(1)   NOT NULL DEFAULT 0,
     saat_dilimi        VARCHAR(64)  NOT NULL DEFAULT 'Europe/Istanbul',

@@ -5,11 +5,12 @@ $ist = $k['istatistik'];
 $adres = '/yonetim/kullanicilar/' . (int) $k['id'];
 $yonetici = $k['rol'] === 'yonetici';
 $askida = $k['durum'] === 'askida';
+$korunur = $k['site_sahibi'] && !$kendisi;
 $boyut = $ist['yukleme_bayt'] >= 1048576 ? number_format($ist['yukleme_bayt'] / 1048576, 1, ',', '.') . ' MB' : number_format($ist['yukleme_bayt'] / 1024, 0, ',', '.') . ' KB';
 ?>
 <nav aria-label="Konum" class="ekmek"><a href="/yonetim/kullanicilar">Kullanıcılar</a> <span aria-hidden="true">/</span> <span aria-current="page"><?= e($k['eposta']) ?></span></nav>
 <h1 class="sayfa-baslik yonetim-baslik"><?= e($k['eposta']) ?>
-    <span class="rozet"><?= $yonetici ? 'Yönetici' : 'Kullanıcı' ?></span>
+    <span class="rozet"><?= $k['site_sahibi'] ? 'Site sahibi' : ($yonetici ? 'Yönetici' : 'Kullanıcı') ?></span>
     <span class="rozet <?= $askida ? 'rozet--uyari' : '' ?>"><?= $askida ? 'Askıda' : 'Aktif' ?></span>
 </h1>
 <?= Gorunum::parca('yonetim-menu', ['yonetimSayfa' => 'kullanicilar']) ?>
@@ -41,22 +42,24 @@ $boyut = $ist['yukleme_bayt'] >= 1048576 ? number_format($ist['yukleme_bayt'] / 
     <h2 id="yk-eylem">Eylemler</h2>
     <?php if ($kendisi): ?>
         <p class="soluk">Bu sizin hesabınız: kendinizi askıya alamaz, yetkinizi alamaz ya da hesabınızı buradan silemezsiniz.</p>
+    <?php elseif ($korunur): ?>
+        <p class="soluk">Site sahibi başka bir yönetici tarafından askıya alınamaz, yetkisi alınamaz ve silinemez.</p>
     <?php endif; ?>
     <div class="yonetim-eylemler">
-        <?php if (!$kendisi && !$askida): ?>
+        <?php if (!$kendisi && !$korunur && !$askida): ?>
             <button type="button" class="dugme dugme--ikincil" data-pencere-ac="pencere-askiya">Askıya al</button>
-        <?php elseif (!$kendisi): ?>
+        <?php elseif (!$kendisi && $askida): ?>
             <button type="button" class="dugme dugme--ikincil" data-pencere-ac="pencere-etkinlestir">Etkinleştir</button>
         <?php endif; ?>
         <?php if (!$yonetici && !$askida): ?>
             <button type="button" class="dugme dugme--ikincil" data-pencere-ac="pencere-yonetici-yap">Yönetici yap</button>
-        <?php elseif ($yonetici && !$kendisi): ?>
+        <?php elseif ($yonetici && !$kendisi && !$korunur): ?>
             <button type="button" class="dugme dugme--ikincil" data-pencere-ac="pencere-yetkiyi-al">Yetkiyi al</button>
         <?php endif; ?>
         <?php if (!$k['eposta_dogrulandi']): ?>
             <button type="button" class="dugme dugme--ikincil" data-pencere-ac="pencere-dogrulama">Doğrulama e-postasını yeniden gönder</button>
         <?php endif; ?>
-        <?php if (!$kendisi): ?>
+        <?php if (!$kendisi && !$korunur): ?>
             <button type="button" class="dugme dugme--tehlike" data-pencere-ac="pencere-sil">Hesabı sil</button>
         <?php endif; ?>
     </div>

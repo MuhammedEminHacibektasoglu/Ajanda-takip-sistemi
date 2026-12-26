@@ -29,13 +29,13 @@ class HesapSilme
      *                                  Kilit alındıktan sonra satır yeniden denetlenir (rol kullanici, doğrulanmamış, sınırdan eski); koşul bozulmuşsa
      *                                  (seçimle silme arasında doğrulandı vb.) hiçbir şey silinmez, denetim kaydı yazılmaz ve ['atlandi' => true] döner.
      * @return array{not_sayisi:int, yukleme_sayisi:int, eposta:string, ad:string} silinen hesabın özeti (e-posta bildirimi için)
-     * @throws DogrulamaHatasi 403 yönetici yetkisi kalmamış · 404 kullanıcı yok · 409 son aktif yönetici · 422 onay e-postası uyuşmuyor
+     * @throws DogrulamaHatasi 403 yönetici yetkisi kalmamış · 404 kullanıcı yok · 409 son aktif yönetici ya da site sahibi · 422 onay e-postası uyuşmuyor
      */
     public static function sil(int $hedefId, ?int $yoneticiId = null, ?string $onayEposta = null, ?string $otomatikSinir = null): array
     {
         $sonuc = Veritabani::islem(function () use ($hedefId, $yoneticiId, $onayEposta, $otomatikSinir): array {
             $pdo = Veritabani::baglan();
-            $s = $pdo->prepare("SELECT id, eposta, ad, rol, durum, eposta_dogrulandi, olusturma FROM kullanicilar WHERE rol = 'yonetici' OR id IN (?, ?) ORDER BY id FOR UPDATE");
+            $s = $pdo->prepare("SELECT id, eposta, ad, rol, site_sahibi, durum, eposta_dogrulandi, olusturma FROM kullanicilar WHERE rol = 'yonetici' OR id IN (?, ?) ORDER BY id FOR UPDATE");
             $s->execute([$hedefId, $yoneticiId ?? $hedefId]);
             $satirlar = [];
             foreach ($s->fetchAll() as $r) {
@@ -55,6 +55,9 @@ class HesapSilme
             if ($otomatikSinir !== null
                 && ($hedef['rol'] !== 'kullanici' || (int) $hedef['eposta_dogrulandi'] !== 0 || (string) $hedef['olusturma'] >= $otomatikSinir)) {
                 return ['atlandi' => true];
+            }
+            if ($hedef['site_sahibi'] && $yoneticiId !== null) {
+                throw new DogrulamaHatasi('Site sahibinin hesabı silinemez.', [], 409);
             }
             if ($hedef['rol'] === 'yonetici' && $hedef['durum'] === 'aktif'
                 && count(array_filter($satirlar, fn($r) => $r['rol'] === 'yonetici' && $r['durum'] === 'aktif')) <= 1) {

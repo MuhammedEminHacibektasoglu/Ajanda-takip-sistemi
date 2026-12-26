@@ -77,7 +77,7 @@ $filtreVar = $suz['q'] !== '' || $suz['rol'] !== '' || $suz['durum'] !== '';
             <tr>
                 <th scope="row"><a href="/yonetim/kullanicilar/<?= (int) $k['id'] ?>"><?= e($k['eposta']) ?></a></th>
                 <td><?= $k['ad'] !== '' ? e($k['ad']) : '<span class="soluk">—</span>' ?></td>
-                <td><span class="rozet"><?= $k['rol'] === 'yonetici' ? 'Yönetici' : 'Kullanıcı' ?></span></td>
+                <td><span class="rozet"><?= $k['site_sahibi'] ? 'Site sahibi' : ($k['rol'] === 'yonetici' ? 'Yönetici' : 'Kullanıcı') ?></span></td>
                 <td><span class="rozet <?= $k['durum'] === 'askida' ? 'rozet--uyari' : '' ?>"><?= $k['durum'] === 'askida' ? 'Askıda' : 'Aktif' ?></span></td>
                 <td><?= $k['eposta_dogrulandi'] ? 'Evet' : '<span class="rozet rozet--uyari">Hayır</span>' ?></td>
                 <td><?= e(EklentiBicim::zamanMetni($k['olusturma'], $tz)) ?></td>

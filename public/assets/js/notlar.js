@@ -51,9 +51,10 @@
         var i = notlar.findIndex(function (n) { return n.id === yeni.id; });
         if (i < 0) return;
         O.menuSayilari(notlar[i], yeni);
+        O.siradakiniEkle(yeni, notlar);
         if (yeni.silindi) {
             notlar.splice(i, 1);
-            bildir('“' + yeni.baslik + '” çöp kutusuna taşındı.', false, {
+            bildir('“' + yeni.baslik + '” çöp kutusuna taşındı.' + Ajanda.eklentiler.siradakiMetni(yeni), false, {
                 ad: 'Geri al',
                 calistir: function () {
                     Ajanda.api('/api/notlar/' + yeni.id + '/geri-al', { yontem: 'POST', govde: {} }).then(function (y) {
@@ -118,9 +119,10 @@
             var i = notlar.findIndex(function (n) { return n.id === not.id; });
             O.menuSayilari(notlar[i], y.veri);
             notlar[i] = y.veri;
+            O.siradakiniEkle(y.veri, notlar);
             O.seriyiAc(notlar, y.veri, acikSeriler);
             panel.guncelle(y.veri);
-            bildir('“' + y.veri.baslik + '” ' + (isaret ? 'tamamlandı.' : 'yeniden açıldı.'));
+            bildir('“' + y.veri.baslik + '” ' + (isaret ? 'tamamlandı.' : 'yeniden açıldı.') + Ajanda.eklentiler.siradakiMetni(y.veri), !!y.veri.olusmadi);
             ciz();
         });
     }

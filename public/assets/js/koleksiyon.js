@@ -114,9 +114,10 @@
             var i = notlar.findIndex(function (x) { return x.id === n.id; });
             O.menuSayilari(notlar[i], y.veri);
             notlar[i] = y.veri;
+            O.siradakiniEkle(y.veri, notlar);
             O.seriyiAc(notlar, y.veri, acikSeriler);
             panel.guncelle(y.veri);
-            bildir('“' + y.veri.baslik + '” ' + (isaret ? 'tamamlandı.' : 'yeniden açıldı.'));
+            bildir('“' + y.veri.baslik + '” ' + (isaret ? 'tamamlandı.' : 'yeniden açıldı.') + Ajanda.eklentiler.siradakiMetni(y.veri), !!y.veri.olusmadi);
             ciz();
         });
     }
@@ -194,6 +195,7 @@
             var eski = i < 0 ? cikanlar[yeni.id] : notlar[i];
             if (!eski) return;
             O.menuSayilari(eski, yeni);
+            O.siradakiniEkle(yeni, mod === 'etiket' ? notlar : null);
             var cikti = yeni.silindi ? 'çöp kutusuna taşındı.'
                 : mod === 'tamamlananlar' && !yeni.tamamlandi ? 'yeniden açıldı, ' + yerMetni(yeni) + ' yerine döndü.'
                 : mod === 'etiket' && !yeni.etiketler.some(function (e) { return e.id === veri.etiket_id; }) ? 'artık bu etiketi taşımıyor.'
@@ -202,7 +204,7 @@
                 cikanlar[yeni.id] = yeni;
                 if (i >= 0) {
                     notlar.splice(i, 1);
-                    bildir('“' + yeni.baslik + '” ' + cikti);
+                    bildir('“' + yeni.baslik + '” ' + cikti + Ajanda.eklentiler.siradakiMetni(yeni));
                 }
             } else {
                 delete cikanlar[yeni.id];

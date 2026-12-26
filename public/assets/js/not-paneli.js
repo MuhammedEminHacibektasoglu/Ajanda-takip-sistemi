@@ -52,6 +52,7 @@
             var tekrarKutu = document.getElementById('np-tekrar');
             var tekrarDurum = document.getElementById('np-tekrar-durum');
             var tekrarUzat = document.getElementById('np-tekrar-uzat');
+            var tekrarBitir = document.getElementById('np-tekrar-bitir');
             var tekrarSecim = document.getElementById('np-tekrar-secim');
             var tekrarSiklik = document.getElementById('np-tekrar-siklik');
             var tekrarAlan = document.getElementById('np-tekrar-alan');
@@ -306,25 +307,37 @@
             }
 
             // ---------- Tekrar (Zaman kutusunda) ----------
-            function tekrarSeride() { return !!not.seri && not.seri.toplam > 1; }
+            function tekrarSuresiz() { return !!not.seri && not.seri.surekli; }
+            function tekrarSeride() { return !!not.seri && not.seri.toplam > 1 && !not.seri.surekli; }   // son tarihli seri: yalnızca uzatılır
             function tekrarAlaniAc(acik) {
                 tekrarAlan.hidden = !acik;
+                tekrarSecim.hidden = tekrarSeride() || (tekrarSuresiz() && !acik);
                 tekrarUzat.setAttribute('aria-expanded', acik ? 'true' : 'false');
             }
             function tekrarCiz() {
                 var seride = tekrarSeride();
                 tekrarKutu.hidden = !zamanEklentisi();
-                tekrarDurum.hidden = tekrarUzat.hidden = !seride;
-                tekrarSecim.hidden = seride;
+                var suresiz = tekrarSuresiz();
+                tekrarDurum.hidden = !seride && !suresiz;
+                tekrarUzat.hidden = !seride && (!suresiz || not.tamamlandi);
+                tekrarSon.labels[0].textContent = seride ? 'Son tarih' : 'Son tarih (isteğe bağlı)';
+                tekrarUzat.textContent = suresiz ? 'Tekrarı değiştir' : 'Tekrarı uzat';
+                tekrarBitir.hidden = !suresiz;
+                tekrarSiklik.options[0].hidden = tekrarSiklik.options[0].disabled = suresiz;   // kaldırmanın yolu "Tekrarı bitir"
+                if (suresiz && !tekrarSiklik.value) tekrarSiklik.value = not.seri.siklik;
+                tekrarAlaniAc(!tekrarAlan.hidden && !tekrarUzat.hidden || (!seride && !suresiz && !!tekrarSiklik.value));
+                if (suresiz) tekrarDurum.textContent = 'Tekrar: ' + TEKRAR_ADI[not.seri.siklik] + ', süresiz.'
+                    + (not.tamamlandi || !not.seri.siradaki ? '' : ' Bu görev tamamlanınca sıradaki oluşur: ' + Ajanda.eklentiler.trGun(not.seri.siradaki) + '.');
                 if (seride) tekrarDurum.textContent = 'Tekrar: ' + TEKRAR_ADI[not.seri.siklik] + ', ' + Ajanda.eklentiler.trGun(not.seri.son) + ' gününe kadar, toplam ' + not.seri.toplam
                     + ' görev. Buradaki değişiklik yalnızca bu göreve uygulanır.';
                 tekrarBilgiCiz();
             }
-            /** Son tarihe kadar kaç görev oluşur; geçersizse 0 ve nedeni yazılır. */
+            /** Son tarihe kadar kaç görev oluşur (süresizde 1); geçersizse 0 ve nedeni yazılır. */
             function tekrarBilgiCiz() {
+                tekrarDugme.textContent = tekrarSon.value || tekrarSeride() ? 'Görevleri oluştur' : tekrarSuresiz() ? 'Tekrarı kaydet' : 'Tekrarı başlat';
                 var z = zamanEklentisi();
                 if (!z || !z.deger || (!tekrarSeride() && !tekrarSiklik.value)) return 0;
-                return Ajanda.eklentiler.tekrarDenetle(tekrarSeride() ? not.seri : { siklik: tekrarSiklik.value, baslangic: z.deger.tarih, son: z.deger.tarih, acik: 1 },
+                return Ajanda.eklentiler.tekrarDenetle(tekrarSeride() ? not.seri : { siklik: tekrarSiklik.value, baslangic: z.deger.tarih, son: z.deger.tarih, acik: 1, yeni: true },
                     tekrarSon, tekrarBilgi, not.eklentiler.some(function (e) { return e.tip === 'dosya'; }));
             }
             tekrarSiklik.addEventListener('change', function () {
@@ -333,7 +346,21 @@
             });
             tekrarUzat.addEventListener('click', function () {
                 tekrarAlaniAc(tekrarAlan.hidden);
-                if (!tekrarAlan.hidden) tekrarSon.focus();
+                if (!tekrarAlan.hidden) (tekrarSuresiz() ? tekrarSiklik : tekrarSon).focus();
+            });
+            tekrarBitir.addEventListener('click', function () {
+                var notId = not.id;
+                tekrarBitir.disabled = true;
+                istek('/api/notlar/' + notId + '/tekrari-bitir').then(function (y) {
+                    tekrarBitir.disabled = false;
+                    if (!y.tamam) { if (aciktaMi(notId)) { bildir('Tekrar bitirilemedi: ' + y.hata, true); tekrarBitir.focus(); } return; }
+                    guncelle(y.veri);
+                    if (!aciktaMi(notId)) return;
+                    tekrarSiklik.value = '';
+                    tekrarAlaniAc(false);
+                    tekrarSiklik.focus();
+                    bildir('Tekrar bitti. Bu görev duruyor, yenisi oluşmayacak.');
+                });
             });
             tekrarSon.addEventListener('input', tekrarBilgiCiz);
             tekrarDugme.addEventListener('click', function () {
@@ -345,11 +372,11 @@
                     if (sonuclar.some(function (y) { return y && y.tamam === false; })) return { tamam: false, hata: 'Önce kaydedilemeyen değişiklikleri düzeltin.' };
                     if (!aciktaMi(notId) || ayriliyor) return null;   // sayfa kapanırken çakışma sorulamaz: toplu oluşturma yapılmaz
                     if (!tekrarBilgiCiz()) {
-                        if (!tekrarSon.value) { tekrarBilgi.classList.add('tekrar-hata'); tekrarBilgi.textContent = 'Son tarihi seçin.'; }
+                        if (!tekrarSon.value && !tekrarSon.validity.badInput) { tekrarBilgi.classList.add('tekrar-hata'); tekrarBilgi.textContent = 'Son tarihi seçin.'; }
                         tekrarSon.focus();
                         return null;
                     }
-                    return istek('/api/notlar/' + notId + '/tekrarla', tekrarSeride() ? { son_tarih: tekrarSon.value } : { siklik: tekrarSiklik.value, son_tarih: tekrarSon.value });
+                    return istek('/api/notlar/' + notId + '/tekrarla', tekrarSeride() ? { son_tarih: tekrarSon.value } : { siklik: tekrarSiklik.value, son_tarih: tekrarSon.value || null });
                 }).then(function (y) {
                     tekrarDugme.disabled = false;
                     if (!y) return;
@@ -361,7 +388,7 @@
                         return;
                     }
                     // Yeni görevler sayfanın her yerinde (liste, sayılar, takvim) görünsün diye sayfa yenilenir
-                    var mesaj = '“' + y.veri.not.baslik + '” ' + TEKRAR_ADI[y.veri.not.seri.siklik] + ' tekrarlanıyor: ' + y.veri.adet + ' görev daha oluşturuldu.';
+                    var mesaj = '“' + y.veri.not.baslik + '” ' + TEKRAR_ADI[y.veri.not.seri.siklik] + ' tekrarlanıyor' + (y.veri.not.seri.surekli ? '. Tamamlayınca sıradaki oluşur.' : ': ' + y.veri.adet + ' görev daha oluşturuldu.');
                     // İstek sürerken yazılan bir şey varsa önce o kaydedilir; kaydedilemiyorsa kaybolmasın diye sayfa yenilenmez
                     hepsiniKaydet().then(function (sonuclar) {
                         if (sonuclar.some(function (s) { return s && s.tamam === false; })) { bildir(mesaj + ' Görmek için sayfayı yenile.'); return; }
@@ -478,6 +505,10 @@
                     var sonMu = bekleyenKayit === 0; // arkada kayıt varsa düğme/alan o kaydın sonucunu bekler
                     if (y.tamam) {
                         guncelle(y.veri);
+                        if (aciktaMi(notId) && 'tamamlandi' in alanlar) {
+                            var siradaki = Ajanda.eklentiler.siradakiMetni(y.veri);
+                            if (siradaki) bildir('Tamamlandı.' + siradaki, !!y.veri.olusmadi);
+                        }
                         if (sonMu && aciktaMi(notId) && 'onem' in alanlar) Ajanda.onemDugmesiniCiz(onemli, not.onem);
                         return true;
                     }
@@ -741,8 +772,8 @@
                 // Önce bekleyen düzenlemeler gider (çöpteki not düzenlenemez)
                 hepsiniKaydet().then(function (sonuclar) {
                     if (sonuclar.some(function (y) { return y && y.tamam === false; })) return { tamam: false, hata: 'önce kaydedilemeyen değişiklikleri düzeltin.' };
-                    if (!aciktaMi(notId) || !not.seri || !not.seri.sonraki) return istek('/api/notlar/' + notId + '/cope-at');
-                    return seriSor(not.seri.sonraki).then(function (secim) {
+                    if (!aciktaMi(notId) || !not.seri || (not.seri.surekli ? not.tamamlandi : !not.seri.sonraki)) return istek('/api/notlar/' + notId + '/cope-at');
+                    return seriSor(not.seri).then(function (secim) {
                         return secim && istek('/api/notlar/' + notId + '/cope-at', secim === 'sonrakiler' ? { sonrakiler: true } : {});
                     });
                 }).then(function (y) {
@@ -751,14 +782,14 @@
                     if (!y.tamam) { bildir('Çöpe atılamadı: ' + y.hata, true); return; }
                     guncelle(y.veri);
                     kapatTemiz('cope');
-                    if (y.veri.atilan > 1) {   // öteki görevler de sayfadan kalksın
-                        Ajanda.sonrakiBildirim('“' + y.veri.baslik + '”: ' + y.veri.atilan + ' görev çöp kutusuna taşındı.');
+                    if (y.veri.atilan > 1 || y.veri.olusmadi) {   // öteki görevler de sayfadan kalksın; sıradakinin oluşmadığı her sayfada görünsün
+                        Ajanda.sonrakiBildirim('“' + y.veri.baslik + '”: ' + y.veri.atilan + ' görev çöp kutusuna taşındı.' + Ajanda.eklentiler.siradakiMetni(y.veri));
                         location.reload();
                     }
                 });
             });
             /** Tekrarlanan görev çöpe atılırken kapsam sorulur; Promise<'bu' | 'sonrakiler' | null>. */
-            function seriSor(sonraki) {
+            function seriSor(seri) {
                 return new Promise(function (coz) {
                     var secim = null;
                     var dugme = function (yazi, sinif, deger) {
@@ -768,8 +799,10 @@
                     };
                     var vazgec = dugme('Vazgeç', 'dugme--ikincil', null);
                     var pencere = Ajanda.pencere('Tekrarlanan görevi çöpe at', [
-                        el('p', null, 'Bu görev tekrarlanıyor. Bundan sonra ' + sonraki + ' açık görev daha var. Tamamlananlara dokunulmaz.'),
-                        el('div', { 'class': 'pencere__eylemler' }, vazgec, dugme('Yalnızca bu', 'dugme--ikincil', 'bu'), dugme('Bu ve sonrakiler', 'dugme--tehlike', 'sonrakiler'))
+                        el('p', null, seri.surekli ? 'Bu görev süresiz tekrarlanıyor (' + TEKRAR_ADI[seri.siklik] + '). Yalnızca bunu atarsan tekrar sıradaki görevle sürer.'
+                                + (seri.sonraki ? ' Tekrarı bitirirsen sonraki ' + seri.sonraki + ' açık görev de atılır.' : '')
+                            : 'Bu görev tekrarlanıyor. Bundan sonra ' + seri.sonraki + ' açık görev daha var. Tamamlananlara dokunulmaz.'),
+                        el('div', { 'class': 'pencere__eylemler' }, vazgec, dugme('Yalnızca bu', 'dugme--ikincil', 'bu'), dugme(seri.surekli ? 'Tekrarı bitir' : 'Bu ve sonrakiler', 'dugme--tehlike', 'sonrakiler'))
                     ], { kapandi: function () { coz(secim); } });
                     vazgec.focus();
                 });

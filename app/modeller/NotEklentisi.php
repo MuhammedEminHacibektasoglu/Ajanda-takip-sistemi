@@ -249,14 +249,14 @@ class NotEklentisi
     }
 
     /**
-     * Cron: bitişi geçmiş açık etkinlikleri, bitiş anıyla tamamlar (geçmiş ders gecikmiş iş değildir). Tamamlanan sayısını verir.
+     * Cron: bitişi geçmiş açık etkinlikleri, bitiş anıyla tamamlar (geçmiş ders gecikmiş iş değildir); süresiz tekrarın sıradakini oluşturur. Tamamlanan sayısını verir.
      */
     public static function gecenEtkinlikleriTamamla(DateTimeImmutable $simdi): int
     {
         $pdo = Veritabani::baglan();
         // Kaba süzgeç: saatsiz bitiş yerel gündür, saat dilimi için bir gün pay; kesin eleme PHP'de
         $s = $pdo->prepare(
-            'SELECT e.id, e.kullanici_id, e.deger_tarih, e.deger_bitis, e.saat_var
+            'SELECT e.id, e.not_id, e.kullanici_id, e.deger_tarih, e.deger_bitis, e.saat_var
              FROM not_eklentileri e JOIN notlar n ON n.id = e.not_id
              WHERE e.guvence = 1 AND e.ana_tarih = 1 AND n.tamamlandi_at IS NULL AND n.silindi_at IS NULL AND e.deger_bitis < ?'
         );
@@ -273,8 +273,16 @@ class NotEklentisi
             $bit = self::aralikSaniye($e, $tz)[1];
             if ($bit <= $simdi->getTimestamp()) {
                 // Saatsizde gün sonu ertesi 00:00'dır; bir saniye geri alınır ki kendi gününde tamamlanmış görünsün
-                $yaz->execute([gmdate('Y-m-d H:i:s', $bit - ((int) $e['saat_var'] === 1 ? 0 : 1)), $e['id'], $e['saat_var'], $e['deger_bitis']]);
-                $sayi += $yaz->rowCount();
+                $sayi += Veritabani::islem(function () use ($yaz, $e, $bit, $tz): int {
+                    Kota::kilitle((int) $e['kullanici_id']);
+                    $yaz->execute([gmdate('Y-m-d H:i:s', $bit - ((int) $e['saat_var'] === 1 ? 0 : 1)), $e['id'], $e['saat_var'], $e['deger_bitis']]);
+                    $yazildi = $yaz->rowCount();
+                    $ek = $yazildi ? Tekrar::siradaki((int) $e['not_id'], (int) $e['kullanici_id'], $tz) : [];
+                    if (isset($ek['olusmadi'])) {
+                        Gunluk::yaz('uyari', "Süresiz tekrarın sıradaki görevi oluşmadı (görev {$e['not_id']}): {$ek['olusmadi']}");
+                    }
+                    return $yazildi;
+                });
             }
         }
         return $sayi;

@@ -11,7 +11,7 @@ class Not
      * Notu ve eklentilerini tek transaction'da oluşturur.
      * @param array $girdi baslik, liste_id?, bolum_id?, onem? (0-3), eklentiler? [{tur_id, deger}], etiketler? [ad]
      * @param bool $takip takip kaydı (periyodik cevap): tamamlanmış doğar, çakışma denetimine girmez. İstemci girdisinden okunmaz.
-     * @param array{siklik:string, son_tarih:string}|null $tekrar görevle birlikte kopyaları da oluşur (Tekrar::olustur); biri olmazsa hiçbiri olmaz
+     * @param array{siklik:string, son_tarih:?string}|null $tekrar görevle birlikte kopyaları da oluşur, son_tarih null ise süresizdir (Tekrar::olustur); biri olmazsa hiçbiri olmaz
      * @return array not nesnesi (nesne())
      * @throws DogrulamaHatasi alanlar: baslik, liste_id, etiketler, 'eklentiler.<sıra>'
      */
@@ -188,11 +188,16 @@ class Not
     /**
      * Notun çekirdek alanlarını kısmen günceller: baslik, liste_id, bolum_id, onem (0-3), tamamlandi.
      * Gelmeyen alana dokunulmaz. Çöpteki not güncellenmez (409). Not kullanıcının değilse null.
+     * Tamamlanan görevin tekrarı süresizse yanıta `olusan` (sıradaki görevin nesnesi) ya da `olusmadi` (neden) eklenir (Tekrar::siradaki).
      */
     public static function guncelle(int $id, int $kullaniciId, string $tz, array $girdi): ?array
     {
-        $var = Veritabani::islem(function () use ($id, $kullaniciId, $girdi): bool {
+        $ek = [];
+        $var = Veritabani::islem(function () use ($id, $kullaniciId, $tz, $girdi, &$ek): bool {
             $pdo = Veritabani::baglan();
+            if (array_key_exists('tamamlandi', $girdi)) {
+                Kota::kilitle($kullaniciId);   // sıradaki tekrar oluşabilir
+            }
             $s = $pdo->prepare('SELECT * FROM notlar WHERE id = ? AND kullanici_id = ? FOR UPDATE');
             $s->execute([$id, $kullaniciId]);
             $mevcut = $s->fetch();
@@ -204,6 +209,7 @@ class Not
             }
             $set = [];
             $deger = [];
+            $tamamlandi = false;
             if (array_key_exists('baslik', $girdi)) {
                 $set[] = 'baslik = ?';
                 $deger[] = self::baslikTemizle($girdi['baslik']);
@@ -226,6 +232,7 @@ class Not
                 $bitti = self::mantiksal($girdi['tamamlandi']);
                 if ($bitti && $mevcut['tamamlandi_at'] === null) {
                     $set[] = 'tamamlandi_at = UTC_TIMESTAMP()';
+                    $tamamlandi = true;
                 } elseif (!$bitti) {
                     $set[] = 'tamamlandi_at = NULL';
                 }
@@ -235,9 +242,10 @@ class Not
                 // $set yalnızca yukarıdaki sabit "sütun = ?" parçalarından oluşur
                 $pdo->prepare('UPDATE notlar SET ' . implode(', ', $set) . ' WHERE id = ?')->execute($deger);
             }
+            $ek = $tamamlandi ? Tekrar::siradaki($id, $kullaniciId, $tz) : [];
             return true;
         });
-        return $var ? self::nesne($id, $kullaniciId, $tz) : null;
+        return $var ? self::nesne($id, $kullaniciId, $tz) + $ek : null;
     }
 
     /** Çöpe atar (silindi_at). Zaten çöpteyse değişmez. Kullanıcının değilse false. */

@@ -286,7 +286,8 @@
             herKopya(o.id, function (k) { k.tamamlandi = yeni; });
             ciz();
             panel.guncelle(y.veri);
-            bildir('“' + o.baslik + '” ' + (yeni ? 'tamamlandı.' : 'yeniden açıldı.'));
+            bildir('“' + o.baslik + '” ' + (yeni ? 'tamamlandı.' : 'yeniden açıldı.') + Ajanda.eklentiler.siradakiMetni(y.veri), !!y.veri.olusmadi);
+            if (y.veri.olusan) yukle(true);   // sıradaki tekrar bu görünüme düşebilir
         });
     }
 

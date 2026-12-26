@@ -81,7 +81,7 @@
 
     /**
      * Hızlı ekleme kutusu. sec.gun: başlangıç gün numarası; sec.saat: "HH:MM" | null; sec.bitisGun (gün numarası) / sec.bitisSaat:
-     * sürükleme seçiminden gelen bitiş (yoksa null). sec.ekle({baslik, listeId, saat, bitisTarih ("Y-m-d"|null), bitisSaat, guvence, tekrar: {siklik, son_tarih}|null}) → Promise.
+     * sürükleme seçiminden gelen bitiş (yoksa null). sec.ekle({baslik, listeId, saat, bitisTarih ("Y-m-d"|null), bitisSaat, guvence, tekrar: {siklik, son_tarih|null}|null}) → Promise.
      * Bitiş boşsa bitişsiz, doluysa bitişli Zaman eklenir; "Bu bir etkinlik" işaretlenince boş bitiş önerilir, bitiş boşaltılınca işaret kalkar.
      */
     E.ekleKutusu = function (sec) {

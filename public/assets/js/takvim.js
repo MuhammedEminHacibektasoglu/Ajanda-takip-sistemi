@@ -411,7 +411,11 @@
     var panel = Ajanda.notPaneli.kur({
         turler: veri.turler,
         listeler: listeler,
-        onDegisti: function (not) { ogeYaz(not.id, notuOgeye(not)); ciz(); },
+        onDegisti: function (not) {
+            ogeYaz(not.id, notuOgeye(not));
+            if (not.olusan) ogeYaz(not.olusan.id, notuOgeye(not.olusan));   // süresiz tekrarın sıradaki görevi
+            ciz();
+        },
         onKapandi: function (neden, not) {
             if (not && !notaOdak(not.id, sonNotAnahtari)) baslikH.focus();
         }
@@ -464,7 +468,7 @@
         ogeYaz(not.id, oge);
         ciz();
         notaOdak(not.id, null);
-        bildir('“' + not.baslik + '” eklendi: ' + T.tamMetin(oge) + '.' + (not.seri ? ' Tekrarlarıyla toplam ' + not.seri.toplam + ' görev.' : ''));
+        bildir('“' + not.baslik + '” eklendi: ' + T.tamMetin(oge) + '.' + (!not.seri ? '' : not.seri.surekli ? ' Tamamlayınca sıradaki oluşur.' : ' Tekrarlarıyla toplam ' + not.seri.toplam + ' görev.'));
     }
 
     /** Sürüklemeden: notun ana tarihini gunFarki gün + dakikaFarki dakika kaydırır (süre korunur). */

@@ -46,7 +46,7 @@ geciciKullanici(function (int $kid): void {
 
     // Bu ve sonrakiler: öncekiler ve tamamlananlar kalır
     Not::guncelle($h[12]['id'], $kid, $tz, ['tamamlandi' => true]);
-    esit('tekrar bilgisi', ['siklik' => 'hafta', 'baslangic' => '2027-03-01', 'son' => '2027-05-31', 'toplam' => 14, 'acik' => 13, 'sonraki' => 3], Not::nesne($h[9]['id'], $kid, $tz)['seri']);
+    esit('tekrar bilgisi', ['siklik' => 'hafta', 'baslangic' => '2027-03-01', 'surekli' => false, 'son' => '2027-05-31', 'toplam' => 14, 'acik' => 13, 'sonraki' => 3, 'siradaki' => null], Not::nesne($h[9]['id'], $kid, $tz)['seri']);
     esit('bu ve sonrakiler', 4, Tekrar::sonrakileriCopeAt($h[9]['id'], $kid));
     esit('öncekiler ve tamamlanan kalır', [...array_column(array_slice($h, 0, 9), 'id'), $h[12]['id']], array_column($seri($ders['id'], $tz), 'id'));
     Not::copeAt($h[0]['id'], $kid);
@@ -135,14 +135,91 @@ geciciKullanici(function (int $kid): void {
     esit('uzatma sınırı', 1, preg_match('/^422 Bir tekrarda en çok 52/', $hata(fn() => Tekrar::olustur($u['id'], $kid, $tz, null, '2029-01-01'))));
     esit('serisiz görev uzatılmaz', '422 Bu görev tekrarlanmıyor.', $hata(fn() => Tekrar::olustur($zamansiz['id'], $kid, $tz, null, '2028-06-01')));
 
+    // Süresiz: tek açık görev; tamamlanınca / çöpe atılınca sıradaki gelir
+    $bugun = new DateTimeImmutable('today', new DateTimeZone($tz));
+    $g = fn(int $fark) => $bugun->modify("$fark days")->format('Y-m-d');
+    $suresiz = fn(string $ad, string $gun, string $siklik = 'hafta') => Not::olustur($kid, $tz, ['baslik' => $ad, 'onem' => 3, 'etiketler' => ['okul'], 'eklentiler' => [
+        ['tur_id' => $zaman, 'deger' => ['tarih' => $gun, 'saat' => '07:00', 'bitis_tarih' => null, 'bitis_saat' => null, 'guvence' => false]], ['tur_id' => $tur('uzun_metin'), 'deger' => 'not']]],
+        false, ['siklik' => $siklik, 'son_tarih' => null]);
+    $bitir = fn(int $id) => Not::guncelle($id, $kid, $tz, ['tamamlandi' => true]);
+    $gunu = fn(?array $n) => $n === null ? null : $z($n)['tarih'];
+
+    $a = $suresiz('Çöp', $g(3));
+    esit('süresiz: tek görev', [1, true, $g(10)], [$a['seri']['toplam'], $a['seri']['surekli'], $a['seri']['siradaki']]);
+    Not::guncelle($a['id'], $kid, $tz, ['baslik' => 'Çöpü çıkar']);
+    $b = $bitir($a['id'])['olusan'];
+    esit('erken tamamlama: plandaki sonraki gün, son hâliyle', ['Çöpü çıkar', 3, ['okul'], $g(10), '07:00', false, $a['sira'], 2], [$b['baslik'], $b['onem'], array_column($b['etiketler'], 'ad'), $gunu($b), $z($b)['saat'], $b['tamamlandi'], $b['sira'], count($b['eklentiler'])]);
+    esit('zaten tamamlanmış: yenisi oluşmaz', false, isset($bitir($a['id'])['olusan']));
+    Not::guncelle($a['id'], $kid, $tz, ['tamamlandi' => false]);
+    esit('geri aç, yeniden tamamla: çiftlemez', [false, 2], [isset($bitir($a['id'])['olusan']), count($seri($a['id'], $tz))]);
+    NotEklentisi::anaTarihiTasi($b['id'], $kid, $tz, $g(12));   // K4
+    $c = $bitir($b['id'])['olusan'];
+    esit('erteleme planı kaydırmaz', $g(17), $gunu($c));
+    NotEklentisi::anaTarihiTasi($c['id'], $kid, $tz, $g(25));
+    $c2 = $bitir($c['id'])['olusan'];
+    esit('plandaki gün, ertelenen günden de sonradır', $g(31), $gunu($c2));
+
+    foreach (['gun' => [-10, 0], 'hafta' => [-10, 4], 'iki_hafta' => [-14, 0]] as $siklik => [$bas, $beklenen]) {   // K3
+        esit("geç tamamlama birikmez: $siklik", $g($beklenen), $gunu($bitir($suresiz('Geç', $g($bas), $siklik)['id'])['olusan']));
+    }
+
+    // K6: "yalnızca bu" / "tekrarı bitir"
+    $d = Tekrar::yalnizBunuCopeAt($c2['id'], $kid, $tz)['olusan'];
+    esit('yalnızca bu: sıradaki gelir', $g(38), $gunu($d));
+    esit('ikinci kez atmak yenisini oluşturmaz', [], Tekrar::yalnizBunuCopeAt($c2['id'], $kid, $tz));
+    esit('tamamlanmış görevi atmak yenisini oluşturmaz', [], Tekrar::yalnizBunuCopeAt($a['id'], $kid, $tz));
+    esit('son tarihli seride yalnızca bu: yenisi oluşmaz', [], Tekrar::yalnizBunuCopeAt($s['id'], $kid, $tz));
+    Not::geriAl($c2['id'], $kid);
+    esit('geri alınan tamamlanınca çiftlemez', false, isset($bitir($c2['id'])['olusan']));
+    esit('tekrarı bitir: görev çöpe, tekrar biter', [1, null], [Tekrar::sonrakileriCopeAt($d['id'], $kid), Not::bul($d['id'], $kid)['seri_id']]);
+    Not::geriAl($d['id'], $kid);
+    esit('tekrar bittikten sonra tamamlama yenisini oluşturmaz', false, isset($bitir($d['id'])['olusan']));
+    Not::guncelle($c2['id'], $kid, $tz, ['tamamlandi' => false]);
+    esit('eski görev de zinciri canlandırmaz', false, isset($bitir($c2['id'])['olusan']));
+    esit('tekrar bitince geçmiş görevler son tarihli seri sanılmaz', [null, '422 Bu görev tekrarlanmıyor.'], [Not::nesne($b['id'], $kid, $tz)['seri'], $hata(fn() => Tekrar::olustur($b['id'], $kid, $tz, null, $g(90)))]);
+    $ay = $bitir($suresiz('Ay sonu', '2029-08-31', 'ay')['id'])['olusan'];
+    esit('süresiz aylık: kısa ayda son gün, sonra 31', ['2029-09-30', '2029-10-31'], [$gunu($ay), $gunu($bitir($ay['id'])['olusan'])]);
+    $e = $suresiz('Bitir', $g(1));
+    esit('panelden bitir: görev kalır', [true, null, '422 Bu görevin süresiz tekrarı yok.'], [Tekrar::bitir($e['id'], $kid), Not::nesne($e['id'], $kid, $tz)['seri'], $hata(fn() => Tekrar::bitir($e['id'], $kid))]);
+
+    // Yeniden seçme: plan bu görevin gününden kurulur; son tarih verilirse son tarihli olur
+    $f = $bitir($suresiz('Değiştir', $g(1))['id'])['olusan'];
+    NotEklentisi::anaTarihiTasi($f['id'], $kid, $tz, $g(9));
+    Tekrar::olustur($f['id'], $kid, $tz, 'gun', null);
+    $yeniSeri = Not::nesne($f['id'], $kid, $tz)['seri'];
+    esit('yeniden seçince plan değişir', ['gun', $g(9), $g(10), 1], [$yeniSeri['siklik'], $yeniSeri['baslangic'], $yeniSeri['siradaki'], $yeniSeri['toplam']]);
+    esit('süresizden son tarihliye', [2, false], [Tekrar::olustur($f['id'], $kid, $tz, 'hafta', $g(23)), Not::nesne($f['id'], $kid, $tz)['seri']['surekli']]);
+    esit('son tarihli seri süresize dönmez', '422 Bu görev zaten tekrarlanıyor.', $hata(fn() => Tekrar::olustur($f['id'], $kid, $tz, 'hafta', null)));
+    esit('uzatma son tarihsiz olmaz', '422 Son tarihi seçin.', $hata(fn() => Tekrar::olustur($f['id'], $kid, $tz, null, null)));
+    $t = $suresiz('Zamansız kalan', $g(2));
+    NotEklentisi::sil(array_values(array_filter($t['eklentiler'], fn($x) => $x['tip'] === 'tarih'))[0]['id'], $kid);
+    $y = $bitir($t['id']);
+    esit('zamanı kaldırılmış: tamamlanır, neden söylenir', [true, true], [$y['tamamlandi'], isset($y['olusmadi'])]);
+
+    // Cron: geçmiş etkinlik tamamlanınca sıradaki (bütün kullanıcılara bakar, geri alınır)
+    $pdo->beginTransaction();
+    $ders2 = Not::olustur($kid, $tz, ['baslik' => 'Süresiz ders', 'eklentiler' => [['tur_id' => $zaman, 'deger' => ['tarih' => $g(-1), 'saat' => '03:00', 'bitis_tarih' => $g(-1), 'bitis_saat' => '04:00', 'guvence' => true]]]], false, ['siklik' => 'hafta', 'son_tarih' => null]);
+    NotEklentisi::gecenEtkinlikleriTamamla(new DateTimeImmutable('now'));
+    NotEklentisi::gecenEtkinlikleriTamamla(new DateTimeImmutable('now'));
+    esit('cron: sıradaki bir kez oluşur', [[$g(-1), true], [$g(6), false]], array_map(fn($n) => [$z($n)['tarih'], $n['tamamlandi']], $seri($ders2['id'], $tz)));
+    $pdo->rollBack();
+    $kotali = $suresiz('Kotalı', $g(1));
+    $kotali2 = $suresiz('Kotalı 2', $g(1));
+
     $dolu = $yeni('Dolu', '2028-03-01', null);
     $kalan = Not::LISTE_SINIRI - $sayi() - 2;   // listede 2 boş yer kalır, 3 kopya istenir
     $pdo->exec("INSERT INTO notlar (kullanici_id, baslik, liste_id, bolum_id) SELECT $kid, 'x', {$dolu['liste_id']}, {$dolu['bolum_id']} FROM seq_1_to_$kalan");
     $once = $sayi();
     esit('liste sınırı aşılırsa hiçbiri oluşmaz', [1, $once], [preg_match('/^422 Bu liste dolu/', $hata(fn() => Tekrar::olustur($dolu['id'], $kid, $tz, 'hafta', '2028-03-22'))), $sayi()]);
 
+    $pdo->exec("INSERT INTO notlar (kullanici_id, baslik, liste_id, bolum_id) SELECT $kid, 'x', {$dolu['liste_id']}, {$dolu['bolum_id']} FROM seq_1_to_2");
+    esit('liste dolu: yalnızca bu atılır, neden söylenir', [true, true], [isset(Tekrar::yalnizBunuCopeAt($kotali2['id'], $kid, $tz)['olusmadi']), Not::bul($kotali2['id'], $kid)['silindi_at'] !== null]);
+    $y = $bitir($kotali['id']);
+    esit('liste dolu: tamamlama kaydedilir, sıradaki oluşmaz', [true, 1], [$y['tamamlandi'], preg_match('/^Bu liste dolu/', $y['olusmadi'] ?? '')]);
+
     geciciKullanici(function (int $baska) use ($gun, $tz, $hata): void {
         esit('başkasının görevi', ['404 Görev bulunamadı.', null], [$hata(fn() => Tekrar::olustur($gun['id'], $baska, $tz, 'hafta', '2028-06-01')), Tekrar::sonrakileriCopeAt($gun['id'], $baska)]);
+        esit('başkasının görevi: yalnızca bu, bitir', [null, false], [Tekrar::yalnizBunuCopeAt($gun['id'], $baska, $tz), Tekrar::bitir($gun['id'], $baska)]);
     });
 });
 echo "Hepsi geçti.\n";

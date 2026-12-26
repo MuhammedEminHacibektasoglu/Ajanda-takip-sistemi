@@ -23,6 +23,7 @@
                     <div id="np-tekrar" class="np__tekrar" hidden>
                         <p id="np-tekrar-durum" class="soluk" hidden></p>
                         <button type="button" id="np-tekrar-uzat" class="dugme dugme--ikincil" aria-expanded="false" aria-controls="np-tekrar-alan" hidden>Tekrarı uzat</button>
+                        <button type="button" id="np-tekrar-bitir" class="dugme dugme--ikincil" hidden>Tekrarı bitir</button>
                         <div id="np-tekrar-secim" class="np__tekrar-alan">
                             <label for="np-tekrar-siklik">Tekrar</label>
                             <select id="np-tekrar-siklik" class="girdi">

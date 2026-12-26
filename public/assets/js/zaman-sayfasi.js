@@ -161,7 +161,11 @@
         sabit: true,
         turler: veri.turler,
         listeler: listeler,
-        onDegisti: function (not) { ogeYaz(not.id, notuOgeye(not)); ciz(); },
+        onDegisti: function (not) {
+            ogeYaz(not.id, notuOgeye(not));
+            if (not.olusan) ogeYaz(not.olusan.id, notuOgeye(not.olusan));   // süresiz tekrarın sıradaki görevi
+            ciz();
+        },
         onKapandi: function (neden, not) {
             if (not && !O.odakGeri(govde, ['not-' + not.id + '-baslik'])) baslikH.focus();
         }

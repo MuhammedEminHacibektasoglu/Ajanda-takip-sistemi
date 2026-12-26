@@ -282,13 +282,14 @@
     }
 
     /**
-     * Son tarihe kadar kaç görev oluşacağını bilgi satırına yazar ve verir; geçersizse 0 (neden yazılır), son tarih boşsa 0. Kesin denetim sunucudadır.
-     * @param {{siklik:string, baslangic:string, son:string, acik:number}} kural son: serinin ulaştığı gün; acik: serideki açık görev
+     * Son tarihe kadar kaç görev oluşacağını bilgi satırına yazar ve verir; geçersizse 0 (neden yazılır). Son tarih boşsa: yeni tekrarda süresizdir (1), uzatmada 0. Kesin denetim sunucudadır.
+     * @param {{siklik:string, baslangic:string, son:string, acik:number, yeni:boolean}} kural yeni: seri şimdi başlıyor; son: serinin ulaştığı gün; acik: serideki açık görev
      */
     E.tekrarDenetle = function (kural, sonGirdi, bilgi, dosyaVar) {
         var bos = TEKRAR_EN_COK - kural.acik;   // eklenebilecek görev
         var hata = '', adet = 0;
-        if (bos < 1) hata = 'Bu tekrarda ' + kural.acik + ' açık görev var; en çok ' + TEKRAR_EN_COK + ' olabilir.';
+        if (sonGirdi.validity.badInput) hata = 'Son tarihi tam yazın' + (kural.yeni ? ' ya da boş bırakın.' : '.');   // yarım yazılmış tarih boş sayılmasın
+        else if (bos < 1) hata = 'Bu tekrarda ' + kural.acik + ' açık görev var; en çok ' + TEKRAR_EN_COK + ' olabilir.';
         else {
             var gunler = [];
             for (var k = 0; gunler.length <= bos; k++) {
@@ -303,14 +304,22 @@
         }
         bilgi.classList.toggle('tekrar-hata', !!hata);
         bilgi.textContent = hata || (adet ? adet + ' görev daha oluşur, bu görevin kopyası olarak.' + (dosyaVar ? ' Dosyalar kopyalanmaz.' : '')
+            : kural.yeni ? 'Son tarih yoksa tekrar süresizdir: görevi tamamlayınca sıradaki oluşur.' + (dosyaVar ? ' Dosyalar kopyalanmaz.' : '')
             : 'Bu tarihe kadar her tekrar için ayrı bir görev oluşur.')
             + (kural.siklik === 'ay' && +kural.baslangic.slice(8) > 28 ? ' Kısa aylarda ayın son gününe gelir.' : '');
-        return hata ? 0 : adet;
+        return hata ? 0 : adet || (kural.yeni ? 1 : 0);
+    };
+
+    /** Süresiz tekrarda tamamlanan / çöpe atılan görevin yanıtından bildirim eki: " Sıradaki: 12.01.2027." ya da neden oluşmadığı; yoksa boş. */
+    E.siradakiMetni = function (not) {
+        if (not.olusmadi) return ' Sıradaki tekrar oluşmadı: ' + not.olusmadi;
+        if (!not.olusan) return '';
+        return ' Sıradaki: ' + E.trGun(not.olusan.eklentiler.filter(function (e) { return e.ana_tarih; })[0].deger.tarih) + '.';
     };
 
     /**
      * Yeni görevin tekrar seçimi. baslangic(): görevin günü ('Y-m-d') ya da boş; dosyaVar(): görevde dosya var mı. Gün değişince guncelle() çağrılır.
-     * oku(): {siklik, son_tarih} ya da null; hata(): eksik/yanlışsa mesajı yazar ve verir, yoksa null.
+     * oku(): {siklik, son_tarih (null: süresiz)} ya da null; hata(): eksik/yanlışsa mesajı yazar ve verir, yoksa null.
      */
     E.tekrarSecici = function (baslangic, dosyaVar) {
         var n = ++sayac;
@@ -321,16 +330,16 @@
         });
         var son = el('input', { type: 'date', 'class': 'girdi', id: 'tekrar-son-' + n, 'aria-describedby': 'tekrar-bilgi-' + n });
         var bilgi = el('p', { 'class': 'tekrar-girdi__bilgi soluk', id: 'tekrar-bilgi-' + n, role: 'status', hidden: '' });
-        var sonAlani = el('div', { 'class': 'tekrar-girdi__alan', hidden: '' }, el('label', { 'for': son.id }, 'Son tarih'), son);
+        var sonAlani = el('div', { 'class': 'tekrar-girdi__alan', hidden: '' }, el('label', { 'for': son.id }, 'Son tarih (isteğe bağlı)'), son);
         var secici = {
             eleman: el('div', { 'class': 'tekrar-girdi' }, el('div', { 'class': 'tekrar-girdi__alan' }, el('label', { 'for': siklik.id }, 'Tekrar'), siklik), sonAlani, bilgi),
-            oku: function () { return siklik.value ? { siklik: siklik.value, son_tarih: son.value } : null; },
+            oku: function () { return siklik.value ? { siklik: siklik.value, son_tarih: son.value || null } : null; },
             guncelle: function () {
                 sonAlani.hidden = bilgi.hidden = !siklik.value;
                 son.removeAttribute('aria-invalid');
                 if (!siklik.value) return 0;
                 var b = baslangic();
-                if (b) return E.tekrarDenetle({ siklik: siklik.value, baslangic: b, son: b, acik: 1 }, son, bilgi, !!dosyaVar && dosyaVar());
+                if (b) return E.tekrarDenetle({ siklik: siklik.value, baslangic: b, son: b, acik: 1, yeni: true }, son, bilgi, !!dosyaVar && dosyaVar());
                 bilgi.classList.remove('tekrar-hata');
                 bilgi.textContent = 'Önce görevin gününü seçin.';
                 return 0;
@@ -343,7 +352,7 @@
             },
             hata: function () {
                 if (!siklik.value || secici.guncelle()) return null;
-                secici.hataGoster(baslangic() && !son.value ? 'Son tarihi seçin.' : bilgi.textContent);
+                secici.hataGoster(bilgi.textContent);
                 return bilgi.textContent;
             },
             odakla: function () { (sonAlani.hidden ? siklik : son).focus(); }

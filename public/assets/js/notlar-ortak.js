@@ -87,6 +87,13 @@
         Ajanda.menu.etiketSayilari(sayilir(eski) ? eski.etiketler : [], sayilir(yeni) ? yeni.etiketler : []);
     };
 
+    /** Süresiz tekrarda bu yanıtla oluşan sıradaki görevi (yeni.olusan) menü sayılarına ve verilirse listeye ekler. */
+    O.siradakiniEkle = function (yeni, notlar) {
+        if (!yeni.olusan) return;
+        O.menuSayilari(null, yeni.olusan);
+        if (notlar) notlar.push(yeni.olusan);
+    };
+
     /** Ek eklenti sayısı (ana tarih hariç) ve türlerinin adları. */
     O.ekler = function (not) {
         var diger = not.eklentiler.filter(function (e) { return !(e.tip === 'tarih' && e.ana_tarih); });

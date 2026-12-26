@@ -299,7 +299,7 @@
             if (y.tamam) {
                 y.veri.etiketler.forEach(Ajanda.etiketKaydi);
                 bildir('basari', [
-                    y.veri.seri ? 'Görev ve ' + (y.veri.seri.toplam - 1) + ' tekrarı kaydedildi · ' : 'Görev kaydedildi · ',
+                    !y.veri.seri ? 'Görev kaydedildi · ' : y.veri.seri.surekli ? 'Görev kaydedildi, tamamlayınca sıradaki oluşur · ' : 'Görev ve ' + (y.veri.seri.toplam - 1) + ' tekrarı kaydedildi · ',
                     el('a', { href: '/gorevler/' + y.veri.liste_id + '?not=' + y.veri.id }, 'Görüntüle'),
                     ' · ',
                     el('a', { href: '/asistan/sablon/yeni?not=' + y.veri.id }, 'Bu görevi şablon yap')

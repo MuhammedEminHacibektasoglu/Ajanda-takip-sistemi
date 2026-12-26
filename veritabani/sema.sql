@@ -131,7 +131,8 @@ CREATE TABLE notlar (
     silindi_at     DATETIME     NULL,           -- NULL = çöpte değil
     sira           INT          NOT NULL DEFAULT 0,
     takip          TINYINT(1)   NOT NULL DEFAULT 0, -- 1 = periyodik sorunun cevabı (tamamlanmış doğar, tamamlanan istatistiğine girmez; göç 012)
-    seri_id        INT UNSIGNED NULL,           -- haftalık tekrar: serinin ilk görevinin id'si (bilerek FK değil: ilk görev silinse de bağ sürer; göç 014)
+    seri_id        INT UNSIGNED NULL,           -- tekrar: serinin ilk görevinin id'si (bilerek FK değil: ilk görev silinse de bağ sürer; göç 014)
+    seri_gun       DATE         NULL,           -- kopyanın plandaki yerel günü; görev başka güne alınsa da değişmez (göç 015)
     olusturma      DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
     guncelleme     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
@@ -144,6 +145,18 @@ CREATE TABLE notlar (
     CONSTRAINT fk_not_liste FOREIGN KEY (liste_id) REFERENCES listeler (id) ON DELETE CASCADE,
     CONSTRAINT fk_not_bolum FOREIGN KEY (bolum_id) REFERENCES bolumler (id) ON DELETE CASCADE,
     CONSTRAINT ck_not_onem CHECK (onem <= 3)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Tekrar kuralı (göç 015): id = notlar.seri_id. Günler baslangic + k × adımdır. Satırı olmayan (göç öncesi) seri haftalıktır.
+CREATE TABLE seriler (
+    id            INT UNSIGNED NOT NULL,
+    kullanici_id  INT UNSIGNED NOT NULL,
+    siklik        ENUM('gun','hafta','iki_hafta','ay') NOT NULL,
+    baslangic     DATE         NOT NULL,        -- yerel gün
+    surekli       TINYINT(1)   NOT NULL DEFAULT 0, -- 1 = son tarihsiz: tamamlayınca sıradaki oluşur (Aşama 20 Faz 3)
+    PRIMARY KEY (id),
+    KEY ix_seri_kullanici (kullanici_id),
+    CONSTRAINT fk_seri_kullanici FOREIGN KEY (kullanici_id) REFERENCES kullanicilar (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Etiketler (göç 011): kullanıcıya özel renksiz ad; görevde çok etiket. Ad Türkçe harmanlamayla benzersizdir.

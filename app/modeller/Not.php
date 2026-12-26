@@ -98,7 +98,7 @@ class Not
             return null;
         }
         // Yalnızca tek görev yanıtında: listelerde görev başına ek sorgu olmasın
-        return $liste[0] + ['seri' => $liste[0]['seri_id'] === null ? null : Tekrar::bilgi(self::bul($id, $kullaniciId))];
+        return $liste[0] + ['seri' => $liste[0]['seri_id'] === null ? null : Tekrar::bilgi(self::bul($id, $kullaniciId), $tz)];
     }
 
     /**

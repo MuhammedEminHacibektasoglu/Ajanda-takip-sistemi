@@ -35,7 +35,7 @@ class NotApiDenetleyici extends ApiDenetleyici
         });
     }
 
-    /** POST /api/notlar/{id}/cope-at {sonrakiler?: true}: haftalık tekrarda daha ileri tarihli açık görevler de gider. */
+    /** POST /api/notlar/{id}/cope-at {sonrakiler?: true}: tekrarda daha ileri tarihli açık görevler de gider. */
     public function copeAt(array $p): void
     {
         $this->yap(function () use ($p) {
@@ -83,12 +83,13 @@ class NotApiDenetleyici extends ApiDenetleyici
         });
     }
 
-    /** POST /api/notlar/{id}/tekrarla {son_tarih: 'Y-m-d'}: görevi bu güne kadar her hafta kopyalar. Yanıt {adet, not}. */
+    /** POST /api/notlar/{id}/tekrarla {siklik?: gun|hafta|iki_hafta|ay, son_tarih: 'Y-m-d'}: görevi bu güne kadar kopyalar; siklik yoksa var olan seriyi uzatır. Yanıt {adet, not}. */
     public function tekrarla(array $p): void
     {
         $this->yap(function () use ($p) {
             $id = $this->id($p);
-            $adet = Tekrar::olustur($id, $this->kullaniciId(), $this->saatDilimi(), $this->gunAlani($this->govde(), 'son_tarih'));
+            $g = $this->govde();
+            $adet = Tekrar::olustur($id, $this->kullaniciId(), $this->saatDilimi(), $this->metinAlani($g, 'siklik', null), $this->gunAlani($g, 'son_tarih'));
             return ['adet' => $adet, 'not' => Not::nesne($id, $this->kullaniciId(), $this->saatDilimi())];
         }, 201);
     }

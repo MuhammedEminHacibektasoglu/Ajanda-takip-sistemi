@@ -22,14 +22,22 @@
                     <ul id="np-zaman-satir" class="eklenti-liste"></ul>
                     <div id="np-tekrar" class="np__tekrar" hidden>
                         <p id="np-tekrar-durum" class="soluk" hidden></p>
-                        <div id="np-tekrar-form">
-                            <label class="onay-satir"><input type="checkbox" id="np-tekrar-ac"><span>Her hafta tekrarla</span></label>
-                            <div id="np-tekrar-alan" class="np__tekrar-alan" hidden>
-                                <label for="np-tekrar-son">Son tarih</label>
-                                <input type="date" id="np-tekrar-son" class="girdi" aria-describedby="np-tekrar-bilgi">
-                                <p id="np-tekrar-bilgi" class="soluk" role="status"></p>
-                                <button type="button" id="np-tekrar-olustur" class="dugme dugme--birincil">Görevleri oluştur</button>
-                            </div>
+                        <button type="button" id="np-tekrar-uzat" class="dugme dugme--ikincil" aria-expanded="false" aria-controls="np-tekrar-alan" hidden>Tekrarı uzat</button>
+                        <div id="np-tekrar-secim" class="np__tekrar-alan">
+                            <label for="np-tekrar-siklik">Tekrar</label>
+                            <select id="np-tekrar-siklik" class="girdi">
+                                <option value="">Tekrarlanmaz</option>
+                                <option value="gun">Her gün</option>
+                                <option value="hafta">Her hafta</option>
+                                <option value="iki_hafta">İki haftada bir</option>
+                                <option value="ay">Her ay</option>
+                            </select>
+                        </div>
+                        <div id="np-tekrar-alan" class="np__tekrar-alan" hidden>
+                            <label for="np-tekrar-son">Son tarih</label>
+                            <input type="date" id="np-tekrar-son" class="girdi" aria-describedby="np-tekrar-bilgi">
+                            <p id="np-tekrar-bilgi" class="soluk" role="status"></p>
+                            <button type="button" id="np-tekrar-olustur" class="dugme dugme--birincil">Görevleri oluştur</button>
                         </div>
                     </div>
                 </div>

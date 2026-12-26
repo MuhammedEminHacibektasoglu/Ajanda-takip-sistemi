@@ -6,14 +6,20 @@ $bolumler = [
         'Listeler konuları ayırır (Okul, Ev). Her liste bölümlere ayrılabilir; Kanban görünümünde her bölüm bir sütundur.',
         'Bir göreve tıklayınca ayrıntıları açılır. Değişiklikler kendiliğinden kaydedilir.',
         'Bayrak düğmesiyle göreve düşük, orta ya da yüksek önem ver. Orta ve yüksek önemliler, tarihleri uzak olsa da Gelen Kutusu\'nda görünür.',
-        'Çöpe atılan görev Çöp kutusundan geri alınabilir. Tekrarlanan görevde yalnızca onu ya da onu ve sonrakileri atabilirsin. Oradan kalıcı silinen görev geri gelmez.',
+        'Çöpe atılan görev Çöp kutusundan geri alınabilir. Oradan kalıcı silinen görev geri gelmez.',
     ],
     'Eklentiler' => [
         'Başlık dışındaki her şey eklentidir: zaman, açıklama, para, adres, dosya. Görevin içindeki "Eklenti ekle" ile eklenir.',
         'Zaman eklentisinde saati boş bırakırsan görev tüm gün sayılır. Bitiş eklersen takvimde o süreye yayılır.',
         'Ders, toplantı, randevu için Zaman içindeki "Bu bir etkinlik" kutusunu işaretle. Aynı saate başka bir görev koyarsan uyarılırsın; etkinlik bitince kendiliğinden tamamlanır.',
-        'Haftalık ders gibi görevler için Zaman içindeki "Her hafta tekrarla" kutusunu işaretleyip son tarihi seç. Her hafta için ayrı bir görev oluşur (en çok 52); birini değiştirmek ötekileri etkilemez.',
         'Sayı takip etmek istersen (okunan sayfa, km) Ayarlar › Eklentiler\'den kendi türünü oluştur. Toplamlarını İstatistik gösterir.',
+    ],
+    'Tekrarlanan görevler' => [
+        'Göreve zaman ekleyince altında "Tekrar" seçimi çıkar: her gün, her hafta, iki haftada bir ya da her ay.',
+        'Son tarih seçersen o güne kadarki görevlerin hepsi baştan oluşur (en çok ' . Tekrar::EN_COK . ' açık görev). Dönemi belli dersler için uygundur. Listede yalnızca en yakını görünür, ötekiler "+13 tekrar" gibi bir düğmenin altındadır. Görevi açıp Zaman\'dan tekrarı uzatabilirsin.',
+        'Son tarihi boş bırakırsan tekrar süresizdir: görevi tamamlayınca sıradaki oluşur. Geç tamamlarsan kaçan günler birikmez. "Tekrarı değiştir" ve "Tekrarı bitir" düğmeleri görevin Zaman kutusundadır.',
+        'Birini değiştirmek ya da ertelemek ötekilerin gününü değiştirmez. Dosyalar tekrarlara kopyalanmaz.',
+        'Çöpe atarken yalnızca o görevi mi atacağın yoksa sonrakileri de atacağın ya da tekrarı bitireceğin sorulur.',
     ],
     'Gelen Kutusu ve bildirimler' => [
         'Gelen Kutusu geciken, bugünkü ve yaklaşan görevleri gün gün gösterir. Uzun süredir gecikenler ve tarihsizler, başlığına basınca açılan gruplardadır. Saat simgesiyle görevi ileri bir güne erteleyebilirsin.',
